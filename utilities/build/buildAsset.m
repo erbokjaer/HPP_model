@@ -222,7 +222,10 @@ function cs = currentInjectionBlock(ij)
     cs = ij + "/Current source";
     add_block("built-in/Subsystem", cs, "Position", [200 40 360 130]);
     add_block("built-in/Subsystem", ij + "/Averaged", "Position", [200 180 360 300]);
-    add_block("simulink/Sources/Constant", ij + "/converter model", "Value", "ap.conv.type", ...
+    % ap.conv.injType: ap.conv.type, or 1 (current source as the reference)
+    % when the averaged converter runs next to the Simscape EMT network
+    % (deriveParameters); the Tg lag still follows ap.conv.type
+    add_block("simulink/Sources/Constant", ij + "/converter model", "Value", "ap.conv.injType", ...
         "Position", [420 150 490 170]);
     outs = ["I_re", "I_im"];
     for k = 1:2
@@ -235,8 +238,10 @@ function cs = currentInjectionBlock(ij)
         add_line(ij, "converter model/1", sw + "/2", "autorouting", "on");
     end
     set_param(ij, "BackgroundColor", areaColor("asset"), "Description", ...
-        "Converter model, chosen per run by p.conv.type: Current source (1, RMS: I = (ip - j iq) e^(j th_pll)) " + ...
-        "or Averaged (2: inner dq current loop, LCL filter, DC link; params/converterParameters.m).");
+        "Converter model, chosen per run by p.conv.type (ap.conv.injType): Current source (1, RMS: " + ...
+        "I = (ip - j iq) e^(j th_pll)) or Averaged (2: inner dq current loop, LCL filter, DC link; " + ...
+        "params/converterParameters.m). With the Simscape EMT network the averaged converter runs in " + ...
+        "the network's converter interface instead, and this block delivers the current source.");
 end
 
 function wireCurrentInjection(ij)

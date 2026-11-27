@@ -5,6 +5,8 @@ function v = variantVars(p, delayCode)
 %     HPP_network  network model (networkCode)      HPP model workspace
 %     HPP_simscape Simscape mode (simscapeMode:     HPP model workspace
 %                  1 phasor, 2 EMT)
+%     HPP_emtSolver local solver in EMT mode        HPP model workspace
+%                  (emtSolverCode: 1 backward Euler, 2 trapezoidal)
 %     HPP_delays   delay variant (delayMode)        HPP model workspace
 %     HPP_pll      PLL variant (p.pll.type)         global (every PLL
 %                                                   variant subsystem reads it)
@@ -17,11 +19,12 @@ function v = variantVars(p, delayCode)
 %   These are not taken from p: in Rapid Accelerator, a variable that sets
 %   any compile-time parameter is not tunable at all (Simulink ignores its
 %   new value), so the network's compile-time parameters must not use p.
-%   setVariants puts them on a Simulink.SimulationInput; rapidTarget assigns
-%   them for the build; buildTop stores the defaults in the model workspace.
+%   setVariants puts them on a Simulink.SimulationInput; buildTop stores the
+%   defaults in the model workspace; runCase, runSweep and rapidTarget leave
+%   the values of the run there (syncModelVars).
 
-    v = struct("name", {"HPP_network", "HPP_simscape", "HPP_delays", "HPP_pll", "HPP_Ts", "HPP_Tnet", "HPP_f0"}, ...
-               "value", {networkCode(p.net.solverType), simscapeMode(p), delayCode, p.pll.type, ...
+    v = struct("name", {"HPP_network", "HPP_simscape", "HPP_emtSolver", "HPP_delays", "HPP_pll", "HPP_Ts", "HPP_Tnet", "HPP_f0"}, ...
+               "value", {networkCode(p.net.solverType), simscapeMode(p), emtSolverCode(p), delayCode, p.pll.type, ...
                          p.sim.Ts, netSolverStep(p), p.grid.f0}, ...
-               "where", {"HPP", "HPP", "HPP", "global", "HPP", "HPP", "HPP"});
+               "where", {"HPP", "HPP", "HPP", "HPP", "global", "HPP", "HPP", "HPP"});
 end

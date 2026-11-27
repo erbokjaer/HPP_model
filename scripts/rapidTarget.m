@@ -29,7 +29,11 @@ function st = rapidTarget(p, opts)
 %   accepts a p of the type it was built with; the referenced models' targets
 %   are then rebuilt too, as their arguments ap / par may have changed). Every
 %   build starts from an empty target folder (an older target there would keep
-%   the old type of p). p.comm.delays = "auto" counts as
+%   the old type of p). Every target built is also stored in
+%   <cache>/hpp_targets/<fingerprint> (about 10 MB each, the 20 most recently
+%   used; those of older model files are deleted): when the same compile-time
+%   values come back (e.g. switching between EMT step sizes or network
+%   modes), the stored target is put back instead of rebuilt. p.comm.delays = "auto" counts as
 %   "fixed" here (runCase / runSweep resolve it per case set, delayMode). The
 %   fingerprint of these is saved next to the target
 %   (hpp_rapid_fingerprint.mat), so a new MATLAB session reuses an unchanged
@@ -59,6 +63,8 @@ function st = rapidTarget(p, opts)
     % Rapid Accelerator cannot run while the model is in Fast Restart (e.g.
     % after a normal-mode run with FastRestart=true): switch it off first
     fastRestartOff();
+    [~, dc] = delayMode(p, table());
+    syncModelVars(p, dc);                                % Simulink shows the target's values
 
     key = struct("sig", compileSignature(p), "models", modelStamp(), "ptype", typeSignature(p), ...
         "noCompilerHook", getenv("HPP_TEST_NO_COMPILER"));
@@ -70,8 +76,19 @@ function st = rapidTarget(p, opts)
         S = load(keyFile, "key");
         lastKey = S.key;  lastStatus = struct("ok", true, "reason", "", "built", false);
     end
-    if ~opts.Force && isequal(key, lastKey) && ~isempty(lastStatus) && (~lastStatus.ok || isfolder(folder))
+    if ~opts.Force && isequal(key, lastKey) && ~isempty(lastStatus) && (~lastStatus.ok || targetIs(keyFile, key))
+        % (the fingerprint in the folder decides, not only this session's
+        % memory: the folder may hold another target, e.g. after a restore
+        % or a build that was interrupted)
         st = lastStatus;  st.built = false;
+        return
+    end
+    % a target built earlier for exactly these compile-time values (another
+    % step size, network mode, layout, ...): put it back from the store
+    % instead of rebuilding
+    if ~opts.Force && restoreTarget(key, folder)
+        st = struct("ok", true, "reason", "", "built", false);
+        lastKey = key;  lastStatus = st;
         return
     end
 
@@ -109,6 +126,7 @@ function st = rapidTarget(p, opts)
                 st.ok = true;  st.built = true;
                 save(keyFile, "key");                     % fingerprint for later sessions
                 ptype = key.ptype;  save(typeFile, "ptype");
+                storeTarget(key, folder);                 % for the next time these values come back
             catch err
                 msg = strtrim(string(err.message));  msg = extractBefore(msg + newline, newline);
                 st.reason = "the build failed: " + msg;
@@ -135,8 +153,10 @@ function buildTarget(p, verbose, refsStale)
     if hadP, pOld = evalin("base", "p"); end
     assignin("base", "p", p);
     restoreP = onCleanup(@() restoreBase(hadP, pOld)); %#ok<NASGU>
-    ws = get_param("HPP", "ModelWorkspace");
+    % globals for the build only; the model-workspace values stay (the
+    % target's values, shown in Simulink: syncModelVars)
     [~, dc] = delayMode(p, table());
+    syncModelVars(p, dc);
     restore = {};
     for v = variantVars(p, dc)
         if v.where == "global"
@@ -144,10 +164,6 @@ function buildTarget(p, verbose, refsStale)
             if had, old = evalin("base", v.name); end
             assignin("base", v.name, v.value);
             restore{end+1} = onCleanup(@() restoreBaseVar(v.name, had, old)); %#ok<AGROW>
-        else
-            old = getVariable(ws, v.name);
-            assignin(ws, v.name, v.value);
-            restore{end+1} = onCleanup(@() assignin(ws, v.name, old)); %#ok<AGROW>
         end
     end
 
@@ -184,9 +200,121 @@ function removeOldTarget()
     % fingerprint) and HPP's Simulink cache file, which can hold a copy of it
     cache = Simulink.fileGenControl("get", "CacheFolder");
     folder = fullfile(cache, "slprj", "raccel", "HPP");
-    if isfolder(folder), rmdir(folder, "s"); end
+    trash = fullfile(cache, "hpp_trash");
+    emptyTrash(trash);
+    if isfolder(folder)
+        try
+            rmdir(folder, "s");
+        catch
+            % MATLAB keeps the DLL of a target it has run loaded, and Windows
+            % cannot delete a loaded file, but it can move it: move what is
+            % left aside (deleted by a later build, once it is released)
+            if ~isfolder(trash), mkdir(trash); end
+            stamp = string(datetime("now", "Format", "yyyyMMdd_HHmmss_SSS"));
+            left = dir(fullfile(folder, "**", "*"));
+            left = left(~[left.isdir]);
+            for i = 1:numel(left)
+                movefile(fullfile(left(i).folder, left(i).name), ...
+                    fullfile(trash, stamp + "_" + i + "_" + left(i).name));
+            end
+            rmdir(folder, "s");
+        end
+    end
     slxc = fullfile(cache, "HPP.slxc");
     if isfile(slxc), delete(slxc); end
+end
+
+function emptyTrash(trash)
+    % files of old targets moved aside by removeOldTarget; the ones still
+    % loaded stay until a later call
+    if ~isfolder(trash), return, end
+    w = warning("off", "MATLAB:DELETE:Permission");     % delete only warns on a locked file
+    restoreWarning = onCleanup(@() warning(w));
+    for f = dir(fullfile(trash, "*.*"))'
+        if f.isdir, continue, end
+        try
+            delete(fullfile(f.folder, f.name));
+        catch
+        end
+    end
+end
+
+function d = storeFolder(key)
+    % <cache>/hpp_targets/<hash of the fingerprint>
+    md = java.security.MessageDigest.getInstance("MD5");
+    md.update(getByteStreamFromArray(key));
+    h = string(lower(reshape(dec2hex(typecast(md.digest(), "uint8"))', 1, [])));
+    d = fullfile(Simulink.fileGenControl("get", "CacheFolder"), "hpp_targets", h);
+end
+
+function storeTarget(key, folder)
+    % copy of the target just built (about 10 MB); then prune the store
+    d = storeFolder(key);
+    try
+        if isfolder(d), rmdir(d, "s"); end
+        copyfile(folder, d);
+        markUsed(d);
+        pruneStore(fileparts(d), key.models);
+    catch err
+        warning("rapidTarget:store", "Could not store the Rapid Accelerator target: %s", err.message);
+    end
+end
+
+function ok = restoreTarget(key, folder)
+    % the stored target with this fingerprint into slprj/raccel/HPP
+    ok = false;
+    d = storeFolder(key);
+    f = fullfile(d, "hpp_rapid_fingerprint.mat");
+    if ~isfile(f), return, end
+    try
+        S = load(f, "key");
+        if ~isequal(S.key, key), return, end              % hash collision: build instead
+        removeOldTarget();
+        copyfile(d, folder);
+        if ~targetIs(fullfile(folder, "hpp_rapid_fingerprint.mat"), key)
+            error("rapidTarget:restore", "the copied target does not carry the expected fingerprint");
+        end
+        markUsed(d);
+        fprintf("Rapid Accelerator target of HPP reused (built before for these compile-time values).\n");
+        ok = true;
+    catch err
+        warning("rapidTarget:restore", "Could not reuse the stored target (%s); building instead.", err.message);
+    end
+end
+
+function tf = targetIs(keyFile, key)
+    % true if the target folder holds the target built for this fingerprint
+    tf = false;
+    if ~isfile(keyFile), return, end
+    S = load(keyFile, "key");
+    tf = isequal(S.key, key);
+end
+
+function markUsed(d)
+    writelines(string(datetime("now")), fullfile(d, "last_used.txt"));
+end
+
+function pruneStore(root, models)
+    % targets built from older model files never match again: delete them;
+    % of the rest keep the maxStored most recently used
+    maxStored = 20;
+    e = dir(root);  e = e([e.isdir] & ~startsWith(string({e.name}), "."));
+    used = zeros(numel(e), 1);  keep = false(numel(e), 1);
+    for i = 1:numel(e)
+        d = fullfile(root, e(i).name);
+        f = fullfile(d, "hpp_rapid_fingerprint.mat");
+        u = dir(fullfile(d, "last_used.txt"));
+        if isfile(f) && ~isempty(u)
+            S = load(f, "key");
+            keep(i) = isequal(S.key.models, models);
+            used(i) = u.datenum;
+        end
+    end
+    [~, order] = sort(used, "descend");
+    rank(order) = 1:numel(order);
+    for i = find(~keep(:)' | rank > maxStored)
+        rmdir(fullfile(root, e(i).name), "s");
+    end
 end
 
 function removeRefTargets()

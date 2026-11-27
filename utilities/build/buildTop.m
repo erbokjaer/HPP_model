@@ -1532,8 +1532,10 @@ function solverVariant(vs, pos)
     % chosen per run by HPP_simscape (simscapeMode, p.net.simscapeMode):
     %   Phasor (1): frequency-and-time mode, local solver step p.sim.Ts
     %   EMT    (2): time mode, local solver step p.net.emtTs (the model's
-    %               fixed step netSolverStep(p) follows)
-    % Both: fixed-step local backward Euler solver, fixed cost.
+    %               fixed step netSolverStep(p) follows), local backward
+    %               Euler (HPP_emtSolver 1) or trapezoidal rule (2,
+    %               p.net.emtSolver, emtSolverCode)
+    % All: fixed-step local solver, fixed cost; phasor mode backward Euler.
     add_block("simulink/Ports & Subsystems/Variant Subsystem", vs, "Position", pos);
     for b = string(find_system(vs, "SearchDepth", 1, "MatchFilter", @Simulink.match.allVariants, "Type", "Block"))'
         if b ~= vs, delete_block(b); end
@@ -1541,28 +1543,33 @@ function solverVariant(vs, pos)
     L = find_system(vs, "SearchDepth", 1, "FindAll", "on", "Type", "line");
     if ~isempty(L), delete_line(L); end
     add_block("nesl_utility/Connection Port", vs + "/~", "Side", "Right", "Position", [300 60 330 80]);
-    names = ["Phasor", "EMT"];  ef = ["NE_FREQUENCY_TIME_EF", "NE_TIME_EF"];  ts = ["HPP_Tnet", "HPP_Tnet"];   % netSolverStep(p)
-    for j = 1:2
+    names = ["Phasor", "EMT", "EMT trapezoidal"];   % step HPP_Tnet = netSolverStep(p)
+    ef = ["NE_FREQUENCY_TIME_EF", "NE_TIME_EF", "NE_TIME_EF"];
+    adv = ["NE_BACKWARD_EULER_ADVANCER", "NE_BACKWARD_EULER_ADVANCER", "NE_TRAPEZOIDAL_ADVANCER"];
+    cond = ["HPP_simscape == 1", "HPP_simscape == 2 && HPP_emtSolver == 1", "HPP_simscape == 2 && HPP_emtSolver == 2"];
+    for j = 1:3
         c = vs + "/" + names(j);
         add_block("built-in/Subsystem", c, "Position", [100, 30 + 80*(j-1), 200, 80 + 80*(j-1)]);
         add_block("nesl_utility/Solver Configuration", c + "/solver", "EquationFormulation", ef(j), ...
-            "UseLocalSolver", "on", "LocalSolverChoice", "NE_BACKWARD_EULER_ADVANCER", "LocalSolverSampleTime", ts(j), ...
+            "UseLocalSolver", "on", "LocalSolverChoice", adv(j), "LocalSolverSampleTime", "HPP_Tnet", ...
             "DoFixedCost", "on", "MaxNonlinIter", "1", "Position", [60 50 120 80]);
         add_block("nesl_utility/Connection Port", c + "/~", "Side", "Right", "Position", [220 55 250 75]);
         h = @(x) get_param(c + "/" + x, "PortHandles");
         add_line(c, h("solver").RConn(1), h("~").RConn(1));
-        set_param(c, "VariantControl", "HPP_simscape == " + j);
+        set_param(c, "VariantControl", cond(j));
     end
     set_param(vs, "VariantActivationTime", "update diagram", "Description", ...
-        "Simscape solver, chosen per run by HPP_simscape (p.net.simscapeMode): Phasor (1, frequency-and-time " + ...
-        "mode, step p.sim.Ts) or EMT (2, time mode, step p.net.emtTs). See simscapeMode.");
+        "Simscape solver, chosen per run by HPP_simscape (p.net.simscapeMode) and HPP_emtSolver " + ...
+        "(p.net.emtSolver): Phasor (frequency-and-time mode, step p.sim.Ts, backward Euler), EMT (time mode, " + ...
+        "step p.net.emtTs, backward Euler) or EMT trapezoidal (trapezoidal rule). See simscapeMode, emtSolverCode.");
 end
 
 function phasorFilterVariant(vs, pos)
     % one-cycle moving average of the voltage phasor (re, im) in EMT mode,
     % so the EMT ripple (unbalance, harmonics, transients) stays out of the
     % controllers; a pass-through in phasor mode (HPP_simscape == 1). The
-    % phasor runs at p.sim.Ts, so the window is round(1 / (f0 Ts)) samples.
+    % phasor runs at the network step HPP_Tnet (sampled to p.sim.Ts after
+    % this filter), so the window is round(1 / (f0 Tnet)) samples.
     add_block("simulink/Ports & Subsystems/Variant Subsystem", vs, "Position", pos);
     for b = string(find_system(vs, "SearchDepth", 1, "MatchFilter", @Simulink.match.allVariants, "Type", "Block"))'
         if b ~= vs, delete_block(b); end
@@ -1575,7 +1582,7 @@ function phasorFilterVariant(vs, pos)
         add_block("simulink/Sinks/Out1", vs + "/" + io(j), "Port", num2str(j), "Position", [400 40*j 430 40*j+14]);
     end
     names = ["None", "MAF"];
-    nW = "round(1/(HPP_f0*HPP_Ts))";
+    nW = "round(1/(HPP_f0*HPP_Tnet))";                % one cycle at the network step
     for k = 1:2
         c = vs + "/" + names(k);
         add_block("built-in/Subsystem", c, "Position", [150, 30 + 90*(k-1), 280, 100 + 90*(k-1)]);
@@ -1599,7 +1606,8 @@ function phasorFilterVariant(vs, pos)
     end
     set_param(vs, "VariantActivationTime", "update diagram", "Description", ...
         "Voltage phasor filter, chosen per run by HPP_simscape: None (1, phasor mode) or MAF (2, EMT: " + ...
-        "moving average over one cycle at p.sim.Ts, starting from the nominal phasor 1 + 0j pu).");
+        "moving average over one cycle at the network step HPP_Tnet, before sampling at p.sim.Ts; starting " + ...
+        "from the nominal phasor 1 + 0j pu).");
 end
 
 function alignPhys(blk, x, yPort)
@@ -1775,8 +1783,22 @@ function convBlock(sys, name, Ib, Vn, pos, lib)
     addPhasor(b, [240 150 340 230], Vn);
     add_block("simulink/Sinks/Out1", b + "/V_re", "Port", "1", "Position", [560 160 590 174]);
     add_block("simulink/Sinks/Out1", b + "/V_im", "Port", "2", "Position", [560 200 590 214]);
+    % EMT mode: the current (updated every p.sim.Ts) follows through a
+    % first-order lag at the network step HPP_Tnet with time constant
+    % p.sim.Ts, instead of jumping every p.sim.Ts (a jump excites the
+    % network's resonances); on re and im, so the angle never wraps. In
+    % phasor mode (HPP_Tnet = HPP_Ts) the time constant is 0: a pass-through.
+    aI = "HPP_Tnet/(HPP_Tnet + (HPP_Tnet < HPP_Ts)*HPP_Ts)";
+    for c = ["re", "im"]
+        add_block("simulink/Signal Attributes/Rate Transition", b + "/RT " + c, "OutPortSampleTime", "HPP_Tnet", ...
+            "Position", [60 40+40*(c == "im") 80 60+40*(c == "im")]);
+        add_block("simulink/Discrete/Discrete Transfer Fcn", b + "/smooth " + c, "Numerator", "[" + aI + ", 0]", ...
+            "Denominator", "[1, " + aI + " - 1]", "SampleTime", "HPP_Tnet", ...
+            "Position", [85 35+40*(c == "im") 115 65+40*(c == "im")]);
+        add_line(b, "I_" + c + "/1", "RT " + c + "/1");  add_line(b, "RT " + c + "/1", "smooth " + c + "/1");
+    end
     h = @(x) get_param(b + "/" + x, "PortHandles");
-    add_line(b, "I_re/1", "current/1");  add_line(b, "I_im/1", "current/2");  add_line(b, "Ib/1", "current/3");
+    add_line(b, "smooth re/1", "current/1");  add_line(b, "smooth im/1", "current/2");  add_line(b, "Ib/1", "current/3");
     add_line(b, "current/1", "I in/1");  add_line(b, "current/2", "ph in/1");
     add_line(b, h("I in").RConn(1), h("source").LConn(1));  add_line(b, h("ph in").RConn(1), h("source").LConn(2));
     add_line(b, h("source").LConn(3), h("gnd").LConn(1));
@@ -1803,25 +1825,35 @@ function body = phasorBody()
 end
 
 function addPhasor(b, pos, Vn)
-    % Subsystem "phasor": in 1 v (phase voltages), 2 t; out 1 V_re, 2 V_im
-    % [pu]. The phase voltages are sampled at p.sim.Ts (the Simscape local
-    % solver runs at p.net.emtTs in EMT mode; in phasor mode the hold is a
-    % pass-through), the MATLAB Function "space phasor" (inputs v, t, Vn,
-    % w0) transforms them, and in EMT mode a one-cycle moving average
-    % (phasorFilterVariant) removes the ripple.
+    % Subsystem "phasor": in 1 v (phase voltages), 2 t (unused, kept for the
+    % port layout); out 1 V_re, 2 V_im [pu] at p.sim.Ts. The MATLAB Function
+    % "space phasor" (inputs v, t, Vn, w0) transforms the phase voltages at
+    % the network's own step HPP_Tnet (its clock), in EMT mode a one-cycle
+    % moving average at that step (phasorFilterVariant) removes the ripple,
+    % and only then the result is sampled at p.sim.Ts for the controllers:
+    % averaging before sampling keeps fast EMT content (network
+    % resonances) from folding down into the controllers' range (aliasing).
+    % In phasor mode HPP_Tnet = HPP_Ts and the filter is a pass-through.
     s = b + "/phasor";
     add_block("built-in/Subsystem", s, "Position", pos);
     add_block("simulink/Sources/In1", s + "/v", "Port", "1", "Position", [20 40 50 54]);
     add_block("simulink/Sources/In1", s + "/t", "Port", "2", "Position", [20 90 50 104]);
-    add_block("simulink/Discrete/Zero-Order Hold", s + "/hold", "SampleTime", "HPP_Ts", "Position", [90 32 120 62]);
+    add_block("simulink/Sinks/Terminator", s + "/t unused", "Position", [80 87 100 107]);
+    add_block("simulink/Sources/Digital Clock", s + "/clock", "SampleTime", "HPP_Tnet", "Position", [90 100 130 120]);
     addMatlabFunction(s + "/space phasor", "phasor", ["v", "t", "Vn", "w0"], ["V_re", "V_im"], phasorBody(), "", [170 30 270 130]);
     add_block("simulink/Sources/Constant", s + "/Vn", "Value", Vn, "Position", [60 140 120 160]);
     add_block("simulink/Sources/Constant", s + "/w0", "Value", "2*pi*p.grid.f0", "Position", [60 180 120 200]);
     phasorFilterVariant(s + "/filter", [320 40 400 120]);
-    add_block("simulink/Sinks/Out1", s + "/V_re", "Port", "1", "Position", [450 55 480 69]);
-    add_block("simulink/Sinks/Out1", s + "/V_im", "Port", "2", "Position", [450 95 480 109]);
-    add_line(s, "v/1", "hold/1");  add_line(s, "hold/1", "space phasor/1");  add_line(s, "t/1", "space phasor/2");
+    io = ["re", "im"];
+    for j = 1:2
+        add_block("simulink/Discrete/Zero-Order Hold", s + "/hold " + io(j), "SampleTime", "HPP_Ts", ...
+            "Position", [420 50+40*(j-1) 440 70+40*(j-1)]);
+    end
+    add_block("simulink/Sinks/Out1", s + "/V_re", "Port", "1", "Position", [480 55 510 69]);
+    add_block("simulink/Sinks/Out1", s + "/V_im", "Port", "2", "Position", [480 95 510 109]);
+    add_line(s, "v/1", "space phasor/1");  add_line(s, "clock/1", "space phasor/2");  add_line(s, "t/1", "t unused/1");
     add_line(s, "Vn/1", "space phasor/3");  add_line(s, "w0/1", "space phasor/4");
     add_line(s, "space phasor/1", "filter/1");  add_line(s, "space phasor/2", "filter/2");
-    add_line(s, "filter/1", "V_re/1");  add_line(s, "filter/2", "V_im/1");
+    add_line(s, "filter/1", "hold re/1");  add_line(s, "filter/2", "hold im/1");
+    add_line(s, "hold re/1", "V_re/1");  add_line(s, "hold im/1", "V_im/1");
 end

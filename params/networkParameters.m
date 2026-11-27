@@ -34,7 +34,13 @@ function net = networkParameters()
     %             net.emtTs; the measured voltage phasors pass a one-cycle
     %             moving average, so EMT ripple stays out of the controllers
     net.simscapeMode = "phasor";
-    net.emtTs = 50e-6;        % [s]  local solver step in EMT mode (p.sim.Ts must be a multiple)
+    net.emtTs = 10e-6;        % [s]  local solver step in EMT mode (p.sim.Ts must be a multiple)
+    % local solver in EMT mode (compile-time; phasor mode always uses 1):
+    %   1 backward Euler: robust, but damps oscillations numerically (at
+    %     50 us noticeably above a few hundred Hz)
+    %   2 trapezoidal rule: second order, no numerical damping (as PSCAD /
+    %     EMTP), may ring after abrupt changes
+    net.emtSolver = 1;
 
     % ---- wind: 0.69/10 kV turbines on 10 kV feeders, 10/33 kV wind transformer ----
     net.wt.Vcol  = 10e3;                                            % [V] collector voltage

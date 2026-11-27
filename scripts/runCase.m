@@ -99,6 +99,7 @@ function out = runCase(setName, caseId, opts)
     p = deriveParameters(p);
     [p, delayCode] = delayMode(p, cases, opts.Delays);
     checkModelBuild(p);
+    syncModelVars(p, delayCode);                         % Simulink shows this run's values
     fprintf("Running %s, case %d%s, %s, %s delays\n", setName, k, nameSuffix(caseName), ...
         networkLabel(p), p.comm.delays);
 

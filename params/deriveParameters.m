@@ -63,6 +63,18 @@ function p = deriveParameters(p)
     % converter part of the assets (converterParameters): gains and the
     % discretized LCL filter, at the model step
     p.conv = converterGains(p.conv, p.sim.Ts);
+    % Simscape EMT network: the averaged converter runs next to the network
+    % at the EMT step (buildTop, converter interface), where it sees the
+    % instantaneous terminal voltage every p.net.emtTs. Inside the asset
+    % (at p.sim.Ts, voltage one-cycle filtered) its stiff LCL filter and the
+    % EMT network exchange values too rarely and the coupling is unstable.
+    % The asset then delivers the current-source current as the reference
+    % (injType 1); in every other case the converter is in the asset.
+    emt = string(p.net.solverType) == "simscape" && string(p.net.simscapeMode) == "emt";
+    p.net.convOn = double(emt && p.conv.type == 2);
+    p.conv.injType = p.conv.type;
+    if p.net.convOn, p.conv.injType = 1; end
+    p.net.conv = converterGains(p.conv, p.net.emtTs);       % one sub-step per EMT step
 
     % Asset model arguments, one per instance (identical for now)
     p.wt.ap = repmat(struct("ctrl", p.ctrl.wt.par, "gen", p.wt.iec.gen, "conv", p.conv), p.wt.N, 1);

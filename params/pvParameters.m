@@ -10,7 +10,7 @@ function pv = pvParameters()
     % Test layout: 2 feeders with 1 unit of 5 inverter stations each = 50 MW.
     pv.Pn         = 5e6;    % [W]  rated power per inverter station
     pv.nAgg       = 5;      % [-]  stations represented by one unit
-    pv.nFeeders   = 2;      % [-]  feeders in the model
+    pv.nFeeders   = 1;      % [-]  feeders in the model
     pv.nPerFeeder = 1;      % [-]  units along each feeder
     % pv.N and pv.Prated are derived in deriveParameters
     pv.Pavail = 0.4;     % [pu] available power (constant placeholder)

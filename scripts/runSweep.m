@@ -107,6 +107,7 @@ function out = runSweep(setName, opts)
         checkTunable(cases, setName, fixedDelays);
     end
     checkModelBuild(pBase);
+    syncModelVars(pBase, delayCode);                     % Simulink shows this set's values
     win = [];
     if ~isempty(opts.Window)
         win = eventWindow(cases, pBase, opts.Window);
@@ -227,7 +228,7 @@ function checkTunable(cases, setName, fixedDelays)
     % buffers, delay mode, network model, PLL variant; with fixed delays
     % also the delays) would silently keep their first value. Refuse case
     % sets that change them.
-    exact  = ["net.solverType", "net.simscapeMode", "net.emtTs", "pll.type", "sim.Ts", ...
+    exact  = ["net.solverType", "net.simscapeMode", "net.emtTs", "net.emtSolver", "pll.type", "sim.Ts", ...
               "comm.maxDelay", "comm.delays"];
     suffix = [".nFeeders", ".nPerFeeder", ".N"];
     cols = string(cases.Properties.VariableNames);

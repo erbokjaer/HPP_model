@@ -9,7 +9,7 @@ function body = avgConverterCode()
     body = [
         "c = ap.conv;"
         "persistent x xi xdc w ps"
-        "if c.type < 1.5                        % current source selected: nothing to do"
+        "if c.injType < 1.5                     % current source selected (or converter in the EMT network)"
         "    I_re = 0;  I_im = 0;  Vdc = c.Vdc0;"
         "    return"
         "end"

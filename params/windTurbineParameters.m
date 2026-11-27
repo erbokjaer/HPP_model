@@ -13,7 +13,7 @@ function wt = windTurbineParameters()
     wt.Pn         = 5e6;    % [W]  rated power per turbine
     wt.nAgg       = 15;     % [-]  turbines represented by one unit
     wt.nFeeders   = 1;      % [-]  feeders in the model
-    wt.nPerFeeder = 2;      % [-]  units along each feeder
+    wt.nPerFeeder = 1;      % [-]  units along each feeder
     % wt.N and wt.Prated (= N*nAgg*Pn) are derived in deriveParameters
 
     % Placeholder available-power profile (same for all instances)
