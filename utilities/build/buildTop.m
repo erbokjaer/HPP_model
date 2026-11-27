@@ -1721,51 +1721,36 @@ function piBlock(sys, name, cab, len, f0, pos, lib)
 end
 
 function meterBlock(sys, name, pos, lib)
-    % subsystem: power meter between ports a (left) and b (right); outputs
-    % P [W], Q [var] flowing from a to b. The phase voltages at a and the
-    % phase currents give the instantaneous p and q at the network step
-    % HPP_Tnet; in EMT mode a one-cycle moving average at that step removes
-    % the ripple (unbalance, DC offsets, harmonics) before P and Q are
-    % sampled at p.sim.Ts for the controllers, so fast EMT content cannot
-    % fold down into their range (aliasing), as for the voltage (addPhasor).
-    % In phasor mode the filter and the hold are pass-throughs.
+    % subsystem: three-phase power sensor between ports a (left) and b
+    % (right); outputs P [W], Q [var] flowing from a to b. The sensor's P
+    % and Q are taken at the network step HPP_Tnet; in EMT mode a one-cycle
+    % moving average at that step removes the ripple (unbalance, DC
+    % offsets, harmonics) before they are sampled at p.sim.Ts for the
+    % controllers, so fast EMT content cannot fold down into their range
+    % (aliasing), as for the voltage (addPhasor). In phasor mode the filter
+    % and the holds are pass-throughs. (Separate current and voltage
+    % sensors with p = v.i in Simulink give the same result but make the
+    % network about 2.5x slower to solve: more algebraic variables.)
     b = sys + "/" + name;
     add_block("built-in/Subsystem", b, "Position", pos);
+    add_block(lib("Sensors & Transducers/Power Sensor (Three-Phase)"), b + "/PQ", "f0", "HPP_f0", "Position", [200 100 260 160]);
     add_block("nesl_utility/Connection Port", b + "/a", "Side", "Left", "Position", [100 120 130 140]);
     add_block("nesl_utility/Connection Port", b + "/b", "Side", "Right", "Position", [330 120 360 140]);
-    add_block(lib("Sensors & Transducers/Current Sensor (Three-Phase)"), b + "/Is", "Position", [200 110 240 150]);
-    add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), b + "/Vs", "Position", [140 180 180 220]);
-    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), b + "/gn", "Position", [140 250 170 265]);
-    add_block("nesl_utility/PS-Simulink Converter", b + "/i", "Unit", "A", "Position", [260 60 280 80]);
-    add_block("nesl_utility/PS-Simulink Converter", b + "/v", "Unit", "V", "Position", [220 190 240 210]);
-    body = [
-        "% instantaneous three-phase active and reactive power (phase voltages to"
-        "% ground; q from the line voltages, so zero sequence drops out)"
-        "P = v(1)*i(1) + v(2)*i(2) + v(3)*i(3);"
-        "Q = ((v(2) - v(3))*i(1) + (v(3) - v(1))*i(2) + (v(1) - v(2))*i(3)) / sqrt(3);"];
-    addMatlabFunction(b + "/pq", "pq", ["v", "i"], ["P", "Q"], body, "", [320 40 400 120]);
-    phasorFilterVariant(b + "/filter", [440 40 520 120], [0 0]);
+    phasorFilterVariant(b + "/filter", [400 -60 480 20], [0 0]);
     n = ["P", "Q"];
-    for j = 1:2
-        add_block("simulink/Discrete/Zero-Order Hold", b + "/" + n(j) + " hold", "SampleTime", "HPP_Ts", ...
-            "Position", [560 50+40*(j-1) 580 70+40*(j-1)]);
-        add_block("simulink/Sinks/Out1", b + "/" + n(j), "Port", num2str(j), "Position", [620 55+40*(j-1) 650 69+40*(j-1)]);
-        add_line(b, "filter/" + j, n(j) + " hold/1");  add_line(b, n(j) + " hold/1", n(j) + "/1");
-        add_line(b, "pq/" + j, "filter/" + j);
-    end
     h = @(x) get_param(b + "/" + x, "PortHandles");
-    add_line(b, h("a").RConn(1), h("Is").LConn(1));  add_line(b, h("Is").RConn(2), h("b").RConn(1));
-    add_line(b, h("Is").RConn(1), h("i").LConn(1));
-    add_line(b, h("Vs").LConn(1), h("a").RConn(1));  add_line(b, h("Vs").RConn(2), h("gn").LConn(1));
-    add_line(b, h("Vs").RConn(1), h("v").LConn(1));
-    % p and q at the network step (the local solver's), whatever rate the
-    % sensor signals inherit
-    for x = ["v", "i"]
-        add_block("simulink/Discrete/Zero-Order Hold", b + "/" + x + " at Tnet", "SampleTime", "HPP_Tnet", ...
-            "Position", [290 60+70*(x == "v") 305 75+70*(x == "v")]);
-        add_line(b, x + "/1", x + " at Tnet/1");
+    add_line(b, h("a").RConn(1), h("PQ").LConn(1));  add_line(b, h("b").RConn(1), h("PQ").RConn(1));
+    for j = 1:2
+        add_block("nesl_utility/PS-Simulink Converter", b + "/" + n(j) + " out", "Position", [200+60*(j-1) 30 220+60*(j-1) 50]);
+        add_block("simulink/Discrete/Zero-Order Hold", b + "/" + n(j) + " at Tnet", "SampleTime", "HPP_Tnet", ...
+            "Position", [320 -50+40*(j-1) 335 -35+40*(j-1)]);
+        add_block("simulink/Discrete/Zero-Order Hold", b + "/" + n(j) + " hold", "SampleTime", "HPP_Ts", ...
+            "Position", [520 -50+40*(j-1) 535 -35+40*(j-1)]);
+        add_block("simulink/Sinks/Out1", b + "/" + n(j), "Port", num2str(j), "Position", [580 -50+40*(j-1) 610 -36+40*(j-1)]);
+        add_line(b, h("PQ").LConn(1 + j), h(n(j) + " out").LConn(1));
+        add_line(b, n(j) + " out/1", n(j) + " at Tnet/1");  add_line(b, n(j) + " at Tnet/1", "filter/" + j);
+        add_line(b, "filter/" + j, n(j) + " hold/1");  add_line(b, n(j) + " hold/1", n(j) + "/1");
     end
-    add_line(b, "v at Tnet/1", "pq/1");  add_line(b, "i at Tnet/1", "pq/2");
     set_param(b, "BackgroundColor", "[0.95 0.95 0.95]");
 end
 
