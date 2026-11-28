@@ -7,6 +7,9 @@ function v = variantVars(p, delayCode)
 %                  1 phasor, 2 EMT)
 %     HPP_emtSolver local solver in EMT mode        HPP model workspace
 %                  (emtSolverCode: 1 backward Euler, 2 trapezoidal)
+%     HPP_conv     converter model of the Simscape  HPP model workspace
+%                  network (p.net.convOn + 1: 1 current source, 2
+%                  average-value converter, EMT with p.conv.type = 2)
 %     HPP_delays   delay variant (delayMode)        HPP model workspace
 %     HPP_pll      PLL variant (p.pll.type)         global (every PLL
 %                                                   variant subsystem reads it)
@@ -23,8 +26,9 @@ function v = variantVars(p, delayCode)
 %   defaults in the model workspace; runCase, runSweep and rapidTarget leave
 %   the values of the run there (syncModelVars).
 
-    v = struct("name", {"HPP_network", "HPP_simscape", "HPP_emtSolver", "HPP_delays", "HPP_pll", "HPP_Ts", "HPP_Tnet", "HPP_f0"}, ...
-               "value", {networkCode(p.net.solverType), simscapeMode(p), emtSolverCode(p), delayCode, p.pll.type, ...
-                         p.sim.Ts, netSolverStep(p), p.grid.f0}, ...
-               "where", {"HPP", "HPP", "HPP", "HPP", "global", "HPP", "HPP", "HPP"});
+    v = struct("name", {"HPP_network", "HPP_simscape", "HPP_emtSolver", "HPP_conv", "HPP_delays", "HPP_pll", ...
+                        "HPP_Ts", "HPP_Tnet", "HPP_f0"}, ...
+               "value", {networkCode(p.net.solverType), simscapeMode(p), emtSolverCode(p), p.net.convOn + 1, ...
+                         delayCode, p.pll.type, p.sim.Ts, netSolverStep(p), p.grid.f0}, ...
+               "where", {"HPP", "HPP", "HPP", "HPP", "HPP", "global", "HPP", "HPP", "HPP"});
 end

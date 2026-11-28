@@ -57,4 +57,10 @@ function conv = converterParameters()
     conv.zDC   = 0.7;        % [-]  its damping
     conv.Tsrc  = 0.005;      % [s]  lag of the power source behind the DC link
     conv.Vchop = 1.15;       % [pu] chopper: Vdc clamped here
+
+    % Simscape EMT network with type 2: the converter is the average-value
+    % voltage source converter of Simscape Electrical in the network's
+    % converter interface (buildTop, vscChoice), with the LCL filter and the
+    % current loop above at the EMT step, fed by a stiff DC source
+    conv.VdcNet = 1.25;      % [pu] its DC voltage (1 pu: m = 1 gives the rated line voltage)
 end

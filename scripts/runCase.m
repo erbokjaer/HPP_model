@@ -92,11 +92,14 @@ function out = runCase(setName, caseId, opts)
     cases = defineCases(setName);
     [k, caseName] = selectCase(cases, caseId, setName);
 
-    p = applyCase(HPP_parameters(), cases(k, :));
+    % the options set the base and the case's own values override them (as
+    % runSweep), e.g. a case with conv.type = 2 runs the converter whatever
+    % Converter says
+    p = HPP_parameters();
     if opts.Network ~= "", p.net.solverType = opts.Network; end
     if opts.SimscapeMode ~= "", p.net.simscapeMode = opts.SimscapeMode; end
     if opts.Converter ~= "", p.conv.type = find(opts.Converter == ["source", "averaged"]); end
-    p = deriveParameters(p);
+    p = deriveParameters(applyCase(p, cases(k, :)));
     [p, delayCode] = delayMode(p, cases, opts.Delays);
     checkModelBuild(p);
     syncModelVars(p, delayCode);                         % Simulink shows this run's values
