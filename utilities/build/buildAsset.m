@@ -4,7 +4,7 @@ function buildAsset(type, folder)
     t = lower(type);
     closeIfLoaded(mdl);
     new_system(mdl);
-    set_param(mdl, "SolverType", "Fixed-step", "Solver", "ode4", "FixedStep", "Tsim", "StopTime", "inf", ...
+    set_param(mdl, "SolverType", "Fixed-step", "Solver", "ode4", "FixedStep", "HPP_Tconv", "StopTime", "inf", ...
         "Description", type + " asset: " + ctrl + " (asset controller) + generator / converter model " + ...
                        "(WT: IEC 61400-27-1 Type 4 generator system; PV, BESS: WECC REGC_A). Out: the current " + ...
                        "ip, iq and the angle th_pll of the controller's PLL (the network injects " + ...
@@ -31,6 +31,7 @@ function buildAsset(type, folder)
                "P_wind_avail", "P_pv_avail", "I_re", "I_im", "th_pll", "c", "s", "f_pll"];
     ins = ["P_set", "Q_set", "V_re", "V_im"];
     if src ~= "", ins(end+1) = src; end
+    ins = [ins, "i1_re", "i1_im", "vn_re", "vn_im"];   % converter measurements (network frame)
     [hIn, x] = ctrlInputs(mdl, ins, repmat("1", 1, numel(ins)), cm, "-1");
 
     % terminal measurements: |V| = hypot(V_re, V_im), P and Q one step old
@@ -53,21 +54,15 @@ function buildAsset(type, folder)
     rowsC = {[stg("@P_set", 0), stg("ctrl", 1, {2, "@Q_set"; 3, "@V_term"; 4, "@P_meas"; 5, "@Q_meas"; 6, s6}, ...
               {2, "iq_cmd"; 3, "P_avail"}), stg(">ip_cmd")]};
     [y, h2, r2] = ctrlSection(mdl, "Asset controller (" + ctrl + ")", rowsC, x, y, cm, areaColor("controller"));
-    % converter control: the asset PLL (PLL model, argument ap.pll) on the
-    % terminal voltage phasor: th_pll, the angle the converter injects
-    % along (rad), and f_pll, a label for asset-level frequency functions
+    % converter control (converterControl): the asset PLL (argument
+    % ap.pll) giving th_pll, the angle the converter injects along (rad),
+    % and f_pll; the current loop at HPP_Tconv and the modulation for the
+    % network's converter model (m_abc, m_mag, m_ang)
     cc = mdl + "/Converter control";
-    add_block("built-in/Subsystem", cc, "Position", [0 0 120 90]);
-    add_block("simulink/Sources/In1", cc + "/V_re", "Port", "1", "Position", [30 48 60 62]);
-    add_block("simulink/Sources/In1", cc + "/V_im", "Port", "2", "Position", [30 88 60 102]);
-    add_block("simulink/Ports & Subsystems/Model", cc + "/PLL", "ModelName", "PLL", "Position", [110 40 230 110]);
-    Simulink.ModelReference.refresh(cc + "/PLL");
-    setArg(cc + "/PLL", "pll", "ap.pll");
-    add_block("simulink/Sinks/Out1", cc + "/th_pll", "Port", "1", "Position", [290 53 320 67]);
-    add_block("simulink/Sinks/Out1", cc + "/f_pll", "Port", "2", "Position", [290 83 320 97]);
-    add_line(cc, "V_re/1", "PLL/1");  add_line(cc, "V_im/1", "PLL/2");
-    add_line(cc, "PLL/1", "th_pll/1");  add_line(cc, "PLL/2", "f_pll/1");
-    rowsP = {[stg("@V_re", 0), stg("Converter control", 1, {2, "@V_im"}, {2, "f_pll"}), stg(">th_pll")]};
+    add_block("built-in/Subsystem", cc, "Position", [0 0 140 260]);
+    converterControl(cc);
+    rowsP = {[stg("@V_re", 0), stg("Converter control", 1, {2, "@V_im"; 3, "@ip"; 4, "@iq"; 5, "@i1_re"; 6, "@i1_im"; ...
+              7, "@vn_re"; 8, "@vn_im"}, {2, "f_pll"; 3, "m_abc"; 4, "m_mag"; 5, "m_ang"}), stg(">th_pll")]};
     [y, h2b, r2b] = ctrlSection(mdl, "Converter control", rowsP, x, y, cm, areaColor("asset"));
     h2 = [h2 h2b];  r2 = max(r2, r2b);
 
@@ -182,6 +177,7 @@ function buildAsset(type, folder)
 
     outs = ["P", "Q", "P_avail", "ip", "iq", "th_pll"];
     if isB, outs(end+1) = "SOC"; end
+    outs = [outs, "m_abc", "m_mag", "m_ang"];            % modulation for the network
     hOut = ctrlOutputs(mdl, outs, "@" + outs, rMax + 110, cm);
     alignColumns(hIn, hMid, hOut);
     % layout: the template models/layout/asset.json (the WT_asset hand

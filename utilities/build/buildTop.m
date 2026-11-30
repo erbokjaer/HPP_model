@@ -260,11 +260,16 @@ function buildNetwork(sys)
     %      avoids an algebraic loop), powers from system pu to W / var ----
     add_block("simulink/Discrete/Memory", sys + "/V_re prev", "InitialCondition", "ones(net.nA,1)", "Position", [0 0 30 30]);
     add_block("simulink/Discrete/Memory", sys + "/V_im prev", "InitialCondition", "zeros(net.nA,1)", "Position", [0 0 30 30]);
+    % converter measurements for the assets' current loops (not used with
+    % this network; one step old, as in the Simscape network)
+    for x = ["i1_re", "i1_im", "vn_re", "vn_im"]
+        add_block("simulink/Discrete/Memory", sys + "/" + x + " prev", "InitialCondition", "zeros(net.nA,1)", "Position", [0 0 30 30]);
+    end
     for s = ["P_plant", "Q_plant", "P_poc", "Q_poc"]
         nb(sys, "gain", s + " to SI", "Gain", "net.Sb");
     end
     add_block("simulink/Sources/In1", sys + "/f grid", "Port", "4", "Position", [0 0 30 14]);
-    add_block("simulink/Signal Routing/Bus Creator", sys + "/network bus", "Inputs", "8", "Position", [0 0 6 400]);
+    add_block("simulink/Signal Routing/Bus Creator", sys + "/network bus", "Inputs", "12", "Position", [0 0 6 600]);
     add_block("simulink/Signal Routing/Bus Creator", sys + "/POC bus", "Inputs", "5", "Position", [0 0 6 250]);
     add_block("simulink/Sinks/Out1", sys + "/network", "Port", "1", "Position", [0 0 30 14]);
     add_block("simulink/Sinks/Out1", sys + "/POC meas", "Port", "2", "Position", [0 0 30 14]);
@@ -272,14 +277,21 @@ function buildNetwork(sys)
         [stg("@V_im", 0), stg("V_im prev"), stg(">V_im_prev")]
         [stg("@P_plant_pu", 0), stg("P_plant to SI"), stg(">P_plant")]
         [stg("@Q_plant_pu", 0), stg("Q_plant to SI"), stg(">Q_plant")]
+        [stg("@I_re", 0), stg("i1_re prev"), stg(">i1_re")]
+        [stg("@I_im", 0), stg("i1_im prev"), stg(">i1_im")]
+        [stg("@V_re", 0), stg("vn_re prev"), stg(">vn_re")]
+        [stg("@V_im", 0), stg("vn_im prev"), stg(">vn_im")]
         [stg("@V_re", 0), stg("V_re prev"), stg("network bus", 1, {2, "@V_im_prev"; 3, "@P_plant"; 4, "@Q_plant"; ...
-         5, "@V_bus"; 6, "f grid"; 7, "@V_bus_re"; 8, "@V_bus_im"}), stg("network")]
+         5, "@V_bus"; 6, "f grid"; 7, "@V_bus_re"; 8, "@V_bus_im"; 9, "@i1_re"; 10, "@i1_im"; 11, "@vn_re"; 12, "@vn_im"}), stg("network")]
         [stg("@P_poc_pu", 0), stg("P_poc to SI"), stg(">P_poc")]
         [stg("@Q_poc_pu", 0), stg("Q_poc to SI"), stg(">Q_poc")]
         [stg("@P_poc", 0), stg("POC bus", 1, {2, "@Q_poc"; 3, "@V_poc"; 4, "@V_poc_re"; 5, "@V_poc_im"}), stg("POC meas")]};
     [~, hO] = ctrlSection(sys, "Output buses (V one step old, powers in W and var)", rowsO, rS + 90, 20, cm, areaColor("interface"));
     % bus element names come from the names of the lines into the creators
-    nameInputs(sys + "/network bus", ["V_re", "V_im", "P_plant", "Q_plant", "V_bus", "f", "V_bus_re", "V_bus_im"]);
+    % (the converter measurements of the Simscape network: here the
+    % injected current and the terminal voltage, the same bus elements)
+    nameInputs(sys + "/network bus", ["V_re", "V_im", "P_plant", "Q_plant", "V_bus", "f", "V_bus_re", "V_bus_im", ...
+        "i1_re", "i1_im", "vn_re", "vn_im"]);
     nameInputs(sys + "/POC bus", ["P_poc", "Q_poc", "V_poc", "V_poc_re", "V_poc_im"]);
     alignColumns(hIn, hS, hO);
 
@@ -570,7 +582,8 @@ function buildPlantSub(sys, p, pl, idx, offset)
     % ---- bus inputs -> Goto (left column) ----
     inport(sys, "set-points", 1);
     inport(sys, "network", 2);
-    netEl = ["V_re", "V_im", "P_plant", "Q_plant", "V_bus", "f", "V_bus_re", "V_bus_im"];
+    netEl = ["V_re", "V_im", "P_plant", "Q_plant", "V_bus", "f", "V_bus_re", "V_bus_im", ...
+             "i1_re", "i1_im", "vn_re", "vn_im"];
     add_block("simulink/Signal Routing/Bus Selector", sys + "/set-points sel", ...
         "Position", [cpos(1) - 420, cpos(4) + 135, cpos(1) - 415, cpos(4) + 207]);
     add_block("simulink/Signal Routing/Bus Selector", sys + "/network sel", ...
@@ -633,8 +646,11 @@ function buildPlantSub(sys, p, pl, idx, offset)
         addGoto(sys, "Q_set_k", blue)], "", 40);
     % ---- assets: second row, under the plant controller (grows down with N) ----
     x0 = cpos(1) + 40;  rowH = 220;  yTop = cpos(4) + 115;
-    outNames = ["P", "Q", "P_avail", "ip", "iq", "th_pll", "SOC"];
-    nOut = 6 + isB;
+    outNames = ["P", "Q", "P_avail", "ip", "iq", "th_pll"];
+    if isB, outNames(end+1) = "SOC"; end
+    outNames = [outNames, "m_abc", "m_mag", "m_ang"];   % modulation of the converter (network)
+    nOut = numel(outNames);
+    nIn0 = 4 + (pl.type ~= "BESS");                     % inputs before the converter measurements
     for k = 1:N
         a = sprintf("%s %d", pl.type, k);
         g = offset + k;                                  % global asset index in the network
@@ -651,6 +667,20 @@ function buildPlantSub(sys, p, pl, idx, offset)
             add_block("simulink/Signal Routing/Selector", sys + "/" + sel, "IndexOptions", "Index vector (dialog)", ...
                 "Indices", num2str(ix), "InputPortWidth", num2str(w), "Position", [0 0 40 30]);
             rowInto(sys, a + "/" + j, [addFrom(sys, tag, col), sel], "", 40);
+        end
+        % converter measurements for its current loop (network step): the
+        % converter current from system pu to asset pu, the filter voltage
+        mIn = ["i1_re", "i1_im", "vn_re", "vn_im"];
+        for j = 1:4
+            sel = sprintf("%s %d", mIn(j), k);
+            add_block("simulink/Signal Routing/Selector", sys + "/" + sel, "IndexOptions", "Index vector (dialog)", ...
+                "Indices", num2str(g), "InputPortWidth", num2str(nA), "Position", [0 0 40 30]);
+            chain = [addFrom(sys, mIn(j), green), sel];
+            if j <= 2
+                L = makeLink(sys, sprintf("%s %d to asset pu", mIn(j), k), "gain:" + sb + "/" + ab);
+                chain(end+1) = L; %#ok<AGROW>
+            end
+            rowInto(sys, a + "/" + (nIn0 + j), chain, "", 40);
         end
         switch pl.type
             case "WT"
@@ -706,10 +736,15 @@ function buildPlantSub(sys, p, pl, idx, offset)
     % bus creator spanning both links (inputs level with the link outputs)
     y1 = portY(sys + "/I_re to system pu link", "out", 1);  y2 = portY(sys + "/I_im to system pu link", "out", 1);
     lp = get_param(sys + "/I_re to system pu link", "Position");
-    add_block("simulink/Signal Routing/Bus Creator", sys + "/injection", "Inputs", "2", ...
-        "Position", [lp(3) + 80, y1 - (y2-y1)/2, lp(3) + 85, y2 + (y2-y1)/2]);
+    add_block("simulink/Signal Routing/Bus Creator", sys + "/injection", "Inputs", "5", ...
+        "Position", [lp(3) + 80, y1 - (y2-y1)/2, lp(3) + 85, y2 + 3*(y2-y1) + (y2-y1)/2]);
     ln(sys, "I_re to system pu link/1", "injection/1", "I_re");
     ln(sys, "I_im to system pu link/1", "injection/2", "I_im");
+    % the modulation of every converter (for the network's converter models)
+    for j = 1:3
+        mname = ["m_abc", "m_mag", "m_ang"];
+        ln(sys, mname(j) + "_k/1", "injection/" + (2 + j), mname(j));
+    end
     add_block("simulink/Sinks/Out1", sys + "/I", "Port", "2", "Position", [0 0 30 14]);
     rowFrom(sys, "injection/1", "I", "", 60);
     if isB
@@ -1294,8 +1329,10 @@ function buildNetworkSimscape(sys, p)
     H = @(b) get_param(sys + "/" + b, "PortHandles");
     PL = @(a, b) add_line(sys, a, b);                     % physical line, straight when aligned
     f0 = "p.grid.f0";
-    cm.ref  = ["Ire_" + (1:nA), "Iim_" + (1:nA), "Ire_" + tags, "Iim_" + tags, "t", "E_mag", "E_ph"];
+    cm.ref  = ["Ire_" + (1:nA), "Iim_" + (1:nA), "Ire_" + tags, "Iim_" + tags, "t", "E_mag", "E_ph", ...
+               "mabc_" + tags, "mmag_" + tags, "mang_" + tags];
     cm.meas = ["Vre_" + (1:nA), "Vim_" + (1:nA), "V_re_prev", "V_im_prev", "P_" + tags, "Q_" + tags, ...
+               "i1re_" + (1:nA), "i1im_" + (1:nA), "vnre_" + (1:nA), "vnim_" + (1:nA), "i1_re", "i1_im", "vn_re", "vn_im", ...
                "P_plant", "Q_plant", "V_bus", "P_poc", "Q_poc", "V_poc", ...
                "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im"];
     hMid = [];
@@ -1303,10 +1340,11 @@ function buildNetworkSimscape(sys, p)
     % ================= inputs: current injections =================
     for t = 1:3
         add_block("simulink/Sources/In1", sys + "/I " + tags(t), "Port", num2str(t), "Position", [0 0 30 14]);
-        add_block("simulink/Signal Routing/Bus Selector", sys + "/I sel " + tags(t), "OutputSignals", "I_re,I_im", ...
-            "ShowName", "off", "Position", [0 0 6 50]);
+        add_block("simulink/Signal Routing/Bus Selector", sys + "/I sel " + tags(t), "OutputSignals", ...
+            "I_re,I_im,m_abc,m_mag,m_ang", "ShowName", "off", "Position", [0 0 6 120]);
     end
     rows = {};  k0 = 0;
+    mOut = @(t) {3, "mabc_" + tags(t); 4, "mmag_" + tags(t); 5, "mang_" + tags(t)};   % modulation per plant
     for t = 1:3
         n = N(t);  ks = k0 + (1:n);
         if n > 1
@@ -1314,15 +1352,15 @@ function buildNetworkSimscape(sys, p)
             add_block("simulink/Signal Routing/Demux", sys + "/Iim " + tags(t), "Outputs", num2str(n), "ShowName", "off", "Position", [0 0 6 40*n]);
             outsRe = [num2cell((2:n)'), num2cell("Ire_" + ks(2:end)')];
             outsIm = [num2cell((2:n)'), num2cell("Iim_" + ks(2:end)')];
-            rows{end+1} = [stg("I " + tags(t), 0), stg("I sel " + tags(t), 1, {}, {2, "Iim_" + tags(t)}), stg(">Ire_" + tags(t))]; %#ok<AGROW>
+            rows{end+1} = [stg("I " + tags(t), 0), stg("I sel " + tags(t), 1, {}, [{2, "Iim_" + tags(t)}; mOut(t)]), stg(">Ire_" + tags(t))]; %#ok<AGROW>
             rows{end+1} = [stg("@Ire_" + tags(t), 0), stg("Ire " + tags(t), 1, {}, outsRe), stg(">Ire_" + ks(1))]; %#ok<AGROW>
             rows{end+1} = [stg("@Iim_" + tags(t), 0), stg("Iim " + tags(t), 1, {}, outsIm), stg(">Iim_" + ks(1))]; %#ok<AGROW>
         else
-            rows{end+1} = [stg("I " + tags(t), 0), stg("I sel " + tags(t), 1, {}, {2, "Iim_" + ks(1)}), stg(">Ire_" + ks(1))]; %#ok<AGROW>
+            rows{end+1} = [stg("I " + tags(t), 0), stg("I sel " + tags(t), 1, {}, [{2, "Iim_" + ks(1)}; mOut(t)]), stg(">Ire_" + ks(1))]; %#ok<AGROW>
         end
         k0 = k0 + n;
     end
-    [~, hIn, rIn] = ctrlSection(sys, "Current injections (system pu)", rows, 40, 20, cm, areaColor("interface"));
+    [~, hIn, rIn] = ctrlSection(sys, "Current injections (system pu) and modulation", rows, 40, 20, cm, areaColor("interface"));
 
     % ================= plants: one row per converter =================
     xC = rIn + 120;  y = 20;  k = 0;  rMax = 0;
@@ -1337,9 +1375,21 @@ function buildNetworkSimscape(sys, p)
             for i = 1:q.nPerFeeder
                 k = k + 1;  s = sprintf("%d", k);
                 convBlock(sys, "converter " + s, Ib, pn + ".Vcol", "p." + tt + ".nAgg*p." + tt + ".Pn", [0 0 140 120], lib);
-                [b, ~, bl] = rowChain(sys, xC, y, [stg("@Ire_" + s, 0), stg("converter " + s, 1, {2, "@Iim_" + s}, {2, "Vim_" + s}), ...
-                    stg(">Vre_" + s)], cm);
+                [b, ~, bl] = rowChain(sys, xC, y, [stg("@Ire_" + s, 0), stg("converter " + s, 1, {2, "@Iim_" + s}, ...
+                    {2, "Vim_" + s; 3, "i1re_" + s; 4, "i1im_" + s; 5, "vnre_" + s; 6, "vnim_" + s}), stg(">Vre_" + s)], cm);
                 blks = [blks, bl]; %#ok<AGROW>
+                % its modulation: this asset's part of the plant's vectors
+                li = k - sum(N(1:t-1));  n = N(t);
+                msel = ["m_abc " + s, "m_mag " + s, "m_ang " + s];
+                mfrom = ["mabc_", "mmag_", "mang_"] + tags(t);
+                idx = [string(mat2str(3*(li-1) + (1:3))), string(li), string(li)];
+                wid = [3*n, n, n];
+                for j = 1:3
+                    add_block("simulink/Signal Routing/Selector", sys + "/" + msel(j), "IndexOptions", "Index vector (dialog)", ...
+                        "Indices", idx(j), "InputPortWidth", num2str(wid(j)), "Position", [0 0 40 30]);
+                    rowInto(sys, "converter " + s + "/" + (2 + j), [addFrom(sys, mfrom(j), tagColor(cm, mfrom(j))), msel(j)], "", 30);
+                    blks = [blks, msel(j)]; %#ok<AGROW>
+                end
                 % physical row: converter ~ -- unit Z -- feeder segment -- node label
                 cp = get_param(H("converter " + s).RConn(1), "Position");
                 add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), sys + "/unit Z " + s, "component_structure", ...
@@ -1510,21 +1560,31 @@ function buildNetworkSimscape(sys, p)
     add_block("simulink/Signal Routing/Mux", sys + "/P_plant all", "Inputs", "3", "Position", [0 0 6 90]);
     add_block("simulink/Signal Routing/Mux", sys + "/Q_plant all", "Inputs", "3", "Position", [0 0 6 90]);
     add_block("simulink/Sources/In1", sys + "/f grid", "Port", "4", "Position", [0 0 30 14]);
-    add_block("simulink/Signal Routing/Bus Creator", sys + "/network bus", "Inputs", "8", "Position", [0 0 6 400]);
+    add_block("simulink/Signal Routing/Bus Creator", sys + "/network bus", "Inputs", "12", "Position", [0 0 6 600]);
     add_block("simulink/Signal Routing/Bus Creator", sys + "/POC bus", "Inputs", "5", "Position", [0 0 6 250]);
     add_block("simulink/Sinks/Out1", sys + "/network", "Port", "1", "Position", [0 0 30 14]);
     add_block("simulink/Sinks/Out1", sys + "/POC meas", "Port", "2", "Position", [0 0 30 14]);
     sre = [num2cell((2:nA)'), num2cell("@Vre_" + (2:nA)')];
     sim_ = [num2cell((2:nA)'), num2cell("@Vim_" + (2:nA)')];
-    rows = {
+    % converter measurements for the assets' current loops (network step)
+    mm = ["i1re", "i1im", "vnre", "vnim"];  mo = ["i1_re", "i1_im", "vn_re", "vn_im"];
+    rowsM = cell(4, 1);
+    for j = 1:4
+        add_block("simulink/Signal Routing/Mux", sys + "/" + mo(j) + " all", "Inputs", num2str(nA), "Position", [0 0 6 30*nA]);
+        rowsM{j} = [stg("@" + mm(j) + "_1", 0), stg(mo(j) + " all", 1, [num2cell((2:nA)'), num2cell("@" + mm(j) + "_" + (2:nA)')]), ...
+                    stg(">" + mo(j))];
+    end
+    rows = [{
         [stg("@Vre_1", 0), stg("V_re all", 1, sre), stg("V_re prev"), stg(">V_re_prev")]
         [stg("@Vim_1", 0), stg("V_im all", 1, sim_), stg("V_im prev"), stg(">V_im_prev")]
         [stg("@P_wpp", 0), stg("P_plant all", 1, {2, "@P_spp"; 3, "@P_bess"}), stg(">P_plant")]
-        [stg("@Q_wpp", 0), stg("Q_plant all", 1, {2, "@Q_spp"; 3, "@Q_bess"}), stg(">Q_plant")]
-        [stg("@V_re_prev", 0), stg("network bus", 1, {2, "@V_im_prev"; 3, "@P_plant"; 4, "@Q_plant"; 5, "@V_bus"; 6, "f grid"; 7, "@V_bus_re"; 8, "@V_bus_im"}), stg("network")]
-        [stg("@P_poc", 0), stg("POC bus", 1, {2, "@Q_poc"; 3, "@V_poc"; 4, "@V_poc_re"; 5, "@V_poc_im"}), stg("POC meas")]};
+        [stg("@Q_wpp", 0), stg("Q_plant all", 1, {2, "@Q_spp"; 3, "@Q_bess"}), stg(">Q_plant")]}; rowsM; {
+        [stg("@V_re_prev", 0), stg("network bus", 1, {2, "@V_im_prev"; 3, "@P_plant"; 4, "@Q_plant"; 5, "@V_bus"; 6, "f grid"; ...
+         7, "@V_bus_re"; 8, "@V_bus_im"; 9, "@i1_re"; 10, "@i1_im"; 11, "@vn_re"; 12, "@vn_im"}), stg("network")]
+        [stg("@P_poc", 0), stg("POC bus", 1, {2, "@Q_poc"; 3, "@V_poc"; 4, "@V_poc_re"; 5, "@V_poc_im"}), stg("POC meas")]}];
     [~, hOut] = ctrlSection(sys, "Output buses (V one step old, powers in W and var)", rows, xo, 20, cm, areaColor("interface"));
-    nameInputs(sys + "/network bus", ["V_re", "V_im", "P_plant", "Q_plant", "V_bus", "f", "V_bus_re", "V_bus_im"]);
+    nameInputs(sys + "/network bus", ["V_re", "V_im", "P_plant", "Q_plant", "V_bus", "f", "V_bus_re", "V_bus_im", ...
+        "i1_re", "i1_im", "vn_re", "vn_im"]);
     nameInputs(sys + "/POC bus", ["P_poc", "Q_poc", "V_poc", "V_poc_re", "V_poc_im"]);
     alignColumns(hIn, {hMid, [hDip, hGrid, hV]}, hOut);
     set_param(sys, "Description", "Network as a Simscape Electrical model in phasor (frequency-and-time) or EMT mode " + ...
@@ -1807,31 +1867,36 @@ function vMeterBlock(sys, name, Vn, pos, lib)
 end
 
 function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
-    % converter interface (subsystem): in 1 I_re, 2 I_im [system pu, network
-    % angle reference]; out 1 V_re, 2 V_im [pu] at the terminal;
-    % physical port ~ (right). The converter model is a variant on the
-    % Simscape mode (convModelVariant): a controlled three-phase current
-    % source (phasor) or the average-value voltage source converter with its
-    % LCL filter and current loop (EMT). Ib: system base current [A]; Vn:
-    % terminal line voltage [V]; Sa: rating of the asset [VA] (expressions).
+    % converter interface (subsystem) of one asset. In: 1 I_re, 2 I_im
+    % [system pu, network frame] (the current-source model), 3 m_abc
+    % (modulation waves, EMT), 4 m_mag, 5 m_ang (modulation magnitude and
+    % angle, phasor mode); out: 1 V_re, 2 V_im [pu] at the terminal, 3 i1_re,
+    % 4 i1_im [system pu] converter current, 5 vn_re, 6 vn_im [pu] filter
+    % voltage, both network frame, for the asset's current loop; physical
+    % port ~ (right). The converter model is a variant on the Simscape mode
+    % (convModelVariant). Ib: system base current [A]; Vn: terminal line
+    % voltage [V]; Sa: rating of the asset [VA] (expressions).
     b = sys + "/" + name;
     add_block("built-in/Subsystem", b, "Position", pos);
-    % layout (hand layout): I_re, I_im -> RT -> smooth -> model -> ~ in a
-    % row; the voltage sensor hanging below the ~ line, its ground below,
-    % v down to the phasor at the bottom, V_re and V_im to the right
-    add_block("simulink/Sources/In1", b + "/I_re", "Port", "1", "Position", [38 71 68 85]);
-    add_block("simulink/Sources/In1", b + "/I_im", "Port", "2", "Position", [38 111 68 125]);
-    convModelVariant(b + "/model", Ib, Vn, Sa, [239 58 379 138], lib);
-    add_block("nesl_utility/Connection Port", b + "/~", "Side", "Right", "Position", [498 89 528 109]);
+    % layout (hand layout): inputs -> RT -> smooth -> model -> ~ in a row;
+    % the voltage sensor hanging below the ~ line, its ground below, v down
+    % to the phasor at the bottom, the outputs to the right
+    ins = ["I_re", "I_im", "m_abc", "m_mag", "m_ang"];
+    for k = 1:5
+        add_block("simulink/Sources/In1", b + "/" + ins(k), "Port", num2str(k), "Position", [38 31+40*k 68 45+40*k]);
+    end
+    convModelVariant(b + "/model", Ib, Vn, Sa, [239 58 379 258], lib);
+    add_block("nesl_utility/Connection Port", b + "/~", "Side", "Right", "Position", [498 49 528 69]);
     add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), b + "/Vs");
-    set_param(b + "/Vs", "BlockRotation", "270", "BlockMirror", "on");  set_param(b + "/Vs", "Position", [404 118 444 158]);
+    set_param(b + "/Vs", "BlockRotation", "270", "BlockMirror", "on");
     add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), b + "/gn");
-    set_param(b + "/gn", "BlockRotation", "270", "BlockMirror", "on");  set_param(b + "/gn", "Position", [418 193 448 208]);
+    set_param(b + "/gn", "BlockRotation", "270", "BlockMirror", "on");
     add_block("nesl_utility/PS-Simulink Converter", b + "/v");
-    set_param(b + "/v", "BlockRotation", "270", "BlockMirror", "on");  set_param(b + "/v", "Position", [204 180 224 200]);
-    addPhasor(b, [259 213 359 293], Vn);
-    add_block("simulink/Sinks/Out1", b + "/V_re", "Port", "1", "Position", [498 226 528 240]);
-    add_block("simulink/Sinks/Out1", b + "/V_im", "Port", "2", "Position", [498 266 528 280]);
+    set_param(b + "/v", "BlockRotation", "270", "BlockMirror", "on");
+    outs = ["V_re", "V_im", "i1_re", "i1_im", "vn_re", "vn_im"];
+    for k = 1:6
+        add_block("simulink/Sinks/Out1", b + "/" + outs(k), "Port", num2str(k), "Position", [598 66+40*k 628 80+40*k]);
+    end
     % EMT mode: the current (updated every p.sim.Ts) follows through a
     % first-order lag at the network step HPP_Tnet with time constant
     % p.sim.Ts, instead of jumping every p.sim.Ts (a jump excites the
@@ -1848,9 +1913,20 @@ function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
     end
     h = @(x) get_param(b + "/" + x, "PortHandles");
     add_line(b, "smooth re/1", "model/1");  add_line(b, "smooth im/1", "model/2");
+    for k = 3:5
+        add_line(b, ins(k) + "/1", "model/" + k);
+    end
+    pm = get_param(h("model").RConn(1), "Position");
+    set_param(b + "/Vs", "Position", [pm(1) + 25, pm(2) + 20, pm(1) + 65, pm(2) + 60]);
+    pv0 = get_param(b + "/Vs", "Position");
+    set_param(b + "/gn", "Position", [pv0(1) + 14, pv0(4) + 35, pv0(1) + 44, pv0(4) + 50]);
+    set_param(b + "/v", "Position", [pv0(1) - 20, pv0(4) + 60, pv0(1), pv0(4) + 80]);
+    addPhasor(b, [pv0(1) - 40, pv0(4) + 110, pv0(1) + 60, pv0(4) + 190], Vn);
     % model -> corner above the sensor -> sensor; the ~ port joins at the
     % corner (a line ending at a subsystem port cannot take a branch)
-    pv = get_param(h("Vs").LConn(1), "Position");  pm = get_param(h("model").RConn(1), "Position");
+    pv = get_param(h("Vs").LConn(1), "Position");
+    pt = get_param(h("~").RConn(1), "Position");
+    set_param(b + "/~", "Position", [pt(1) - 30, pm(2) - 10, pt(1), pm(2) + 10]);
     pt = get_param(h("~").RConn(1), "Position");
     l = add_line(b, h("model").RConn(1), h("Vs").LConn(1));
     set_param(l, "Points", [pm; pv(1), pm(2); pv]);
@@ -1858,15 +1934,21 @@ function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
     add_line(b, h("Vs").RConn(2), h("gn").LConn(1));
     add_line(b, h("Vs").RConn(1), h("v").LConn(1), "autorouting", "smart");
     add_line(b, "v/1", "phasor/1", "autorouting", "smart");
-    add_line(b, "phasor/1", "V_re/1");  add_line(b, "phasor/2", "V_im/1");
+    add_line(b, "phasor/1", "V_re/1", "autorouting", "smart");  add_line(b, "phasor/2", "V_im/1", "autorouting", "smart");
+    for k = 1:4
+        add_line(b, "model/" + k, outs(2 + k) + "/1", "autorouting", "smart");
+    end
     set_param(b, "BackgroundColor", areaColor("asset"));
 end
 
 function convModelVariant(vs, Ib, Vn, Sa, pos, lib)
     % converter model of one interface, chosen per build by HPP_simscape:
     % in 1 I_re, 2 I_im (grid current, system pu, network frame, at
-    % HPP_Tnet), physical port ~ (right)
-    %   Current source (1, phasor mode): controlled three-phase current source;
+    % HPP_Tnet), 3 m_abc, 4 m_mag, 5 m_ang (modulation from the asset);
+    % out 1 i1_re, 2 i1_im (converter current, system pu), 3 vn_re, 4 vn_im
+    % (filter voltage, pu), network frame; physical port ~ (right)
+    %   Current source (1, phasor mode): controlled three-phase current
+    %     source; i1 = I, vn = 0 (no converter control in this mode yet);
     %   Converter (2, EMT): vscChoice.
     add_block("simulink/Ports & Subsystems/Variant Subsystem", vs, "Position", pos);
     for b = string(find_system(vs, "SearchDepth", 1, "MatchFilter", @Simulink.match.allVariants, "Type", "Block"))'
@@ -1874,15 +1956,25 @@ function convModelVariant(vs, Ib, Vn, Sa, pos, lib)
     end
     L = find_system(vs, "SearchDepth", 1, "FindAll", "on", "Type", "line");
     if ~isempty(L), delete_line(L); end
-    add_block("simulink/Sources/In1", vs + "/I_re", "Port", "1", "Position", [20 40 50 54]);
-    add_block("simulink/Sources/In1", vs + "/I_im", "Port", "2", "Position", [20 80 50 94]);
-    add_block("nesl_utility/Connection Port", vs + "/~", "Side", "Right", "Position", [300 60 330 80]);
+    ins = ["I_re", "I_im", "m_abc", "m_mag", "m_ang"];
+    outs = ["i1_re", "i1_im", "vn_re", "vn_im"];
+    for k = 1:5
+        add_block("simulink/Sources/In1", vs + "/" + ins(k), "Port", num2str(k), "Position", [20 40*k 50 40*k + 14]);
+    end
+    for k = 1:4
+        add_block("simulink/Sinks/Out1", vs + "/" + outs(k), "Port", num2str(k), "Position", [400 40*k 430 40*k + 14]);
+    end
+    add_block("nesl_utility/Connection Port", vs + "/~", "Side", "Right", "Position", [300 260 330 280]);
     names = ["Current source", "Converter"];
     for j = 1:2
         c = vs + "/" + names(j);
-        add_block("built-in/Subsystem", c, "Position", [100, 30 + 90*(j-1), 220, 90 + 90*(j-1)]);
-        add_block("simulink/Sources/In1", c + "/I_re", "Port", "1", "Position", [20 40 50 54]);
-        add_block("simulink/Sources/In1", c + "/I_im", "Port", "2", "Position", [20 80 50 94]);
+        add_block("built-in/Subsystem", c, "Position", [100, 30 + 120*(j-1), 220, 130 + 120*(j-1)]);
+        for k = 1:5
+            add_block("simulink/Sources/In1", c + "/" + ins(k), "Port", num2str(k), "Position", [380 18+25*k 410 32+25*k]);
+        end
+        for k = 1:4
+            add_block("simulink/Sinks/Out1", c + "/" + outs(k), "Port", num2str(k), "Position", [1100 -30+40*k 1130 -16+40*k]);
+        end
         add_block("nesl_utility/Connection Port", c + "/~", "Side", "Right", "Position", [900 60 930 80]);
         if j == 1
             currentSourceChoice(c, Ib, lib);
@@ -1893,26 +1985,43 @@ function convModelVariant(vs, Ib, Vn, Sa, pos, lib)
     end
     set_param(vs, "VariantActivationTime", "update diagram", "Description", ...
         "Converter model, chosen per run by HPP_simscape: Current source (1, phasor mode) or Converter (2, EMT): " + ...
-        "average-value voltage source converter, LCL filter and current loop at the network step " + ...
-        "(params/converterParameters.m).");
+        "average-value voltage source converter with LCL filter, driven by the asset's modulation waves " + ...
+        "(params/converterParameters.m). Out: converter current and filter voltage for the asset's current loop.");
 end
 
 function currentSourceChoice(c, Ib, lib)
-    % controlled three-phase current source (magnitude rms, phase)
+    % controlled three-phase current source (magnitude rms, phase); the
+    % measurements back to the asset: i1 = I, vn = 0
     body = [
         "% current phasor (system pu, network angle) -> rms magnitude [A] and phase [rad]"
         "I = complex(I_re, I_im);"
         "Imag = abs(I) * Ib;"
         "Iph = angle(I);"];
+    for x = ["I_re", "I_im", "m_abc", "m_mag", "m_ang"]
+        set_param(c + "/" + x, "Position", get_param(c + "/" + x, "Position") - [360 0 360 0]);
+    end
     addMatlabFunction(c + "/current", "current", ["I_re", "I_im", "Ib"], ["Imag", "Iph"], body, "", [120 30 220 110]);
-    add_block("simulink/Sources/Constant", c + "/Ib", "Value", Ib, "Position", [40 120 100 140]);
+    add_block("simulink/Sources/Constant", c + "/Ib", "Value", Ib, "Position", [40 160 100 180]);
     add_block("nesl_utility/Simulink-PS Converter", c + "/I in", "Unit", "A", "Position", [260 40 280 60]);
     add_block("nesl_utility/Simulink-PS Converter", c + "/ph in", "Unit", "rad", "Position", [260 80 280 100]);
     add_block(lib("Sources/Controlled Current Source (Three-Phase)"), c + "/source", "input_option", ...
         "ee.enum.inputType.singleFreqAC", "FRated", "HPP_f0", "Position", [320 30 400 110]);
     add_block(sprintf("ee_lib/Connectors &\nReferences/Electrical Reference"), c + "/gnd", "Position", [330 140 350 160]);
+    for x = ["m_abc", "m_mag", "m_ang"]
+        add_block("simulink/Sinks/Terminator", c + "/" + x + " unused", "Position", [120 200 140 220]);
+        add_line(c, x + "/1", x + " unused/1", "autorouting", "smart");
+    end
+    add_block("simulink/Sources/Ground", c + "/vn 0", "Position", [1000 140 1020 160]);
+    set_param(c + "/vn_re", "Position", [1100 133 1130 147]);  set_param(c + "/vn_im", "Position", [1100 173 1130 187]);
     h = @(x) get_param(c + "/" + x, "PortHandles");
     add_line(c, "I_re/1", "current/1");  add_line(c, "I_im/1", "current/2");  add_line(c, "Ib/1", "current/3");
+    for r = ["re", "im"]
+        add_block("simulink/Discrete/Unit Delay", c + "/i1 " + r + " old", "SampleTime", "HPP_Tnet", "InitialCondition", "0", ...
+            "Position", [1040 -10+40*(r == "im") 1060 10+40*(r == "im")]);
+        add_line(c, "I_" + r + "/1", "i1 " + r + " old/1", "autorouting", "smart");
+        add_line(c, "i1 " + r + " old/1", "i1_" + r + "/1", "autorouting", "smart");
+    end
+    add_line(c, "vn 0/1", "vn_re/1", "autorouting", "smart");  add_line(c, "vn 0/1", "vn_im/1", "autorouting", "smart");
     add_line(c, "current/1", "I in/1");  add_line(c, "current/2", "ph in/1");
     add_line(c, h("I in").RConn(1), h("source").LConn(1));  add_line(c, h("ph in").RConn(1), h("source").LConn(2));
     add_line(c, h("source").LConn(3), h("gnd").LConn(1));
@@ -1920,99 +2029,76 @@ function currentSourceChoice(c, Ib, lib)
 end
 
 function vscChoice(c, Ib, Vn, Sa, lib)
-    % average-value voltage source converter (Simscape Electrical) with the
-    % LCL filter of the averaged asset model (params/converterParameters.m:
-    % L1, R1; Cf with damping Rd in series, wye-grounded; L2, R2; per unit
-    % on the asset rating Sa and the terminal voltage Vn) and a stiff DC
-    % link p.conv.VdcNet (split, midpoint grounded). The current loop runs
-    % at the network step HPP_Tnet in the network frame (the frame of the
-    % voltage phasor, rotating at w0): the reference is the grid current
-    % I_re + j I_im from the asset (its current source) plus the filter
-    % capacitor current, limited to p.conv.Imax keeping its angle; PI
-    % (p.conv.kp, p.conv.ki) with decoupling j L1 i1 and feed-forward of the
-    % filter voltage vn; |v| <= VdcNet (modulation index <= 1, no
-    % integration while limited). Modulation m_x = v_x / (Vdc / 2).
-    Iba = "(" + Sa + "/(sqrt(3)*" + Vn + "))";                  % asset base current [A]
+    % average-value voltage source converter (Simscape Electrical, input
+    % ModWave) driven by the asset's modulation waves m_abc (its current
+    % loop: the asset's converter control), with the LCL filter of the
+    % asset (params/converterParameters.m: L1, R1; Cf with damping Rd in
+    % series, wye-grounded; L2, R2; per unit on the asset rating Sa and the
+    % terminal voltage Vn) and a stiff DC link p.conv.VdcNet (split,
+    % midpoint grounded). Measurements back to the asset: the converter
+    % current i1 [system pu] and the filter voltage vn [pu] as space phasors
+    % in the network frame (Park Transform at theta = w0 t), one network
+    % step old (the converter's computation delay; it also breaks the loop
+    % modulation -> network -> measurement within one step).
     Za = "(" + Vn + "^2/(" + Sa + "))";                          % asset base impedance [Ohm]
     w0 = "(2*pi*HPP_f0)";
-    add_block("simulink/Sources/Digital Clock", c + "/clock", "SampleTime", "HPP_Tnet", "Position", [20 130 60 150]);
-    add_block("simulink/Sources/Constant", c + "/prm", "Value", "[" + strjoin([Vn, "(" + Ib + ")/" + Iba, Iba, ...
-        "2*pi*p.grid.f0", "p.conv.VdcNet", "p.conv.L1", "p.conv.Cf", "p.conv.kp", "p.conv.ki", "p.conv.Imax", ...
-        "HPP_Tnet"], ", ") + "]", "Position", [20 170 80 190]);
-    body = [
-        "% current loop of the average-value converter (vscChoice): measured"
-        "% converter current i1 and filter voltage vn (abc, A and V) -> network"
-        "% frame (as the voltage phasor), per unit on the asset rating"
-        "Vn = prm(1);  kI = prm(2);  Iba = prm(3);  w0 = prm(4);  Vdc = prm(5);"
-        "L1 = prm(6);  Cf = prm(7);  kp = prm(8);  ki = prm(9);  Imax = prm(10);  h = prm(11);"
-        "persistent xi"
-        "if isempty(xi), xi = complex(0, 0); end"
-        "a = complex(-0.5, sqrt(3)/2);"
-        "rot = exp(complex(0, pi/2 - w0*t));"
-        "vn = 2/3*(vn_abc(1) + a*vn_abc(2) + a^2*vn_abc(3)) * rot * sqrt(3/2) / Vn;"
-        "i1 = 2/3*(i1_abc(1) + a*i1_abc(2) + a^2*i1_abc(3)) * rot / (sqrt(2) * Iba);"
-        "% reference: grid current + filter capacitor current, angle-preserving limit"
-        "i1r = complex(I_re, I_im) * kI + 1j * Cf * vn;"
-        "mi = abs(i1r);"
-        "if mi > Imax, i1r = i1r * (Imax / mi); end"
-        "e = i1r - i1;"
-        "v = vn + 1j * L1 * i1 + kp * e + xi;"
-        "if abs(v) > Vdc"
-        "    v = v * (Vdc / abs(v));            % modulation limit, no integration"
-        "else"
-        "    xi = xi + ki * h * e;"
-        "end"
-        "% back to abc: m_x = v_x / (Vdc / 2)"
-        "s = v * conj(rot) / Vdc;"
-        "m = [real(s); real(s * a^2); real(s * a)];"];
-    addMatlabFunction(c + "/current loop", "vsc_loop", ["I_re", "I_im", "i1_abc", "vn_abc", "t", "prm"], "m", body, "", [300 30 420 190]);
-    add_block("nesl_utility/Simulink-PS Converter", c + "/m in", "Position", [460 100 480 120]);
     vsc = sprintf("ee_lib/Semiconductors &\nConverters/Converters/Average-Value\nVoltage Source\nConverter\n(Three-Phase)");
-    add_block(vsc, c + "/VSC", "FRated", "HPP_f0", "Position", [520 80 600 160]);
+    add_block(vsc, c + "/VSC", "FRated", "HPP_f0");
+    add_block("nesl_utility/Simulink-PS Converter", c + "/m in");
     % DC link: two halves of Vdc, midpoint grounded
     vh = "p.conv.VdcNet*sqrt(2/3)*" + Vn;                       % Vdc / 2 [V]
-    add_block("fl_lib/Electrical/Electrical Sources/DC Voltage Source", c + "/Vdc+", "v0", vh, "Position", [660 180 690 210]);
-    add_block("fl_lib/Electrical/Electrical Sources/DC Voltage Source", c + "/Vdc-", "v0", vh, "Position", [660 240 690 270]);
-    add_block("fl_lib/Electrical/Electrical Elements/Electrical Reference", c + "/mid", "Position", [720 230 740 250]);
+    add_block("fl_lib/Electrical/Electrical Sources/DC Voltage Source", c + "/Vdc+", "v0", vh);
+    add_block("fl_lib/Electrical/Electrical Sources/DC Voltage Source", c + "/Vdc-", "v0", vh);
+    add_block("fl_lib/Electrical/Electrical Elements/Electrical Reference", c + "/mid");
     % LCL filter and sensors
-    add_block(lib("Sensors & Transducers/Current Sensor (Three-Phase)"), c + "/i1 sensor", "Position", [640 40 680 80]);
+    add_block(lib("Sensors & Transducers/Current Sensor (Three-Phase)"), c + "/i1 sensor");
     seriesRL(c + "/L1", "p.conv.R1*" + Za, "p.conv.L1*" + Za + "/" + w0, 700, lib);
     add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), c + "/Cf", "component_structure", ...
         "ee.enum.rlc.structure.SeriesRC", "R_conf", "runtime", "C_conf", "runtime", "R", "p.conv.RdUsed*" + Za, ...
-        "C", "p.conv.Cf/(" + Za + "*" + w0 + ")", "Position", [780 120 830 160]);
-    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/Cf gn", "Position", [850 130 880 145]);
+        "C", "p.conv.Cf/(" + Za + "*" + w0 + ")");
+    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/Cf gn");
     seriesRL(c + "/L2", "p.conv.R2*" + Za, "p.conv.L2*" + Za + "/" + w0, 840, lib);
-    add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), c + "/vn sensor", "Position", [760 260 800 300]);
-    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/vn gn", "Position", [760 320 790 335]);
-    add_block("nesl_utility/PS-Simulink Converter", c + "/i1", "Unit", "A", "Position", [200 220 220 240]);
-    add_block("nesl_utility/PS-Simulink Converter", c + "/vn", "Unit", "V", "Position", [200 270 220 290]);
-    % one network step of computation delay (sample, compute, apply), as in
-    % a real converter; it also breaks the loop modulation -> network ->
-    % measured current -> current loop within one step
+    add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), c + "/vn sensor");
+    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/vn gn");
+    add_block("nesl_utility/PS-Simulink Converter", c + "/i1", "Unit", "A");
+    add_block("nesl_utility/PS-Simulink Converter", c + "/vn", "Unit", "V");
+    % measurements: one step old, Park at w0 t, scaled to pu
+    add_block("simulink/Sources/Digital Clock", c + "/clock", "SampleTime", "HPP_Tnet");
+    add_block("simulink/Math Operations/Gain", c + "/w0 t", "Gain", "2*pi*p.grid.f0");
+    scale = ["1/(sqrt(2)*(" + Ib + "))", "sqrt(3/2)/(" + Vn + ")"];   % i1 -> system pu, vn -> pu
     for x = ["i1", "vn"]
-        add_block("simulink/Discrete/Unit Delay", c + "/" + x + " at Tnet", "SampleTime", "HPP_Tnet", ...
-            "InitialCondition", "0", "Position", [240 220+50*(x == "vn") 255 235+50*(x == "vn")]);
+        add_block("simulink/Discrete/Unit Delay", c + "/" + x + " at Tnet", "SampleTime", "HPP_Tnet", "InitialCondition", "0");
+        add_block("ee_sl_lib/Mathematical Transforms/Park Transform", c + "/Park " + x);
+        add_block("simulink/Signal Routing/Demux", c + "/" + x + " dq0", "Outputs", "3", "ShowName", "off");
+        add_block("simulink/Sinks/Terminator", c + "/" + x + " 0 unused");
+        for r = ["re", "im"]
+            add_block("simulink/Math Operations/Gain", c + "/" + x + " pu " + r, "Gain", scale(1 + (x == "vn")));
+        end
+    end
+    for x = ["I_re", "I_im", "m_mag", "m_ang"]
+        add_block("simulink/Sinks/Terminator", c + "/" + x + " unused");
     end
     layoutConverter(c);
 end
 
 function layoutConverter(c)
     % the user's hand layout of the Converter choice (2026-11-30): DC link
-    % on the left with the converter facing left, current loop below it,
-    % the LCL filter as a straight line to the right with Cf and the
-    % voltage sensor hanging down, the measurements routed around the
-    % outside to their converters on the left
+    % on the left with the converter facing left, the LCL filter as a
+    % straight line to the right with Cf and the voltage sensor hanging
+    % down, the measurements routed around the outside to their converters
+    % on the left; below: the measurement chain (one step old, Park at
+    % w0 t, pu) to the outputs, and the modulation input
     % name: position, rotation [deg], mirrored, side of the name
     P = {
         "I_re",         [380 18 410 32],      0,   "off", "normal"
         "I_im",         [380 43 410 57],      0,   "off", "normal"
-        "clock",        [375 115 415 135],    0,   "off", "normal"
-        "prm",          [375 140 435 160],    0,   "off", "normal"
-        "i1",           [420 65 440 85],      0,   "off", "normal"
-        "vn",           [410 90 430 110],     0,   "off", "normal"
-        "i1 at Tnet",   [530 67 545 83],      0,   "off", "normal"
-        "vn at Tnet",   [530 92 545 108],     0,   "off", "normal"
-        "current loop", [585 7 705 168],      0,   "off", "normal"
+        "m_abc",        [700 83 730 97],      0,   "off", "normal"
+        "m_mag",        [380 268 410 282],    0,   "off", "normal"
+        "m_ang",        [380 293 410 307],    0,   "off", "normal"
+        "I_re unused",  [440 15 455 35],      0,   "off", "normal"
+        "I_im unused",  [440 40 455 60],      0,   "off", "normal"
+        "m_mag unused", [440 265 455 285],    0,   "off", "normal"
+        "m_ang unused", [440 290 455 310],    0,   "off", "normal"
         "m in",         [765 80 785 100],     0,   "off", "normal"
         "VSC",          [585 -105 665 -25],   180, "off", "alternate"
         "Vdc+",         [525 -60 555 -30],    0,   "on",  "normal"
@@ -2025,7 +2111,27 @@ function layoutConverter(c)
         "Cf",           [1075 -20 1115 30],   90,  "off", "alternate"
         "Cf gn",        [1080 135 1110 150],  270, "on",  "normal"
         "L2",           [1130 -95 1180 -55],  0,   "off", "normal"
-        "~",            [1230 -85 1260 -65],  0,   "on",  "alternate"};
+        "~",            [1230 -85 1260 -65],  0,   "on",  "alternate"
+        "i1",           [420 65 440 85],      0,   "off", "normal"
+        "vn",           [410 90 430 110],     0,   "off", "normal"
+        "i1 at Tnet",   [470 67 485 83],      0,   "off", "normal"
+        "vn at Tnet",   [470 152 485 168],    0,   "off", "normal"
+        "clock",        [430 205 470 225],    0,   "off", "normal"
+        "w0 t",         [490 200 530 230],    0,   "off", "normal"
+        "Park i1",      [570 55 640 115],     0,   "off", "normal"
+        "Park vn",      [570 140 640 200],    0,   "off", "normal"
+        "i1 dq0",       [660 60 665 110],     0,   "off", "normal"
+        "vn dq0",       [660 145 665 195],    0,   "off", "normal"
+        "i1 0 unused",  [690 100 705 115],    0,   "off", "normal"
+        "vn 0 unused",  [690 185 705 200],    0,   "off", "normal"
+        "i1 pu re",     [900 110 950 130],    0,   "off", "normal"
+        "i1 pu im",     [900 140 950 160],    0,   "off", "normal"
+        "vn pu re",     [900 180 950 200],    0,   "off", "normal"
+        "vn pu im",     [900 210 950 230],    0,   "off", "normal"
+        "i1_re",        [1010 113 1040 127],  0,   "off", "normal"
+        "i1_im",        [1010 143 1040 157],  0,   "off", "normal"
+        "vn_re",        [1010 183 1040 197],  0,   "off", "normal"
+        "vn_im",        [1010 213 1040 227],  0,   "off", "normal"};
     for k = 1:height(P)
         b = c + "/" + P{k, 1};
         set_param(b, "BlockRotation", num2str(P{k, 3}), "BlockMirror", P{k, 4}, "NamePlacement", P{k, 5});
@@ -2035,11 +2141,18 @@ function layoutConverter(c)
     if ~isempty(L), delete_line(L); end
     h = @(x) get_param(c + "/" + x, "PortHandles");
     at = @(x, f, k) get_param(h(x).(f)(k), "Position");
-    % signals: straight, left to right
-    for s = ["I_re", "current loop/1"; "I_im", "current loop/2"; "i1", "i1 at Tnet/1"; "vn", "vn at Tnet/1"
-             "i1 at Tnet", "current loop/3"; "vn at Tnet", "current loop/4"; "clock", "current loop/5"
-             "prm", "current loop/6"; "current loop", "m in/1"]'
-        add_line(c, s(1) + "/1", s(2));
+    % signals
+    for s = ["I_re", "I_re unused/1"; "I_im", "I_im unused/1"; "m_mag", "m_mag unused/1"; "m_ang", "m_ang unused/1"
+             "m_abc", "m in/1"; "i1", "i1 at Tnet/1"; "vn", "vn at Tnet/1"; "clock", "w0 t/1"
+             "i1 at Tnet", "Park i1/1"; "vn at Tnet", "Park vn/1"; "w0 t", "Park i1/2"; "w0 t", "Park vn/2"
+             "Park i1", "i1 dq0/1"; "Park vn", "vn dq0/1"]'
+        add_line(c, s(1) + "/1", s(2), "autorouting", "smart");
+    end
+    for x = ["i1", "vn"]
+        add_line(c, x + " dq0/3", x + " 0 unused/1", "autorouting", "smart");
+        add_line(c, x + " dq0/1", x + " pu re/1", "autorouting", "smart");
+        add_line(c, x + " dq0/2", x + " pu im/1", "autorouting", "smart");
+        add_line(c, x + " pu re/1", x + "_re/1");  add_line(c, x + " pu im/1", x + "_im/1");
     end
     % physical: ports that meet, straight lines, then the routed ones
     v = h("VSC");
@@ -2059,15 +2172,15 @@ function layoutConverter(c)
     l = add_line(c, h("Vdc+").RConn(1), h("mid").LConn(1));
     set_param(l, "Points", [p; x, p(2); x, g(2); g]);
     add_line(c, [q; x, q(2); x, g(2)]);
-    % modulation: up the right of the current loop into the converter
-    m = at("m in", "RConn", 1);  vm = v.LConn(1);  vm = get_param(vm, "Position");
+    % modulation: up into the converter
+    m = at("m in", "RConn", 1);  vm = get_param(v.LConn(1), "Position");
     xm = m(1) + 8;                                % Simulink draws these runs 11 px further left
     add_line(c, [m; xm, m(2); xm, vm(2); vm]);
     % measurements: around the outside to their converters on the left
     a = at("i1 sensor", "RConn", 1);  b = at("i1", "LConn", 1);
     add_line(c, [a; a(1) + 35, a(2); a(1) + 35, -184; 351, -184; 351, b(2); b]);
     a = at("vn sensor", "RConn", 1);  b = at("vn", "LConn", 1);
-    add_line(c, [a; a(1), 204; 358, 204; 358, b(2); b]);
+    add_line(c, [a; a(1), 254; 358, 254; 358, b(2); b]);
 end
 
 function seriesRL(blk, R, L, x, lib)

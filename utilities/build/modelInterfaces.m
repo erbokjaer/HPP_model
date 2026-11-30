@@ -50,9 +50,13 @@ function I = modelInterfaces()
     % asset models (plant side)
     assetIn = ["P_set", "Q_set", "V_re", "V_im"];
     assetOut = ["P", "Q", "P_avail", "ip", "iq", "th_pll"];   % current (asset pu) and PLL angle
-    I.WT_asset   = iface("assets", [assetIn, "P_wind_avail"], assetOut, "ap", "wt.ap(1)");
-    I.PV_asset   = iface("assets", [assetIn, "P_pv_avail"],   assetOut, "ap", "pv.ap(1)");
-    I.BESS_asset = iface("assets", assetIn, [assetOut, "SOC"], "ap", "bess.ap(1)");
+    % converter measurements in (network frame, at the converter-control
+    % rate) and the modulation out (converterControl)
+    measIn = ["i1_re", "i1_im", "vn_re", "vn_im"];
+    modOut = ["m_abc", "m_mag", "m_ang"];
+    I.WT_asset   = iface("assets", [assetIn, "P_wind_avail", measIn], [assetOut, modOut], "ap", "wt.ap(1)");
+    I.PV_asset   = iface("assets", [assetIn, "P_pv_avail", measIn],   [assetOut, modOut], "ap", "pv.ap(1)");
+    I.BESS_asset = iface("assets", [assetIn, measIn], [assetOut, "SOC", modOut], "ap", "bess.ap(1)");
 end
 
 function s = iface(folder, in, out, arg, src)

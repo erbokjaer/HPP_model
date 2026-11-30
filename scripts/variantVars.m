@@ -10,6 +10,9 @@ function v = variantVars(p, delayCode)
 %     HPP_delays   delay variant (delayMode)        HPP model workspace
 %     HPP_pll      PLL variant (p.pll.type)         global (every PLL
 %                                                   variant subsystem reads it)
+%     HPP_Tconv    rate of the assets' converter    global (the asset
+%                  control: the network step        models read it)
+%                  (netSolverStep)
 %   and compile-time values of the Simscape network (HPP model workspace):
 %     HPP_Ts       p.sim.Ts (sample time of its clocks and holds)
 %     HPP_Tnet     netSolverStep(p): step of its local solver and the
@@ -23,8 +26,9 @@ function v = variantVars(p, delayCode)
 %   defaults in the model workspace; runCase, runSweep and rapidTarget leave
 %   the values of the run there (syncModelVars).
 
-    v = struct("name", {"HPP_network", "HPP_simscape", "HPP_emtSolver", "HPP_delays", "HPP_pll", "HPP_Ts", "HPP_Tnet", "HPP_f0"}, ...
+    v = struct("name", {"HPP_network", "HPP_simscape", "HPP_emtSolver", "HPP_delays", "HPP_pll", "HPP_Ts", "HPP_Tnet", ...
+                        "HPP_f0", "HPP_Tconv"}, ...
                "value", {networkCode(p.net.solverType), simscapeMode(p), emtSolverCode(p), delayCode, p.pll.type, ...
-                         p.sim.Ts, netSolverStep(p), p.grid.f0}, ...
-               "where", {"HPP", "HPP", "HPP", "HPP", "global", "HPP", "HPP", "HPP"});
+                         p.sim.Ts, netSolverStep(p), p.grid.f0, netSolverStep(p)}, ...
+               "where", {"HPP", "HPP", "HPP", "HPP", "global", "HPP", "HPP", "HPP", "global"});
 end
