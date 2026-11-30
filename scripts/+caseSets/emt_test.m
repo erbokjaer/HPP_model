@@ -30,5 +30,11 @@ function cases = emt_test()
         "+0.5 Hz LFSM-O, 10 us trap, no meas filter",   [T, {"net.emtTs", 10e-6, "net.emtSolver", 2, "conv.Tmeas", 0}]
         "+0.5 Hz LFSM-O, 10 us trap, meas filter 10 ms",   [T, {"net.emtTs", 10e-6, "net.emtSolver", 2, "conv.Tmeas", 10e-3}]
         "dip 0.5, 10 us trap",     [T, {"grid.dip.t0", 1, "grid.dip.depth", 0.5, "net.emtTs", 10e-6, "net.emtSolver", 2}]
+        "dip 0.5, 10 us trap, no meas filter",   [T, {"grid.dip.t0", 1, "grid.dip.depth", 0.5, "net.emtTs", 10e-6, "net.emtSolver", 2, "conv.Tmeas", 0}]
+        "dip 0.5, 10 us trap, Kqv 1",   [T, {"grid.dip.t0", 1, "grid.dip.depth", 0.5, "net.emtTs", 10e-6, "net.emtSolver", 2, ...
+                                         "wt.iec.ctrl.Kqv", 1, "pv.wecc.ctrl.Kqv", 1, "bess.wecc.ctrl.Kqv", 1}]
+        "dip 0.5, 10 us trap, no LVPL / LVACM",   [T, {"grid.dip.t0", 1, "grid.dip.depth", 0.5, "net.emtTs", 10e-6, "net.emtSolver", 2, ...
+                                         "pv.wecc.gen.Lvplsw", 0, "bess.wecc.gen.Lvplsw", 0, "pv.wecc.gen.Lvpnt0", 0, ...
+                                         "pv.wecc.gen.Lvpnt1", 0.01, "bess.wecc.gen.Lvpnt0", 0, "bess.wecc.gen.Lvpnt1", 0.01}]
     });
 end
