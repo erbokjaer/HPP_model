@@ -29,5 +29,6 @@ function cases = emt_test()
         "+0.5 Hz LFSM-O, 10 us trap",   [T, {"net.emtTs", 10e-6, "net.emtSolver", 2}]
         "+0.5 Hz LFSM-O, 10 us trap, no meas filter",   [T, {"net.emtTs", 10e-6, "net.emtSolver", 2, "conv.Tmeas", 0}]
         "+0.5 Hz LFSM-O, 10 us trap, meas filter 10 ms",   [T, {"net.emtTs", 10e-6, "net.emtSolver", 2, "conv.Tmeas", 10e-3}]
+        "dip 0.5, 10 us trap",     [T, {"grid.dip.t0", 1, "grid.dip.depth", 0.5, "net.emtTs", 10e-6, "net.emtSolver", 2}]
     });
 end
