@@ -11,7 +11,11 @@ function converterControl(cc)
 %     rotated into the PLL frame; reference i1* = (ip - j iq) + j Cf vn
 %     (grid current + filter capacitor current), limited to |i1*| <= Imax
 %     keeping its angle; PI per axis (kp, ki, clamping) with decoupling
-%     j L1 i1 and feed-forward of vn; |v| <= VdcNet;
+%     j L1 i1 and feed-forward of vn (EMT, ap.conv.dynamic = 1), or the
+%     quasi-static model v = vn + (R1 + j L1) i1* (phasor and nodal
+%     network: there the filter currents follow the voltages
+%     algebraically and a PI loop on them is unstable at any step);
+%     |v| <= VdcNet;
 %   - modulation: the converter voltage back in the network frame,
 %     m_abc = Inverse Park(v / VdcNet, w0 t) (EMT: the VSC's modulation
 %     waves), m_mag = |v| / VdcNet and m_ang = angle(v) (phasor mode).
@@ -93,9 +97,33 @@ function converterControl(cc)
     add_line(cc, "vn to PLL frame/1", "vd/3", "autorouting", "smart");
     add_line(cc, "PI q/1", "vq/1", "autorouting", "smart");  add_line(cc, "L1 i1d/1", "vq/2", "autorouting", "smart");
     add_line(cc, "vn to PLL frame/2", "vq/3", "autorouting", "smart");
+    % quasi-static model (phasor and nodal network: the filter currents
+    % follow the voltages algebraically there, a PI loop on them would be
+    % unstable): v = vn + (R1 + j L1) i1*, so that i1 = i1*
+    nb(cc, "simulink/Math Operations/Gain", "R1 i1d*", [1000 380 1050 400], "Gain", "ap.conv.R1");
+    nb(cc, "simulink/Math Operations/Gain", "L1 i1q*", [1000 410 1050 430], "Gain", "ap.conv.L1");
+    nb(cc, "simulink/Math Operations/Gain", "R1 i1q*", [1000 450 1050 470], "Gain", "ap.conv.R1");
+    nb(cc, "simulink/Math Operations/Gain", "L1 i1d*", [1000 480 1050 500], "Gain", "ap.conv.L1");
+    add_line(cc, "current limit/1", "R1 i1d*/1", "autorouting", "smart");  add_line(cc, "current limit/2", "L1 i1q*/1", "autorouting", "smart");
+    add_line(cc, "current limit/2", "R1 i1q*/1", "autorouting", "smart");  add_line(cc, "current limit/1", "L1 i1d*/1", "autorouting", "smart");
+    nb(cc, "simulink/Math Operations/Sum", "vd static", [1110 380 1130 410], "Inputs", "++-", "IconShape", "rectangular");
+    nb(cc, "simulink/Math Operations/Sum", "vq static", [1110 450 1130 480], "Inputs", "+++", "IconShape", "rectangular");
+    add_line(cc, "vn to PLL frame/1", "vd static/1", "autorouting", "smart");  add_line(cc, "R1 i1d*/1", "vd static/2", "autorouting", "smart");
+    add_line(cc, "L1 i1q*/1", "vd static/3", "autorouting", "smart");
+    add_line(cc, "vn to PLL frame/2", "vq static/1", "autorouting", "smart");  add_line(cc, "R1 i1q*/1", "vq static/2", "autorouting", "smart");
+    add_line(cc, "L1 i1d*/1", "vq static/3", "autorouting", "smart");
+    % EMT (ap.conv.dynamic = 1): the PI loop; otherwise the static model
+    nb(cc, "simulink/Sources/Constant", "dynamic", [1080 300 1130 320], "Value", "ap.conv.dynamic");
+    for ax = ["d", "q"]
+        y = 160 + 40*(ax == "q");
+        nb(cc, "simulink/Signal Routing/Switch", "v" + ax + "?", [1150 y-5 1170 y+35], "Criteria", "u2 > Threshold", "Threshold", "0.5");
+        add_line(cc, "v" + ax + "/1", "v" + ax + "?/1", "autorouting", "smart");
+        add_line(cc, "dynamic/1", "v" + ax + "?/2", "autorouting", "smart");
+        add_line(cc, "v" + ax + " static/1", "v" + ax + "?/3", "autorouting", "smart");
+    end
     % |v| <= VdcNet, then back to the network frame: re = d c - q s, im = d s + q c
-    limitBlock(cc + "/voltage limit", [1180 160 1280 240], "ap.conv.VdcNet");
-    add_line(cc, "vd/1", "voltage limit/1", "autorouting", "smart");  add_line(cc, "vq/1", "voltage limit/2", "autorouting", "smart");
+    limitBlock(cc + "/voltage limit", [1200 160 1300 240], "ap.conv.VdcNet");
+    add_line(cc, "vd?/1", "voltage limit/1", "autorouting", "smart");  add_line(cc, "vq?/1", "voltage limit/2", "autorouting", "smart");
     rotateBlock(cc + "/v to network frame", [1330 160 1430 240], true);
     add_line(cc, "voltage limit/1", "v to network frame/1", "autorouting", "smart");
     add_line(cc, "voltage limit/2", "v to network frame/2", "autorouting", "smart");

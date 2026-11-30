@@ -34,6 +34,8 @@ function net = networkParameters()
     %             net.emtTs; the measured voltage phasors pass a one-cycle
     %             moving average, so EMT ripple stays out of the controllers
     net.simscapeMode = "phasor";
+    net.phasorTs = 1e-3;      % [s]  local solver step in phasor mode (p.sim.Ts must be a multiple);
+                              %      also the step of the converters' current loops there
     net.emtTs = 10e-6;        % [s]  local solver step in EMT mode (p.sim.Ts must be a multiple)
     % local solver in EMT mode (compile-time; phasor mode always uses 1):
     %   1 backward Euler: robust, but damps oscillations numerically (at

@@ -222,7 +222,7 @@ function checkTunable(cases, setName, fixedDelays)
     % buffers, delay mode, network model, PLL variant; with fixed delays
     % also the delays) would silently keep their first value. Refuse case
     % sets that change them.
-    exact  = ["net.solverType", "net.simscapeMode", "net.emtTs", "net.emtSolver", "pll.type", "sim.Ts", ...
+    exact  = ["net.solverType", "net.simscapeMode", "net.emtTs", "net.phasorTs", "net.emtSolver", "pll.type", "sim.Ts", ...
               "comm.maxDelay", "comm.delays"];
     suffix = [".nFeeders", ".nPerFeeder", ".N"];
     cols = string(cases.Properties.VariableNames);

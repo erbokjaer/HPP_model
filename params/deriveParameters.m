@@ -65,6 +65,11 @@ function p = deriveParameters(p)
     % grid-side converter (converterParameters): current-loop gains and the
     % damping resistor of the LCL filter, for the network's converter
     p.conv = converterGains(p.conv);
+    % the current loop of the converter control (converterControl): the
+    % PI loop with the Simscape EMT network; the quasi-static model
+    % v = vn + (R1 + j L1) i1* with the phasor and nodal networks, where the
+    % filter currents follow the voltages algebraically
+    p.conv.dynamic = double(string(p.net.solverType) == "simscape" && string(p.net.simscapeMode) == "emt");
 
     % Asset model arguments, one per instance (identical for now)
     % (conv: the converter control of the asset, converterControl)
