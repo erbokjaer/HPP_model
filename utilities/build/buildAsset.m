@@ -6,9 +6,10 @@ function buildAsset(type, folder)
     new_system(mdl);
     set_param(mdl, "SolverType", "Fixed-step", "Solver", "ode4", "FixedStep", "HPP_Tconv", "StopTime", "inf", ...
         "Description", type + " asset: " + ctrl + " (asset controller) + generator / converter model " + ...
-                       "(WT: IEC 61400-27-1 Type 4 generator system; PV, BESS: WECC REGC_A). Out: the current " + ...
-                       "ip, iq and the angle th_pll of the controller's PLL (the network injects " + ...
-                       "I = (ip - j iq) e^(j th_pll)). Per unit on the asset rating " + ...
+                       "(WT: IEC 61400-27-1 Type 4 generator system; PV, BESS: WECC REGC_A) + converter control " + ...
+                       "(PLL, current loop, modulation). In: set-points and the network's measurement v, i; out: " + ...
+                       "the modulation for the network's converter model, the current ip, iq and PLL angle th_pll " + ...
+                       "(nodal network: I = (ip - j iq) e^(j th_pll)). Per unit on the asset rating " + ...
                        "(voltage on the nominal voltage). Argument ap = p." + t + ".ap(k).");
     ws = get_param(mdl, "ModelWorkspace");
     ws.DataSource = "MATLAB Code";
@@ -27,18 +28,18 @@ function buildAsset(type, folder)
         otherwise, src = "";
     end
     cm.ref  = ["P_set", "Q_set", "ip_cmd", "iq_cmd", "ip", "iq"];
-    cm.meas = ["V_re", "V_im", "V_term", "P_meas", "Q_meas", "P", "Q", "SOC", "P_avail", ...
-               "P_wind_avail", "P_pv_avail", "I_re", "I_im", "th_pll", "c", "s", "f_pll"];
-    ins = ["P_set", "Q_set", "V_re", "V_im"];
+    cm.meas = ["v_re", "v_im", "i_re", "i_im", "V_term", "P_meas", "Q_meas", "P", "Q", "SOC", "P_avail", ...
+               "P_wind_avail", "P_pv_avail", "th_pll", "f_pll"];
+    % set-points, the network's measurement for the converter control (filter
+    % voltage v, converter current i, network frame, at HPP_Tconv), source
+    ins = ["P_set", "Q_set", "v_re", "v_im"];
     if src ~= "", ins(end+1) = src; end
-    ins = [ins, "i1_re", "i1_im", "vn_re", "vn_im"];   % converter measurements (network frame)
+    ins = [ins, "i_re", "i_im"];
     [hIn, x] = ctrlInputs(mdl, ins, repmat("1", 1, numel(ins)), cm, "-1");
 
-    % terminal measurements: |V| = hypot(V_re, V_im), P and Q one step old
-    nb(mdl, "math", "|V|", "Operator", "hypot");
+    % P and Q (converter control) one step old for the controller
     nb(mdl, "mem", "P meas");  nb(mdl, "mem", "Q meas");
     rowsM = {
-        [stg("@V_re", 0), stg("|V|", 1, {2, "@V_im"}), stg(">V_term")]
         [stg("@P", 0), stg("P meas"), stg(">P_meas")]
         [stg("@Q", 0), stg("Q meas"), stg(">Q_meas")]};
     [y, h1, r1] = ctrlSection(mdl, "Terminal measurements", rowsM, x, 20, cm, areaColor("interface"));
@@ -54,41 +55,26 @@ function buildAsset(type, folder)
     rowsC = {[stg("@P_set", 0), stg("ctrl", 1, {2, "@Q_set"; 3, "@V_term"; 4, "@P_meas"; 5, "@Q_meas"; 6, s6}, ...
               {2, "iq_cmd"; 3, "P_avail"}), stg(">ip_cmd")]};
     [y, h2, r2] = ctrlSection(mdl, "Asset controller (" + ctrl + ")", rowsC, x, y, cm, areaColor("controller"));
-    % converter control (converterControl): the asset PLL (argument
-    % ap.pll) giving th_pll, the angle the converter injects along (rad),
-    % and f_pll; the current loop at HPP_Tconv and the modulation for the
-    % network's converter model (m_abc, m_mag, m_ang)
+    % converter control (converterControl): the asset PLL (PLL_asset,
+    % argument ap.pll) giving th_pll, the angle the converter injects along
+    % (rad), and f_pll; the current loop at HPP_Tconv and the modulation for
+    % the network's converter model (m_abc, m_mag, m_ang); the filtered
+    % measurement for the controller: V_term, P, Q
     cc = mdl + "/Converter control";
     add_block("built-in/Subsystem", cc, "Position", [0 0 140 260]);
     converterControl(cc);
-    rowsP = {[stg("@V_re", 0), stg("Converter control", 1, {2, "@V_im"; 3, "@ip"; 4, "@iq"; 5, "@i1_re"; 6, "@i1_im"; ...
-              7, "@vn_re"; 8, "@vn_im"}, {2, "f_pll"; 3, "m_abc"; 4, "m_mag"; 5, "m_ang"}), stg(">th_pll")]};
-    [y, h2b, r2b] = ctrlSection(mdl, "Converter control", rowsP, x, y, cm, areaColor("asset"));
+    rowsP = {[stg("@ip", 0), stg("Converter control", 1, {2, "@iq"; 3, "@v_re"; 4, "@v_im"; 5, "@i_re"; 6, "@i_im"}, ...
+              {2, "f_pll"; 3, "V_term"; 4, "P"; 5, "Q"; 6, "m_abc"; 7, "m_mag"; 8, "m_ang"}), stg(">th_pll")]};
+    [y, h2b, r2b] = ctrlSection(mdl, "Converter control (PLL, current loop, modulation)", rowsP, x, y, cm, areaColor("asset"));
     h2 = [h2 h2b];  r2 = max(r2, r2b);
 
-    % three blocks (virtual subsystems) between the controller and the
-    % outputs:
-    %  - generator system (WT, IEC 61400-27-1) / converter (PV, BESS, WECC
-    %    REGC_A): the current dynamics, ip_cmd, iq_cmd -> ip, iq;
-    %  - the asset outputs ip, iq and the PLL angle th_pll; the network
-    %    injects I = (ip - j iq) e^(j th) (its converter models);
-    %  - PQ measurement: its current phasor ("current phasor", c = cos th,
-    %    s = sin th: I_re = ip c + iq s, I_im = ip s - iq c), then
-    %    P + jQ = V conj(I) (+ = export / capacitive)
-    %      P = V_re I_re + V_im I_im,  Q = V_im I_re - V_re I_im
-    %    (with an ideal PLL, th = angle of V: P = |V| ip, Q = |V| iq).
+    % generator system (WT, IEC 61400-27-1) / converter (PV, BESS, WECC
+    % REGC_A), a virtual subsystem: the current dynamics, ip_cmd, iq_cmd ->
+    % ip, iq: the reference of the converter control (and, in the nodal
+    % network, the injection I = (ip - j iq) e^(j th_pll))
     if type == "WT", gName = "Generator system"; else, gName = "Converter"; end
     gs = mdl + "/" + gName;
     add_block("built-in/Subsystem", gs, "Position", [0 0 120 90]);
-    cs = mdl + "/current phasor";                     % built here, moved into PQ measurement
-    add_block("built-in/Subsystem", cs, "Position", [0 0 120 130]);
-    pq = mdl + "/PQ measurement";
-    add_block("built-in/Subsystem", pq, "Position", [0 0 120 120]);
-    nb(cs, "trig", "cos", "Operator", "cos");  nb(cs, "trig", "sin", "Operator", "sin");
-    for nm = ["ip c", "iq s", "ip s", "iq c"], nb(cs, "prod", nm); end
-    nb(cs, "sum", "I_re sum", "Inputs", "++");  nb(cs, "sum", "I_im sum", "Inputs", "+-");
-    for nm = ["V_re I_re", "V_im I_im", "V_im I_re", "V_re I_im"], nb(pq, "prod", nm); end
-    nb(pq, "sum", "P sum", "Inputs", "++");     nb(pq, "sum", "Q sum", "Inputs", "+-");
     if type == "WT"
         % IEC 61400-27-1 Type 4 generator system: current rate limits, then
         % a first-order lag Tg (active current: only its rise is limited)
@@ -111,7 +97,7 @@ function buildAsset(type, folder)
         % LVPL: ipl = 0 for |V| <= Zerox, Lvpl1 (|V| - Zerox) / (Brkpt - Zerox)
         % up to Brkpt, no limit (1e6) above or with Lvplsw = 0;
         % ip_l = sat(ip, +-ipl). LVACM: ip = k ip_l, k = sat((|V| - Lvpnt0) /
-        % (Lvpnt1 - Lvpnt0), 0, 1). |V| = V_term (unfiltered).
+        % (Lvpnt1 - Lvpnt0), 0, 1). |V| = V_term (the converter control's |v|).
         kc(gs, "Zerox", "ap.gen.Zerox");  kc(gs, "Brkpt - Zerox", "ap.gen.Brkpt - ap.gen.Zerox");
         kc(gs, "Brkpt", "ap.gen.Brkpt");  kc(gs, "zero ipl", "0");  kc(gs, "no limit", "1e6");
         kc(gs, "no limit 2", "1e6");  kc(gs, "Lvplsw", "ap.gen.Lvplsw");
@@ -148,21 +134,9 @@ function buildAsset(type, folder)
     if type ~= "WT", gin(end+1) = "V_term"; end      % LVPL, LVACM
     fillBlock(gs, gin, ["ip", "iq"], rowsG, gTitle, cm);
     layoutConverter(gs, type == "WT", gTitle);
-    % (pairBlock: the hand layout of pairs of products into round sums)
-    pairBlock(cs, ["ip", "iq", "th_pll"], ["I_re", "I_im"], {"th_pll", "cos", "c"; "th_pll", "sin", "s"}, ...
-        {"ip c", "ip", "c", "iq s", "iq", "s", "I_re sum", "+", "I_re"
-         "ip s", "ip", "s", "iq c", "iq", "c", "I_im sum", "-", "I_im"}, ...
-        "Current phasor along the PLL angle: I = (ip - j iq) e^(j th)", cm);
-    pairBlock(pq, ["I_re", "I_im", "V_re", "V_im"], ["P", "Q"], {}, ...
-        {"V_re I_re", "V_re", "I_re", "V_im I_im", "V_im", "I_im", "P sum", "+", "P"
-         "V_im I_re", "V_im", "I_re", "V_re I_im", "V_re", "I_im", "Q sum", "-", "Q"}, ...
-        "PQ measurement: P + jQ = V conj(I)", cm);
-    embedCurrentPhasor(pq, cs);
-    % in the asset: one row, generator -> PQ measurement
     sG = {2, "@iq_cmd"};
     if type ~= "WT", sG(end+1, :) = {3, "@V_term"}; end
-    rowsGB = {[stg("@ip_cmd", 0), stg(gName, 1, sG, {1, "ip"; 2, "iq"}), ...
-               stg("PQ measurement", 1, {2, "@iq"; 3, "@th_pll"; 4, "@V_re"; 5, "@V_im"}, {2, "Q"}), stg(">P")]};
+    rowsGB = {[stg("@ip_cmd", 0), stg(gName, 1, sG, {2, "iq"}), stg(">ip")]};
     [y, h3, r3] = ctrlSection(mdl, gTitle, rowsGB, x, y, cm, areaColor("asset"));
     hMid = [h1 h2 h3];  rMax = max([r1 r2 r3]);
 
@@ -190,12 +164,12 @@ function buildAsset(type, folder)
             m = ["Generator system", "Converter"; "P_wind_avail", src
                  "Generator system (IEC 61400-27-1 Type 4)", gTitle];
             if src == "", m = m([1 3], :); end
-            tg = dictionary("|V|", "V_term");  pl = cell(0, 3);
+            tg = dictionary(string.empty, string.empty);  pl = cell(0, 3);
             if isB
-                % battery energy at the bottom of the converter area; P in
-                % and SOC out as labels (SOC feeds the controller and the
-                % SOC outport, a line would cross the converter)
-                tg = dictionary(["|V|", "SOC int", "PQ measurement:1"], ["V_term", "SOC", "P"]);
+                % battery energy at the bottom of the converter area; SOC out
+                % as a label (SOC feeds the controller and the SOC outport, a
+                % line would cross the converter)
+                tg = dictionary("SOC int", "SOC");
                 pl = {"kSOC", 1010, 400;  "SOC int", 1100, 400;  "SOC", 1685, 350};
             end
             r = applyLayout(mdl, f, Map=dictionary(m(:, 1), m(:, 2)), Tags=tg, Place=pl);
@@ -206,29 +180,6 @@ function buildAsset(type, folder)
     save_system(mdl, fullfile(folder, mdl + ".slx"));
     close_system(mdl);
     registerInProject(fullfile(folder, mdl + ".slx"));
-end
-
-function embedCurrentPhasor(pq, cs)
-    % move the current phasor block cs into PQ measurement: its inputs
-    % become ip, iq, th_pll (then V_re, V_im), the block feeds the I_re /
-    % I_im Gotos the products read (the same arithmetic as before)
-    for x = ["I_re", "I_im"]
-        lh = get_param(pq + "/" + x, "LineHandles");  delete_line(lh.Outport);
-    end
-    set_param(pq + "/I_re", "Name", "ip");  set_param(pq + "/I_im", "Name", "iq");
-    pip = get_param(pq + "/ip", "Position");  piq = get_param(pq + "/iq", "Position");
-    x0 = pip(1) - 300;
-    add_block(cs, pq + "/current phasor", "Position", [x0 + 80, pip(2) - 10, x0 + 200, piq(4) + 60]);
-    delete_block(cs);
-    set_param(pq + "/ip", "Position", [x0, pip(2), x0 + 30, pip(4)]);
-    set_param(pq + "/iq", "Position", [x0, piq(2), x0 + 30, piq(4)]);
-    add_block("simulink/Sources/In1", pq + "/th_pll", "Port", "3", "Position", [x0, piq(2) + 50, x0 + 30, piq(4) + 50]);
-    add_line(pq, "ip/1", "current phasor/1");  add_line(pq, "iq/1", "current phasor/2");
-    add_line(pq, "th_pll/1", "current phasor/3");
-    add_line(pq, "current phasor/1", "I_re goto/1", "autorouting", "smart");
-    add_line(pq, "current phasor/2", "I_im goto/1", "autorouting", "smart");
-    set_param(pq, "Description", "P and Q at the terminal [asset pu]: current phasor I = (ip - j iq) e^(j th_pll) " + ...
-        "(current phasor) and S = V conj(I).");
 end
 
 function layoutConverter(gs, isWT, title)
@@ -320,71 +271,6 @@ end
 function p = portH2(blk, kind, k)
     ph = get_param(blk, "PortHandles");
     if kind == "in", p = ph.Inport(k); else, p = ph.Outport(k); end
-end
-
-function pairBlock(sub, ins, outs, pre, pairs, title, cm)
-    % contents of a block of product pairs (hand layout of PQ measurement):
-    % inputs -> Goto; pre rows {from tag, block, Goto tag}; then per pair
-    % {prodA, a1, a2, prodB, b1, b2, sum, sign, out}: two product rows, a
-    % round sum right of prodA (input from the left: prodA; from below:
-    % prodB with sign), Goto out; From -> outputs
-    [hI, x0] = ctrlInputs(sub, ins, repmat("1", 1, numel(ins)), cm, "-1");
-    y = 60;  blks = strings(0);
-    for k = 1:size(pre, 1)                         % e.g. th -> cos -> [c]
-        f = addFrom(sub, pre{k, 1}, tagColor(cm, pre{k, 1}));
-        b = pre{k, 2};  g = addGoto(sub, pre{k, 3}, tagColor(cm, pre{k, 3}));
-        place(sub + "/" + b, x0 + 150, y);  placeLeft(sub, f, sub + "/" + b, 1, 40);
-        placeRight(sub, g, sub + "/" + b, 1, 40);
-        add_line(sub, f + "/1", b + "/1");  add_line(sub, b + "/1", g + "/1");
-        blks = [blks, f, b, g]; %#ok<AGROW>
-        y = y + 70;
-    end
-    for k = 1:size(pairs, 1)
-        [pA, a1, a2, pB, b1, b2, sm, sg, out] = pairs{k, :};
-        set_param(sub + "/" + sm, "IconShape", "round", "Inputs", "|+" + sg, "Position", [0 0 30 30]);
-        for r = 1:2
-            if r == 1, p = pA; s1 = a1; s2 = a2; else, p = pB; s1 = b1; s2 = b2; end
-            place(sub + "/" + p, x0 + 150, y);
-            f1 = addFrom(sub, s1, tagColor(cm, s1));  f2 = addFrom(sub, s2, tagColor(cm, s2));
-            placeLeft(sub, f1, sub + "/" + p, 1, 90);  placeLeft(sub, f2, sub + "/" + p, 2, 20);
-            add_line(sub, f1 + "/1", p + "/1");  add_line(sub, f2 + "/1", p + "/2");
-            blks = [blks, p, f1, f2]; %#ok<AGROW>
-            if r == 1
-                % the sum level with prodA's output, its Goto right of it
-                q = get_param(sub + "/" + p, "PortHandles");  po = get_param(q.Outport, "Position");
-                set_param(sub + "/" + sm, "Position", [po(1) + 120, po(2) - 15, po(1) + 150, po(2) + 15]);
-                g = addGoto(sub, out, tagColor(cm, out));
-                placeRight(sub, g, sub + "/" + sm, 1, 40);
-                add_line(sub, p + "/1", sm + "/1");  add_line(sub, sm + "/1", g + "/1");
-                blks = [blks, sm, g]; %#ok<AGROW>
-            else
-                % prodB into the sum from below: one corner
-                q = get_param(sub + "/" + p, "PortHandles");  po = get_param(q.Outport, "Position");
-                qs = get_param(sub + "/" + sm, "PortHandles");  pin = get_param(qs.Inport(2), "Position");
-                add_line(sub, [po; pin(1), po(2); pin]);
-            end
-            y = y + 90;
-        end
-    end
-    h = areaAround(sub, title, blks, areaColor("asset"));
-    r = max(cell2mat(arrayfun(@(b) get_param(sub + "/" + b, "Position"), blks', "UniformOutput", false)) * [0; 0; 1; 0]);
-    hO = ctrlOutputs(sub, outs, "@" + outs, r + 110, cm);
-    alignColumns(hI, h, hO);
-    % outputs level with their Goto
-    for k = 1:numel(outs)
-        gp = get_param(sub + "/" + outs(k) + " goto", "Position");  yc = (gp(2) + gp(4)) / 2;
-        for b = [outs(k), outs(k) + " from 1"]
-            bp = get_param(sub + "/" + b, "Position");  hh = bp(4) - bp(2);
-            set_param(sub + "/" + b, "Position", [bp(1), yc - hh / 2, bp(3), yc + hh / 2]);
-        end
-    end
-    set_param(sub, "BackgroundColor", areaColor("asset"), "Description", title);
-end
-
-function placeRight(sys, b, src, port, gap)
-    q = get_param(src, "PortHandles");  po = get_param(q.Outport(port), "Position");
-    p = get_param(sys + "/" + b, "Position");  w = p(3) - p(1);  h = p(4) - p(2);
-    set_param(sys + "/" + b, "Position", round([po(1) + gap, po(2) - h / 2, po(1) + gap + w, po(2) + h / 2]));
 end
 
 function fillBlock(sub, ins, outs, rows, title, cm)
