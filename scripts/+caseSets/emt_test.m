@@ -9,9 +9,7 @@ function cases = emt_test()
 %     changes); the other cases use p.net.emtTs from networkParameters;
 %   - the same at 50 us and 10 us with the trapezoidal rule as the network's
 %     local solver (net.emtSolver = 2) instead of backward Euler, which
-%     damps fast oscillations numerically;
-%   - the 10 us trapezoidal case with the built-in PLL of Simscape
-%     Electrical in the assets' converter control (pll.assetImpl = 2).
+%     damps fast oscillations numerically.
 %   Use with network = "simscape", simscapeMode = "emt" (main.m): the
 %   converters are then the average-value voltage source converter with
 %   its LCL filter and current loop (buildTop, vscChoice).
@@ -25,6 +23,5 @@ function cases = emt_test()
         "+0.5 Hz LFSM-O, 10 us",   [T, {"net.emtTs", 10e-6}]
         "+0.5 Hz LFSM-O, 50 us trap",   [T, {"net.emtTs", 50e-6, "net.emtSolver", 2}]
         "+0.5 Hz LFSM-O, 10 us trap",   [T, {"net.emtTs", 10e-6, "net.emtSolver", 2}]
-        "+0.5 Hz LFSM-O, 10 us trap, built-in PLL",   [T, {"net.emtTs", 10e-6, "net.emtSolver", 2, "pll.assetImpl", 2}]
     });
 end

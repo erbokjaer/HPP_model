@@ -70,7 +70,6 @@ function p = deriveParameters(p)
     % v = vn + (R1 + j L1) i1* with the phasor and nodal networks, where the
     % filter currents follow the voltages algebraically
     p.conv.dynamic = double(string(p.net.solverType) == "simscape" && string(p.net.simscapeMode) == "emt");
-    p.conv.pllImpl = p.pll.assetImpl;      % the PLL of the converter control (pllParameters)
 
     % Asset model arguments, one per instance (identical for now)
     % (conv: the converter control of the asset, converterControl)
