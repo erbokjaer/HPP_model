@@ -34,15 +34,13 @@ function I = modelInterfaces()
     I.BESSC = iface("ctrl", [plantIn, "SOC_k", "f_meas"], ...
         [plantOut, "P_chg_max", "P_dis_max", "SOC", "Q_sat"], "par", "ctrl.bessc.par");
 
-    % asset controllers (inside the asset models); the terminal voltage
-    % phasor (V_re, V_im) feeds their PLL, which gives the angle of the
-    % current injection (th_pll, rad) and the asset frequency f_pll
+    % asset controllers (inside the asset models): P/Q control to current
+    % commands; the PLL is in the asset's converter control
     assetCtrlIn = ["P_set", "Q_set", "V_term", "P_meas", "Q_meas"];
-    assetCtrlOut = ["ip_cmd", "iq_cmd", "P_avail", "th_pll", "f_pll"];
-    pllIn = ["V_re", "V_im"];
-    I.WT_ctrl   = iface("ctrl", [assetCtrlIn, "P_wind_avail", pllIn], assetCtrlOut, "par", "ctrl.wt.par");
-    I.PV_ctrl   = iface("ctrl", [assetCtrlIn, "P_pv_avail", pllIn],   assetCtrlOut, "par", "ctrl.pv.par");
-    I.BESS_ctrl = iface("ctrl", [assetCtrlIn, "SOC", pllIn],          assetCtrlOut, "par", "ctrl.bess.par");
+    assetCtrlOut = ["ip_cmd", "iq_cmd", "P_avail"];
+    I.WT_ctrl   = iface("ctrl", [assetCtrlIn, "P_wind_avail"], assetCtrlOut, "par", "ctrl.wt.par");
+    I.PV_ctrl   = iface("ctrl", [assetCtrlIn, "P_pv_avail"],   assetCtrlOut, "par", "ctrl.pv.par");
+    I.BESS_ctrl = iface("ctrl", [assetCtrlIn, "SOC"],          assetCtrlOut, "par", "ctrl.bess.par");
 
     % PLL (stage 7, in the asset controllers and FreqMeter) and the
     % controllers' frequency meter (in the plant and HPP subsystems)

@@ -77,13 +77,13 @@ function buildWTCtrlType4A(folder)
     addMatlabFunction(mdl + "/current limitation", "current_limitation", ["ip_req", "iq_req", "in_dip"], ...
         ["ip_cmd", "iq_cmd"], body, "par", [0 0 150 110]);
     rowsC = {[stg("@ip_req", 0), stg("current limitation", 1, {2, "@iq_req"; 3, "@dip"}, {2, "iq_cmd"}), stg(">ip_cmd")]};
-    [y, h4, r4] = ctrlSection(mdl, "Current limitation", rowsC, x, y, cm, areaColor("asset"));
-    [h5, r5] = ctrlPll(mdl, x, y, cm);
+    [~, h4, r4] = ctrlSection(mdl, "Current limitation", rowsC, x, y, cm, areaColor("asset"));
+    % (the PLL is in the asset's converter control)
 
     % outputs (Type 4A: constant aerodynamic power, P_avail = P_wind_avail)
     hOut = ctrlOutputs(mdl, I.(mdl).out, ...
-        ["@ip_cmd", "@iq_cmd", "@P_wind_avail", "@th_pll", "@f_pll"], max([r1 r2 r3 r4 r5]) + 110, cm);
-    alignColumns(hIn, [h1 h2 h3 h4 h5], hOut);
+        ["@ip_cmd", "@iq_cmd", "@P_wind_avail"], max([r1 r2 r3 r4]) + 110, cm);
+    alignColumns(hIn, [h1 h2 h3 h4], hOut);
     % the template is the BESS_ctrl hand layout: its blocks by their role
     % here (block names, Goto tags and area titles)
     m = [ "pll_c", "th_pll"

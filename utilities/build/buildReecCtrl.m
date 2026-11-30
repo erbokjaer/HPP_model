@@ -112,8 +112,8 @@ function buildReecCtrl(type, folder)
     addMatlabFunction(mdl + "/current limit logic", "current_limit_logic", cin, ...
         ["ip_cmd", "iq_cmd"], body, "par", [0 0 150 40*numel(cin) + 20]);
     rowsC = {[stg("@ip_req", 0), stg("current limit logic", 1, sides, {2, "iq_cmd"}), stg(">ip_cmd")]};
-    [y, h4, r4] = ctrlSection(mdl, "Current limit logic", rowsC, x, y, cm, areaColor("asset"));
-    [h5, r5] = ctrlPll(mdl, x, y, cm);
+    [~, h4, r4] = ctrlSection(mdl, "Current limit logic", rowsC, x, y, cm, areaColor("asset"));
+    % (the PLL is in the asset's converter control)
 
     % outputs: P_avail = available PV power, or the BESS converter limit
     if isB
@@ -122,8 +122,8 @@ function buildReecCtrl(type, folder)
         pa = "@P_pv_avail";
     end
     hOut = ctrlOutputs(mdl, I.(mdl).out, ...
-        ["@ip_cmd", "@iq_cmd", pa, "@th_pll", "@f_pll"], max([r1 r2 r3 r4 r5]) + 110, cm);
-    alignColumns(hIn, [h1 h2 h3 h4 h5], hOut);
+        ["@ip_cmd", "@iq_cmd", pa], max([r1 r2 r3 r4]) + 110, cm);
+    alignColumns(hIn, [h1 h2 h3 h4], hOut);
     applyCtrlTemplate(mdl, dictionary(["pll_c", "SOC"], ["th_pll", src]));
     ctrlSave(mdl, folder);
 end

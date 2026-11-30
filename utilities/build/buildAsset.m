@@ -43,18 +43,33 @@ function buildAsset(type, folder)
     [y, h1, r1] = ctrlSection(mdl, "Terminal measurements", rowsM, x, 20, cm, areaColor("interface"));
 
     % asset controller (future DLL), ports in 1 P_set 2 Q_set 3 V_term 4 P_meas
-    % 5 Q_meas 6 source 7 V_re 8 V_im; out 1 ip_cmd 2 iq_cmd 3 P_avail 4 th_pll
-    % (its PLL: the angle the converter injects along, rad) 5 f_pll
+    % 5 Q_meas 6 source; out 1 ip_cmd 2 iq_cmd 3 P_avail
     cb = mdl + "/ctrl";
     add_block("simulink/Ports & Subsystems/Model", cb, "ModelName", ctrl, "Position", [0 0 180 210]);
     Simulink.ModelReference.refresh(cb);
     setArg(cb, "par", "ap.ctrl");
     set_param(cb, "BackgroundColor", areaColor("controller"));
     if src ~= "", s6 = "@" + src; else, s6 = "@SOC"; end
-    % f_pll: a label for asset-level frequency functions later
-    rowsC = {[stg("@P_set", 0), stg("ctrl", 1, {2, "@Q_set"; 3, "@V_term"; 4, "@P_meas"; 5, "@Q_meas"; 6, s6; ...
-              7, "@V_re"; 8, "@V_im"}, {2, "iq_cmd"; 3, "P_avail"; 4, "th_pll"; 5, "f_pll"}), stg(">ip_cmd")]};
+    rowsC = {[stg("@P_set", 0), stg("ctrl", 1, {2, "@Q_set"; 3, "@V_term"; 4, "@P_meas"; 5, "@Q_meas"; 6, s6}, ...
+              {2, "iq_cmd"; 3, "P_avail"}), stg(">ip_cmd")]};
     [y, h2, r2] = ctrlSection(mdl, "Asset controller (" + ctrl + ")", rowsC, x, y, cm, areaColor("controller"));
+    % converter control: the asset PLL (PLL model, argument ap.pll) on the
+    % terminal voltage phasor: th_pll, the angle the converter injects
+    % along (rad), and f_pll, a label for asset-level frequency functions
+    cc = mdl + "/Converter control";
+    add_block("built-in/Subsystem", cc, "Position", [0 0 120 90]);
+    add_block("simulink/Sources/In1", cc + "/V_re", "Port", "1", "Position", [30 48 60 62]);
+    add_block("simulink/Sources/In1", cc + "/V_im", "Port", "2", "Position", [30 88 60 102]);
+    add_block("simulink/Ports & Subsystems/Model", cc + "/PLL", "ModelName", "PLL", "Position", [110 40 230 110]);
+    Simulink.ModelReference.refresh(cc + "/PLL");
+    setArg(cc + "/PLL", "pll", "ap.pll");
+    add_block("simulink/Sinks/Out1", cc + "/th_pll", "Port", "1", "Position", [290 53 320 67]);
+    add_block("simulink/Sinks/Out1", cc + "/f_pll", "Port", "2", "Position", [290 83 320 97]);
+    add_line(cc, "V_re/1", "PLL/1");  add_line(cc, "V_im/1", "PLL/2");
+    add_line(cc, "PLL/1", "th_pll/1");  add_line(cc, "PLL/2", "f_pll/1");
+    rowsP = {[stg("@V_re", 0), stg("Converter control", 1, {2, "@V_im"}, {2, "f_pll"}), stg(">th_pll")]};
+    [y, h2b, r2b] = ctrlSection(mdl, "Converter control", rowsP, x, y, cm, areaColor("asset"));
+    h2 = [h2 h2b];  r2 = max(r2, r2b);
 
     % three blocks (virtual subsystems) between the controller and the
     % outputs:

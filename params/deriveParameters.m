@@ -54,10 +54,12 @@ function p = deriveParameters(p)
         p.pll.(g) = q;
     end
 
-    % the asset PLL is part of each asset controller (par.pll)
+    % the asset PLL belongs to the asset's converter control (ap.pll), at
+    % the asset controller's rate
+    pllA = struct();
     for t = ["wt", "pv", "bess"]
-        p.ctrl.(t).par.pll = p.pll.asset;
-        p.ctrl.(t).par.pll.Ts = p.ctrl.(t).Ts;     % the PLL runs at the controller's rate
+        pllA.(t) = p.pll.asset;
+        pllA.(t).Ts = p.ctrl.(t).Ts;
     end
 
     % grid-side converter (converterParameters): current-loop gains and the
@@ -65,13 +67,14 @@ function p = deriveParameters(p)
     p.conv = converterGains(p.conv);
 
     % Asset model arguments, one per instance (identical for now)
-    p.wt.ap = repmat(struct("ctrl", p.ctrl.wt.par, "gen", p.wt.iec.gen), p.wt.N, 1);
-    p.pv.ap = repmat(struct("ctrl", p.ctrl.pv.par, "gen", p.pv.wecc.gen), p.pv.N, 1);
+    p.wt.ap = repmat(struct("ctrl", p.ctrl.wt.par, "gen", p.wt.iec.gen, "pll", pllA.wt), p.wt.N, 1);
+    p.pv.ap = repmat(struct("ctrl", p.ctrl.pv.par, "gen", p.pv.wecc.gen, "pll", pllA.pv), p.pv.N, 1);
 
     Eunit = p.bess.E / p.bess.N;                       % [J] per instance
     p.bess.ap = repmat(struct( ...
         "ctrl", p.ctrl.bess.par, ...
         "gen", p.bess.wecc.gen, ...
+        "pll", pllA.bess, ...
         "SOC0", p.bess.SOC0, ...
         "kSOC", p.ctrl.bess.Pbase / Eunit), ...        % [1/s] dSOC/dt per pu power
         p.bess.N, 1);
