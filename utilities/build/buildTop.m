@@ -1300,13 +1300,12 @@ function buildNetworkSimscape(sys, p)
                "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im"];
     hMid = [];
 
-    % ================= inputs: current injections and time =================
+    % ================= inputs: current injections =================
     for t = 1:3
         add_block("simulink/Sources/In1", sys + "/I " + tags(t), "Port", num2str(t), "Position", [0 0 30 14]);
         add_block("simulink/Signal Routing/Bus Selector", sys + "/I sel " + tags(t), "OutputSignals", "I_re,I_im", ...
             "ShowName", "off", "Position", [0 0 6 50]);
     end
-    add_block("simulink/Sources/Digital Clock", sys + "/clock", "SampleTime", "HPP_Ts", "Position", [0 0 40 24]);
     rows = {};  k0 = 0;
     for t = 1:3
         n = N(t);  ks = k0 + (1:n);
@@ -1323,8 +1322,7 @@ function buildNetworkSimscape(sys, p)
         end
         k0 = k0 + n;
     end
-    rows{end+1} = [stg("clock", 0), stg(">t")];
-    [~, hIn, rIn] = ctrlSection(sys, "Current injections (system pu) and time", rows, 40, 20, cm, areaColor("interface"));
+    [~, hIn, rIn] = ctrlSection(sys, "Current injections (system pu)", rows, 40, 20, cm, areaColor("interface"));
 
     % ================= plants: one row per converter =================
     xC = rIn + 120;  y = 20;  k = 0;  rMax = 0;
@@ -1339,7 +1337,7 @@ function buildNetworkSimscape(sys, p)
             for i = 1:q.nPerFeeder
                 k = k + 1;  s = sprintf("%d", k);
                 convBlock(sys, "converter " + s, Ib, pn + ".Vcol", "p." + tt + ".nAgg*p." + tt + ".Pn", [0 0 140 120], lib);
-                [b, ~, bl] = rowChain(sys, xC, y, [stg("@Ire_" + s, 0), stg("converter " + s, 1, {2, "@Iim_" + s; 3, "@t"}, {2, "Vim_" + s}), ...
+                [b, ~, bl] = rowChain(sys, xC, y, [stg("@Ire_" + s, 0), stg("converter " + s, 1, {2, "@Iim_" + s}, {2, "Vim_" + s}), ...
                     stg(">Vre_" + s)], cm);
                 blks = [blks, bl]; %#ok<AGROW>
                 % physical row: converter ~ -- unit Z -- feeder segment -- node label
@@ -1770,14 +1768,13 @@ function vMeterBlock(sys, name, Vn, pos, lib)
     add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), b + "/Vs", "Position", [100 50 140 90]);
     add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), b + "/gn", "Position", [100 130 130 145]);
     add_block("nesl_utility/PS-Simulink Converter", b + "/v", "Position", [180 60 200 80]);
-    add_block("simulink/Sources/Digital Clock", b + "/clock", "SampleTime", "HPP_Ts", "Position", [180 110 200 130]);
     addPhasor(b, [240 50 340 130], Vn);
     add_block("simulink/Math Operations/Math Function", b + "/abs", "Operator", "hypot", "Position", [380 60 420 100]);
     add_block("simulink/Sinks/Out1", b + "/V", "Port", "1", "Position", [460 75 490 89]);
     h = @(x) get_param(b + "/" + x, "PortHandles");
     add_line(b, h("a").RConn(1), h("Vs").LConn(1));  add_line(b, h("Vs").RConn(2), h("gn").LConn(1));
     add_line(b, h("Vs").RConn(1), h("v").LConn(1));
-    add_line(b, "v/1", "phasor/1");  add_line(b, "clock/1", "phasor/2");
+    add_line(b, "v/1", "phasor/1");
     add_line(b, "phasor/1", "abs/1");  add_line(b, "phasor/2", "abs/2");  add_line(b, "abs/1", "V/1");
     % the phasor itself (pu, common frame) for the frequency measurement
     add_block("simulink/Sinks/Out1", b + "/V_re", "Port", "2", "Position", [460 115 490 129]);
@@ -1788,7 +1785,7 @@ end
 
 function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
     % converter interface (subsystem): in 1 I_re, 2 I_im [system pu, network
-    % angle reference], 3 time; out 1 V_re, 2 V_im [pu] at the terminal;
+    % angle reference]; out 1 V_re, 2 V_im [pu] at the terminal;
     % physical port ~ (right). The converter model is a variant on the
     % Simscape mode (convModelVariant): a controlled three-phase current
     % source (phasor) or the average-value voltage source converter with its
@@ -1798,7 +1795,6 @@ function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
     add_block("built-in/Subsystem", b, "Position", pos);
     add_block("simulink/Sources/In1", b + "/I_re", "Port", "1", "Position", [20 40 50 54]);
     add_block("simulink/Sources/In1", b + "/I_im", "Port", "2", "Position", [20 80 50 94]);
-    add_block("simulink/Sources/In1", b + "/t", "Port", "3", "Position", [20 200 50 214]);
     convModelVariant(b + "/model", Ib, Vn, Sa, [260 30 400 110], lib);
     add_block("nesl_utility/Connection Port", b + "/~", "Side", "Right", "Position", [500 60 530 80]);
     add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), b + "/Vs", "Position", [440 150 480 190]);
@@ -1826,7 +1822,7 @@ function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
     add_line(b, h("model").RConn(1), h("Vs").LConn(1));  add_line(b, h("Vs").LConn(1), h("~").RConn(1));
     add_line(b, h("Vs").RConn(2), h("gn").LConn(1));
     add_line(b, h("Vs").RConn(1), h("v").LConn(1));
-    add_line(b, "v/1", "phasor/1");  add_line(b, "t/1", "phasor/2");
+    add_line(b, "v/1", "phasor/1");
     add_line(b, "phasor/1", "V_re/1");  add_line(b, "phasor/2", "V_im/1");
     set_param(b, "BackgroundColor", areaColor("asset"));
 end
@@ -2074,50 +2070,42 @@ function currentPhasorBlock(b)
         "Current phasor of each asset: I = (ip - j iq) e^(j th_pll) [asset pu], for the network.");
 end
 
-function body = phasorBody()
-    % space phasor of the phase voltages at the fixed nominal frequency w0,
-    % rotated by +90 deg so the grid source is at angle 0 (sine reference
-    % of the library), scaled to pu of the nominal line voltage Vn
-    body = [
-        "% space phasor at the nominal frequency: exact phasor in frequency-and-time mode;"
-        "% in time (EMT) mode the instantaneous space phasor (filtered after this block)"
-        "a = complex(-0.5, sqrt(3)/2);"
-        "s = 2/3*(v(1) + a*v(2) + a^2*v(3)) * exp(complex(0, pi/2 - w0*t));"
-        "V = s * sqrt(3/2) / Vn;"
-        "V_re = real(V);"
-        "V_im = imag(V);"];
-end
-
 function addPhasor(b, pos, Vn)
-    % Subsystem "phasor": in 1 v (phase voltages), 2 t (unused, kept for the
-    % port layout); out 1 V_re, 2 V_im [pu] at p.sim.Ts. The MATLAB Function
-    % "space phasor" (inputs v, t, Vn, w0) transforms the phase voltages at
-    % the network's own step HPP_Tnet (its clock), in EMT mode a one-cycle
-    % moving average at that step (phasorFilterVariant) removes the ripple,
-    % and only then the result is sampled at p.sim.Ts for the controllers:
-    % averaging before sampling keeps fast EMT content (network
+    % Subsystem "phasor": in v (phase voltages [V]); out 1 V_re, 2 V_im [pu
+    % of the line voltage Vn] at p.sim.Ts. The Park Transform of Simscape
+    % Electrical at theta = w0 t (its own clock at the network step
+    % HPP_Tnet) gives d + jq = the space phasor in the frame rotating at w0,
+    % with the grid source at angle 0 (sine reference of the library);
+    % sqrt(3/2)/Vn scales it to pu of the line voltage. In EMT mode a one-
+    % cycle moving average at that step (phasorFilterVariant) removes the
+    % ripple, and only then the result is sampled at p.sim.Ts for the
+    % controllers: averaging before sampling keeps fast EMT content (network
     % resonances) from folding down into the controllers' range (aliasing).
     % In phasor mode HPP_Tnet = HPP_Ts and the filter is a pass-through.
     s = b + "/phasor";
     add_block("built-in/Subsystem", s, "Position", pos);
-    add_block("simulink/Sources/In1", s + "/v", "Port", "1", "Position", [20 40 50 54]);
-    add_block("simulink/Sources/In1", s + "/t", "Port", "2", "Position", [20 90 50 104]);
-    add_block("simulink/Sinks/Terminator", s + "/t unused", "Position", [80 87 100 107]);
-    add_block("simulink/Sources/Digital Clock", s + "/clock", "SampleTime", "HPP_Tnet", "Position", [90 100 130 120]);
-    addMatlabFunction(s + "/space phasor", "phasor", ["v", "t", "Vn", "w0"], ["V_re", "V_im"], phasorBody(), "", [170 30 270 130]);
-    add_block("simulink/Sources/Constant", s + "/Vn", "Value", Vn, "Position", [60 140 120 160]);
-    add_block("simulink/Sources/Constant", s + "/w0", "Value", "2*pi*p.grid.f0", "Position", [60 180 120 200]);
-    phasorFilterVariant(s + "/filter", [320 40 400 120]);
+    add_block("simulink/Sources/In1", s + "/v", "Port", "1", "Position", [20 43 50 57]);
+    add_block("simulink/Sources/Digital Clock", s + "/clock", "SampleTime", "HPP_Tnet", "Position", [20 95 60 115]);
+    add_block("simulink/Math Operations/Gain", s + "/w0 t", "Gain", "2*pi*p.grid.f0", "Position", [90 90 140 120]);
+    add_block("ee_sl_lib/Mathematical Transforms/Park Transform", s + "/Park", "Position", [180 35 250 125]);
+    add_block("simulink/Signal Routing/Demux", s + "/dq0", "Outputs", "3", "ShowName", "off", "Position", [280 40 285 120]);
+    add_block("simulink/Sinks/Terminator", s + "/0 unused", "Position", [310 105 325 120]);
     io = ["re", "im"];
     for j = 1:2
-        add_block("simulink/Discrete/Zero-Order Hold", s + "/hold " + io(j), "SampleTime", "HPP_Ts", ...
-            "Position", [420 50+40*(j-1) 440 70+40*(j-1)]);
+        add_block("simulink/Math Operations/Gain", s + "/pu " + io(j), "Gain", "sqrt(3/2)/(" + Vn + ")", ...
+            "Position", [310 40+30*(j-1) 370 60+30*(j-1)]);
     end
-    add_block("simulink/Sinks/Out1", s + "/V_re", "Port", "1", "Position", [480 55 510 69]);
-    add_block("simulink/Sinks/Out1", s + "/V_im", "Port", "2", "Position", [480 95 510 109]);
-    add_line(s, "v/1", "space phasor/1");  add_line(s, "clock/1", "space phasor/2");  add_line(s, "t/1", "t unused/1");
-    add_line(s, "Vn/1", "space phasor/3");  add_line(s, "w0/1", "space phasor/4");
-    add_line(s, "space phasor/1", "filter/1");  add_line(s, "space phasor/2", "filter/2");
+    phasorFilterVariant(s + "/filter", [400 35 480 115]);
+    for j = 1:2
+        add_block("simulink/Discrete/Zero-Order Hold", s + "/hold " + io(j), "SampleTime", "HPP_Ts", ...
+            "Position", [510 50+40*(j-1) 530 70+40*(j-1)]);
+    end
+    add_block("simulink/Sinks/Out1", s + "/V_re", "Port", "1", "Position", [570 53 600 67]);
+    add_block("simulink/Sinks/Out1", s + "/V_im", "Port", "2", "Position", [570 93 600 107]);
+    add_line(s, "v/1", "Park/1");  add_line(s, "clock/1", "w0 t/1");  add_line(s, "w0 t/1", "Park/2");
+    add_line(s, "Park/1", "dq0/1");  add_line(s, "dq0/3", "0 unused/1");
+    add_line(s, "dq0/1", "pu re/1");  add_line(s, "dq0/2", "pu im/1");
+    add_line(s, "pu re/1", "filter/1");  add_line(s, "pu im/1", "filter/2");
     add_line(s, "filter/1", "hold re/1");  add_line(s, "filter/2", "hold im/1");
     add_line(s, "hold re/1", "V_re/1");  add_line(s, "hold im/1", "V_im/1");
 end
