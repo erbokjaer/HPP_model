@@ -19,7 +19,6 @@ RoCoF block (Nov 2026). They hold for every diagram the builder makes.
   |---|---|
   | `asset_ctrl.json` (BESS_ctrl) | BESS_ctrl, PV_ctrl, WT_ctrl (name map) |
   | `asset.json` (WT_asset) | WT_asset, PV_asset, BESS_asset (name map) |
-  | `pll.json` | the MAF-PLL |
   | `rocof.json` | FreqMeter, block "f average, RoCoF" |
 
 - **Coded layouts in the same style**, where no hand layout exists:
