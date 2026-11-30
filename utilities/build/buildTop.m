@@ -1609,18 +1609,24 @@ function phasorFilterVariant(vs, pos, init)
                 % (a start-up artefact)
                 m = c + "/MAF " + io(j);
                 add_block("built-in/Subsystem", m, "Position", [120 40*j-8 200 40*j+22]);
-                add_block("simulink/Sources/In1", m + "/x", "Position", [20 40 50 54]);
+                % layout: one row x -> diff -> mean -> acc -> y; x[k-N] below
+                % between x and diff, y[k-1] below acc feeding back into it
+                add_block("simulink/Sources/In1", m + "/x", "Position", [14 30 44 44]);
                 add_block("simulink/Discrete/Delay", m + "/x[k-N]", "DelayLength", nW, "InitialCondition", ...
-                    string(init(j)), "UseCircularBuffer", "on", "SampleTime", "HPP_Tnet", "Position", [90 80 130 110]);
-                add_block("simulink/Math Operations/Sum", m + "/diff", "Inputs", "+-", "Position", [170 40 190 90]);
-                add_block("simulink/Math Operations/Gain", m + "/mean", "Gain", "1/" + nW, "Position", [220 50 260 80]);
-                add_block("simulink/Math Operations/Sum", m + "/acc", "Inputs", "++", "Position", [290 50 310 100]);
+                    string(init(j)), "UseCircularBuffer", "on", "SampleTime", "HPP_Tnet", "Position", [100 79 142 110]);
+                add_block("simulink/Math Operations/Sum", m + "/diff", "Inputs", "|+-", "IconShape", "round", ...
+                    "Position", [163 27 183 47]);
+                add_block("simulink/Math Operations/Gain", m + "/mean", "Gain", "1/" + nW, "Position", [215 21 257 53]);
+                add_block("simulink/Math Operations/Sum", m + "/acc", "Inputs", "|++", "IconShape", "round", ...
+                    "Position", [300 27 320 47]);
                 add_block("simulink/Discrete/Unit Delay", m + "/y[k-1]", "InitialCondition", string(init(j)), ...
-                    "SampleTime", "HPP_Tnet", "Position", [290 130 320 160], "Orientation", "left");
-                add_block("simulink/Sinks/Out1", m + "/y", "Position", [360 70 390 84]);
-                add_line(m, "x/1", "diff/1");  add_line(m, "x/1", "x[k-N]/1");  add_line(m, "x[k-N]/1", "diff/2");
+                    "SampleTime", "HPP_Tnet", "Position", [346 79 378 110], "Orientation", "left");
+                add_block("simulink/Sinks/Out1", m + "/y", "Position", [446 30 476 44]);
+                add_line(m, "x/1", "diff/1");  add_line(m, "x/1", "x[k-N]/1", "autorouting", "smart");
+                add_line(m, "x[k-N]/1", "diff/2", "autorouting", "smart");
                 add_line(m, "diff/1", "mean/1");  add_line(m, "mean/1", "acc/1");
-                add_line(m, "acc/1", "y/1");  add_line(m, "acc/1", "y[k-1]/1");  add_line(m, "y[k-1]/1", "acc/2");
+                add_line(m, "acc/1", "y/1");  add_line(m, "acc/1", "y[k-1]/1", "autorouting", "smart");
+                add_line(m, "y[k-1]/1", "acc/2", "autorouting", "smart");
                 add_line(c, io(j) + " in/1", "MAF " + io(j) + "/1");
                 add_line(c, "MAF " + io(j) + "/1", io(j) + "/1");
             end
@@ -1704,25 +1710,37 @@ function piBlock(sys, name, cab, len, f0, pos, lib)
     % series R-L and half the charging capacitance to ground at each end.
     % Port a (left) = far end (tap), b (right) = towards the busbar.
     % cab = cable parameter path (R, X [ohm/km], C [F/km], nPar); len [km].
-    % (The library's Transmission Line (Three-Phase) block produced a
-    % non-physical 100 Hz power ripple in frequency-and-time mode.)
+    % (The library Transmission Line (Three-Phase) cannot model a cable
+    % with capacitance to ground only: it needs a line-to-line capacitance
+    % > 0, and with a small one it diverges in EMT (tested 2026-11-30);
+    % earlier it gave a non-physical 100 Hz power ripple in phasor mode.)
+    % Layout (hand layout): a -- series -- b on one line, Ca and Cb hanging
+    % below the two ends with their grounds.
     b = sys + "/" + name;
     add_block("built-in/Subsystem", b, "Position", pos);
-    add_block("nesl_utility/Connection Port", b + "/a", "Side", "Left", "Position", [20 60 50 80]);
-    add_block("nesl_utility/Connection Port", b + "/b", "Side", "Right", "Position", [330 60 360 80]);
+    add_block("nesl_utility/Connection Port", b + "/a", "Side", "Left", "Position", [25 84 55 104]);
+    add_block("nesl_utility/Connection Port", b + "/b", "Side", "Right", "Position", [333 84 363 104]);
     add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), b + "/series", "component_structure", ...
         "ee.enum.rlc.structure.SeriesRL", "R_conf", "runtime", "L_conf", "runtime", "R", cab + ".R*" + len + "/" + cab + ".nPar", ...
-        "L", cab + ".X*" + len + "/(2*pi*" + f0 + ")/" + cab + ".nPar", "Position", [160 50 220 90]);
+        "L", cab + ".X*" + len + "/(2*pi*" + f0 + ")/" + cab + ".nPar", "Position", [164 74 224 114]);
     for e = ["a", "b"]
-        x = 80 + 180*(e == "b");
+        x = 100 + 178*(e == "b");
         add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), b + "/C" + e, "component_structure", ...
-            "ee.enum.rlc.structure.C", "C_conf", "runtime", "C", cab + ".C*" + len + "*" + cab + ".nPar/2", "Position", [x 130 x+40 170]);
-        add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), b + "/gnd " + e, "Position", [x 200 x+30 215]);
+            "ee.enum.rlc.structure.C", "C_conf", "runtime", "C", cab + ".C*" + len + "*" + cab + ".nPar/2");
+        set_param(b + "/C" + e, "BlockRotation", "90", "BlockMirror", "off", "NamePlacement", "alternate");
+        set_param(b + "/C" + e, "Position", [x-20 139 x+20 179]);
+        add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), b + "/gnd " + e);
+        set_param(b + "/gnd " + e, "BlockRotation", "270", "BlockMirror", "on");
+        set_param(b + "/gnd " + e, "Position", [x-15 224 x+15 239]);
     end
     h = @(x) get_param(b + "/" + x, "PortHandles");
-    add_line(b, h("a").RConn(1), h("series").LConn(1));  add_line(b, h("b").RConn(1), h("series").RConn(1));
-    add_line(b, h("Ca").LConn(1), h("series").LConn(1));  add_line(b, h("Cb").LConn(1), h("series").RConn(1));
-    add_line(b, h("Ca").RConn(1), h("gnd a").LConn(1));  add_line(b, h("Cb").RConn(1), h("gnd b").LConn(1));
+    add_line(b, h("a").RConn(1), h("series").LConn(1));  add_line(b, h("series").RConn(1), h("b").RConn(1));
+    for e = ["a", "b"]
+        % the capacitor branches onto the line above it, its ground below
+        pc = get_param(h("C" + e).LConn(1), "Position");  pl = get_param(h("series").LConn(1), "Position");
+        add_line(b, [pc; pc(1), pl(2)]);
+        add_line(b, h("C" + e).RConn(1), h("gnd " + e).LConn(1));
+    end
     set_param(b, "BackgroundColor", "[0.95 0.95 0.95]");
 end
 
@@ -1739,21 +1757,24 @@ function meterBlock(sys, name, pos, lib)
     % network about 2.5x slower to solve: more algebraic variables.)
     b = sys + "/" + name;
     add_block("built-in/Subsystem", b, "Position", pos);
-    add_block(lib("Sensors & Transducers/Power Sensor (Three-Phase)"), b + "/PQ", "f0", "HPP_f0", "Position", [200 100 260 160]);
-    add_block("nesl_utility/Connection Port", b + "/a", "Side", "Left", "Position", [100 120 130 140]);
-    add_block("nesl_utility/Connection Port", b + "/b", "Side", "Right", "Position", [330 120 360 140]);
-    phasorFilterVariant(b + "/filter", [400 -60 480 20], [0 0]);
+    % layout (hand layout, wpp meter): the sensor at the bottom between a
+    % and b; P and Q in two rows above: out -> at Tnet -> filter -> hold
+    add_block(lib("Sensors & Transducers/Power Sensor (Three-Phase)"), b + "/PQ", "f0", "HPP_f0", "Position", [113 128 173 188]);
+    add_block("nesl_utility/Connection Port", b + "/a", "Side", "Left", "Position", [10 148 40 168]);
+    add_block("nesl_utility/Connection Port", b + "/b", "Side", "Right", "Position", [240 148 270 168]);
+    phasorFilterVariant(b + "/filter", [300 28 380 108], [0 0]);
     n = ["P", "Q"];
     h = @(x) get_param(b + "/" + x, "PortHandles");
     add_line(b, h("a").RConn(1), h("PQ").LConn(1));  add_line(b, h("b").RConn(1), h("PQ").RConn(1));
     for j = 1:2
-        add_block("nesl_utility/PS-Simulink Converter", b + "/" + n(j) + " out", "Position", [200+60*(j-1) 30 220+60*(j-1) 50]);
+        y0 = 38 + 40*(j-1);
+        add_block("nesl_utility/PS-Simulink Converter", b + "/" + n(j) + " out", "Position", [185 y0 205 y0+20]);
         add_block("simulink/Discrete/Zero-Order Hold", b + "/" + n(j) + " at Tnet", "SampleTime", "HPP_Tnet", ...
-            "Position", [320 -50+40*(j-1) 335 -35+40*(j-1)]);
+            "Position", [225 y0+2 240 y0+18]);
         add_block("simulink/Discrete/Zero-Order Hold", b + "/" + n(j) + " hold", "SampleTime", "HPP_Ts", ...
-            "Position", [520 -50+40*(j-1) 535 -35+40*(j-1)]);
-        add_block("simulink/Sinks/Out1", b + "/" + n(j), "Port", num2str(j), "Position", [580 -50+40*(j-1) 610 -36+40*(j-1)]);
-        add_line(b, h("PQ").LConn(1 + j), h(n(j) + " out").LConn(1));
+            "Position", [425 y0+2 440 y0+18]);
+        add_block("simulink/Sinks/Out1", b + "/" + n(j), "Port", num2str(j), "Position", [480 y0+3 510 y0+17]);
+        add_line(b, h("PQ").LConn(1 + j), h(n(j) + " out").LConn(1), "autorouting", "smart");
         add_line(b, n(j) + " out/1", n(j) + " at Tnet/1");  add_line(b, n(j) + " at Tnet/1", "filter/" + j);
         add_line(b, "filter/" + j, n(j) + " hold/1");  add_line(b, n(j) + " hold/1", n(j) + "/1");
     end
@@ -1764,22 +1785,24 @@ function vMeterBlock(sys, name, Vn, pos, lib)
     % subsystem: phase voltages at the port -> rms line voltage [pu of Vn]
     b = sys + "/" + name;
     add_block("built-in/Subsystem", b, "Position", pos);
-    add_block("nesl_utility/Connection Port", b + "/a", "Side", "Left", "Position", [20 60 50 80]);
-    add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), b + "/Vs", "Position", [100 50 140 90]);
-    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), b + "/gn", "Position", [100 130 130 145]);
-    add_block("nesl_utility/PS-Simulink Converter", b + "/v", "Position", [180 60 200 80]);
-    addPhasor(b, [240 50 340 130], Vn);
-    add_block("simulink/Math Operations/Math Function", b + "/abs", "Operator", "hypot", "Position", [380 60 420 100]);
-    add_block("simulink/Sinks/Out1", b + "/V", "Port", "1", "Position", [460 75 490 89]);
+    % layout (hand layout, HPP bus voltage): a -> sensor (ground at its
+    % top right) -> v -> phasor; |V| in the middle, V_re above, V_im below
+    add_block("nesl_utility/Connection Port", b + "/a", "Side", "Left", "Position", [33 98 63 118]);
+    add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), b + "/Vs", "Position", [124 73 164 113]);
+    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), b + "/gn", "Position", [180 62 210 77]);
+    add_block("nesl_utility/PS-Simulink Converter", b + "/v", "Position", [185 94 205 114]);
+    addPhasor(b, [250 83 352 165], Vn);
+    add_block("simulink/Math Operations/Math Function", b + "/abs", "Operator", "hypot", "Position", [437 104 477 144]);
+    add_block("simulink/Sinks/Out1", b + "/V", "Port", "1", "Position", [523 117 553 131]);
     h = @(x) get_param(b + "/" + x, "PortHandles");
-    add_line(b, h("a").RConn(1), h("Vs").LConn(1));  add_line(b, h("Vs").RConn(2), h("gn").LConn(1));
-    add_line(b, h("Vs").RConn(1), h("v").LConn(1));
+    add_line(b, h("a").RConn(1), h("Vs").LConn(1));  add_line(b, h("Vs").RConn(2), h("gn").LConn(1), "autorouting", "smart");
+    add_line(b, h("Vs").RConn(1), h("v").LConn(1), "autorouting", "smart");
     add_line(b, "v/1", "phasor/1");
     add_line(b, "phasor/1", "abs/1");  add_line(b, "phasor/2", "abs/2");  add_line(b, "abs/1", "V/1");
     % the phasor itself (pu, common frame) for the frequency measurement
-    add_block("simulink/Sinks/Out1", b + "/V_re", "Port", "2", "Position", [460 115 490 129]);
-    add_block("simulink/Sinks/Out1", b + "/V_im", "Port", "3", "Position", [460 145 490 159]);
-    add_line(b, "phasor/1", "V_re/1");  add_line(b, "phasor/2", "V_im/1");
+    add_block("simulink/Sinks/Out1", b + "/V_re", "Port", "2", "Position", [523 52 553 66]);
+    add_block("simulink/Sinks/Out1", b + "/V_im", "Port", "3", "Position", [523 199 553 213]);
+    add_line(b, "phasor/1", "V_re/1", "autorouting", "smart");  add_line(b, "phasor/2", "V_im/1", "autorouting", "smart");
     set_param(b, "BackgroundColor", "[0.95 0.95 0.95]");
 end
 
@@ -1793,16 +1816,22 @@ function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
     % terminal line voltage [V]; Sa: rating of the asset [VA] (expressions).
     b = sys + "/" + name;
     add_block("built-in/Subsystem", b, "Position", pos);
-    add_block("simulink/Sources/In1", b + "/I_re", "Port", "1", "Position", [20 40 50 54]);
-    add_block("simulink/Sources/In1", b + "/I_im", "Port", "2", "Position", [20 80 50 94]);
-    convModelVariant(b + "/model", Ib, Vn, Sa, [260 30 400 110], lib);
-    add_block("nesl_utility/Connection Port", b + "/~", "Side", "Right", "Position", [500 60 530 80]);
-    add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), b + "/Vs", "Position", [440 150 480 190]);
-    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), b + "/gn", "Position", [440 220 470 235]);
-    add_block("nesl_utility/PS-Simulink Converter", b + "/v", "Position", [380 160 400 180]);
-    addPhasor(b, [240 150 340 230], Vn);
-    add_block("simulink/Sinks/Out1", b + "/V_re", "Port", "1", "Position", [560 160 590 174]);
-    add_block("simulink/Sinks/Out1", b + "/V_im", "Port", "2", "Position", [560 200 590 214]);
+    % layout (hand layout): I_re, I_im -> RT -> smooth -> model -> ~ in a
+    % row; the voltage sensor hanging below the ~ line, its ground below,
+    % v down to the phasor at the bottom, V_re and V_im to the right
+    add_block("simulink/Sources/In1", b + "/I_re", "Port", "1", "Position", [38 71 68 85]);
+    add_block("simulink/Sources/In1", b + "/I_im", "Port", "2", "Position", [38 111 68 125]);
+    convModelVariant(b + "/model", Ib, Vn, Sa, [239 58 379 138], lib);
+    add_block("nesl_utility/Connection Port", b + "/~", "Side", "Right", "Position", [498 89 528 109]);
+    add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), b + "/Vs");
+    set_param(b + "/Vs", "BlockRotation", "270", "BlockMirror", "on");  set_param(b + "/Vs", "Position", [404 118 444 158]);
+    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), b + "/gn");
+    set_param(b + "/gn", "BlockRotation", "270", "BlockMirror", "on");  set_param(b + "/gn", "Position", [418 193 448 208]);
+    add_block("nesl_utility/PS-Simulink Converter", b + "/v");
+    set_param(b + "/v", "BlockRotation", "270", "BlockMirror", "on");  set_param(b + "/v", "Position", [204 180 224 200]);
+    addPhasor(b, [259 213 359 293], Vn);
+    add_block("simulink/Sinks/Out1", b + "/V_re", "Port", "1", "Position", [498 226 528 240]);
+    add_block("simulink/Sinks/Out1", b + "/V_im", "Port", "2", "Position", [498 266 528 280]);
     % EMT mode: the current (updated every p.sim.Ts) follows through a
     % first-order lag at the network step HPP_Tnet with time constant
     % p.sim.Ts, instead of jumping every p.sim.Ts (a jump excites the
@@ -1811,18 +1840,24 @@ function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
     aI = "HPP_Tnet/(HPP_Tnet + (HPP_Tnet < HPP_Ts)*HPP_Ts)";
     for c = ["re", "im"]
         add_block("simulink/Signal Attributes/Rate Transition", b + "/RT " + c, "OutPortSampleTime", "HPP_Tnet", ...
-            "Position", [60 40+40*(c == "im") 80 60+40*(c == "im")]);
+            "Position", [89 68+40*(c == "im") 109 88+40*(c == "im")]);
         add_block("simulink/Discrete/Discrete Transfer Fcn", b + "/smooth " + c, "Numerator", "[" + aI + ", 0]", ...
             "Denominator", "[1, " + aI + " - 1]", "SampleTime", "HPP_Tnet", ...
-            "Position", [85 35+40*(c == "im") 115 65+40*(c == "im")]);
+            "Position", [159 63+40*(c == "im") 189 93+40*(c == "im")]);
         add_line(b, "I_" + c + "/1", "RT " + c + "/1");  add_line(b, "RT " + c + "/1", "smooth " + c + "/1");
     end
     h = @(x) get_param(b + "/" + x, "PortHandles");
     add_line(b, "smooth re/1", "model/1");  add_line(b, "smooth im/1", "model/2");
-    add_line(b, h("model").RConn(1), h("Vs").LConn(1));  add_line(b, h("Vs").LConn(1), h("~").RConn(1));
+    % model -> corner above the sensor -> sensor; the ~ port joins at the
+    % corner (a line ending at a subsystem port cannot take a branch)
+    pv = get_param(h("Vs").LConn(1), "Position");  pm = get_param(h("model").RConn(1), "Position");
+    pt = get_param(h("~").RConn(1), "Position");
+    l = add_line(b, h("model").RConn(1), h("Vs").LConn(1));
+    set_param(l, "Points", [pm; pv(1), pm(2); pv]);
+    add_line(b, [pt; pv(1), pm(2)]);
     add_line(b, h("Vs").RConn(2), h("gn").LConn(1));
-    add_line(b, h("Vs").RConn(1), h("v").LConn(1));
-    add_line(b, "v/1", "phasor/1");
+    add_line(b, h("Vs").RConn(1), h("v").LConn(1), "autorouting", "smart");
+    add_line(b, "v/1", "phasor/1", "autorouting", "smart");
     add_line(b, "phasor/1", "V_re/1");  add_line(b, "phasor/2", "V_im/1");
     set_param(b, "BackgroundColor", areaColor("asset"));
 end
