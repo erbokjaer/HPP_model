@@ -58,13 +58,13 @@ function buildAsset(type, folder)
     % converter control (converterControl): the asset PLL (PLL_asset,
     % argument ap.pll) giving th_pll, the angle the converter injects along
     % (rad), and f_pll; the current loop at HPP_Tconv and the modulation for
-    % the network's converter model (m_abc, m_mag, m_ang); the filtered
+    % the network's converter model (m_abc; phasor network: i_mag, i_ang); the filtered
     % measurement for the controller: V_term, P, Q
     cc = mdl + "/Converter control";
     add_block("built-in/Subsystem", cc, "Position", [0 0 140 260]);
     converterControl(cc);
     rowsP = {[stg("@ip", 0), stg("Converter control", 1, {2, "@iq"; 3, "@v_re"; 4, "@v_im"; 5, "@i_re"; 6, "@i_im"}, ...
-              {2, "f_pll"; 3, "V_term"; 4, "P"; 5, "Q"; 6, "m_abc"; 7, "m_mag"; 8, "m_ang"}), stg(">th_pll")]};
+              {2, "f_pll"; 3, "V_term"; 4, "P"; 5, "Q"; 6, "m_abc"; 7, "i_mag"; 8, "i_ang"}), stg(">th_pll")]};
     [y, h2b, r2b] = ctrlSection(mdl, "Converter control (PLL, current loop, modulation)", rowsP, x, y, cm, areaColor("asset"));
     h2 = [h2 h2b];  r2 = max(r2, r2b);
 
@@ -151,7 +151,7 @@ function buildAsset(type, folder)
 
     outs = ["P", "Q", "P_avail", "ip", "iq", "th_pll"];
     if isB, outs(end+1) = "SOC"; end
-    outs = [outs, "m_abc", "m_mag", "m_ang"];            % modulation for the network
+    outs = [outs, "m_abc", "i_mag", "i_ang"];            % to the network's converter
     hOut = ctrlOutputs(mdl, outs, "@" + outs, rMax + 110, cm);
     alignColumns(hIn, hMid, hOut);
     % layout: the template models/layout/asset.json (the WT_asset hand

@@ -13,13 +13,13 @@ function converterControl(cc)
 %   - current loop at HPP_Tconv: i and v into the PLL frame; reference
 %     i* = (ip - j iq) + j Cf v (grid current + filter capacitor current),
 %     limited to |i*| <= Imax keeping its angle; PI per axis (kp, ki,
-%     clamping) with decoupling j L1 i and feed-forward of v (EMT,
-%     ap.conv.dynamic = 1) or the quasi-static model v + (R1 + j L1) i*
-%     (phasor and nodal network: there the filter currents follow the
-%     voltages algebraically, a PI loop on them is unstable at any step);
-%     |v_c| <= VdcNet; back to the network frame;
-%   - modulation: m_abc = Inverse Park(v_c / VdcNet, w0 t) (EMT), m_mag =
-%     |v_c| / VdcNet, m_ang = angle(v_c) (phasor mode);
+%     clamping) with decoupling j L1 i and feed-forward of v; |v_c| <=
+%     VdcNet; v_c and i* back to the network frame;
+%   - to the network: m_abc = Inverse Park(v_c / VdcNet, w0 t) for the
+%     converter (VSC) of the EMT network; i_mag = |i*|, i_ang = angle(i*)
+%     for the current source of the phasor network (there the filter
+%     currents follow the voltages algebraically: a PI loop on them is
+%     unstable at any step, so the current loop is ideal);
 %   - measurement filter: v and i through a first-order filter (time
 %     constant ap.conv.Tmeas) at HPP_Tconv, then to p.sim.Ts for the asset
 %     controller (anti-aliasing; a pass-through when HPP_Tconv = p.sim.Ts);
@@ -29,7 +29,7 @@ function converterControl(cc)
 %   Parameters: ap.conv (converterParameters, deriveParameters), ap.pll.
 %   Ports: in 1 ip 2 iq (asset pu, PLL frame, p.sim.Ts) 3 v_re 4 v_im
 %   5 i_re 6 i_im; out 1 th_pll 2 f_pll 3 V_term 4 P 5 Q (p.sim.Ts) 6 m_abc
-%   7 m_mag 8 m_ang (HPP_Tconv).
+%   7 i_mag 8 i_ang (HPP_Tconv).
     cc = string(cc);
     for b = string(find_system(cc, "SearchDepth", 1, "Type", "block"))'
         if b ~= cc, delete_block(b); end
@@ -44,30 +44,31 @@ function converterControl(cc)
     for k = 1:6
         add_block("simulink/Sources/In1", cc + "/" + ins(k), "Port", num2str(k), "Position", [0 0 30 14]);
     end
-    outs = ["th_pll", "f_pll", "V_term", "P", "Q", "m_abc", "m_mag", "m_ang"];
+    outs = ["th_pll", "f_pll", "V_term", "P", "Q", "m_abc", "i_mag", "i_ang"];
     for k = 1:8
         add_block("simulink/Sinks/Out1", cc + "/" + outs(k), "Port", num2str(k), "Position", [0 0 30 14]);
     end
     pllBlock(cc + "/PLL", [0 0 120 100], T);
     loopBlock(cc + "/current loop", [0 0 140 300], T);
-    modulationBlock(cc + "/modulation", [0 0 120 110], T);
+    modulationBlock(cc + "/modulation", [0 0 120 70], T);
+    currentRefBlock(cc + "/current reference", [0 0 120 70]);
     filterBlock(cc + "/measurement filter", [0 0 120 160], T);
     terminalBlock(cc + "/terminal quantities", [0 0 140 160]);
     for k = 1:2
         add_block("simulink/Signal Attributes/Rate Transition", cc + "/" + outs(k) + " to Tsim", ...
             "OutPortSampleTime", "Tsim", "Position", [0 0 30 24]);
     end
-    cm.ref = ["vc_im", "m_mag", "m_ang"];
+    cm.ref = ["vc_im", "ic_re", "ic_im", "i_ang"];
     cm.meas = ["v_re", "v_im", "i_re", "i_im", "th", "f", "v_re_f", "v_im_f", "i_re_f", "i_im_f", "P", "Q"];
     y = inGotos(cc, ["v_re", "v_im", "i_re", "i_im"], 30, 300, cm);
     R = {
         [stg("@v_re", 0), stg("PLL", 1, {2, "@v_im"}, {2, "f"}), stg(">th")]
         [stg("@th", 0), stg("th_pll to Tsim"), stg("th_pll")]
         [stg("@f", 0), stg("f_pll to Tsim"), stg("f_pll")]
-        [stg("ip", 0), stg("current loop", 1, {2, "iq"; 3, "@th"; 4, "@v_re"; 5, "@v_im"; 6, "@i_re"; 7, "@i_im"}, {2, "vc_im"}), ...
-         stg("modulation", 1, {2, "@vc_im"}, {2, "m_mag"; 3, "m_ang"}), stg("m_abc")]
-        [stg("@m_mag", 0), stg("m_mag")]
-        [stg("@m_ang", 0), stg("m_ang")]
+        [stg("ip", 0), stg("current loop", 1, {2, "iq"; 3, "@th"; 4, "@v_re"; 5, "@v_im"; 6, "@i_re"; 7, "@i_im"}, ...
+         {2, "vc_im"; 3, "ic_re"; 4, "ic_im"}), stg("modulation", 1, {2, "@vc_im"}), stg("m_abc")]
+        [stg("@ic_re", 0), stg("current reference", 1, {2, "@ic_im"}, {2, "i_ang"}), stg("i_mag")]
+        [stg("@i_ang", 0), stg("i_ang")]
         [stg("@v_re", 0), stg("measurement filter", 1, {2, "@v_im"; 3, "@i_re"; 4, "@i_im"}, ...
          {2, "v_im_f"; 3, "i_re_f"; 4, "i_im_f"}), stg(">v_re_f")]
         [stg("@v_re_f", 0), stg("terminal quantities", 1, {2, "@v_im_f"; 3, "@i_re_f"; 4, "@i_im_f"}, {2, "P"; 3, "Q"}), ...
@@ -76,7 +77,8 @@ function converterControl(cc)
         [stg("@Q", 0), stg("Q")]};
     stackRows(cc, 260, 20, R, cm);
     set_param(cc, "BackgroundColor", "[0.92 0.96 1.0]", "Description", ...
-        "Converter control of the asset (converterControl.m): PLL, current loop and modulation at HPP_Tconv " + ...
+        "Converter control of the asset (converterControl.m): PLL, current loop, modulation (EMT) and current " + ...
+        "reference (phasor network) at HPP_Tconv " + ...
         "from the network's measurement of the filter voltage and converter current; the measurement " + ...
         "filtered to p.sim.Ts for the asset controller (V_term, P, Q).");
 end
@@ -97,9 +99,9 @@ end
 
 function loopBlock(b, pos, T)
     % current loop: in 1 ip 2 iq (p.sim.Ts) 3 th 4 v_re 5 v_im 6 i_re
-    % 7 i_im (HPP_Tconv); out 1 vc_re 2 vc_im (converter voltage, network
-    % frame, pu)
-    newBlock(b, pos, ["ip", "iq", "th", "v_re", "v_im", "i_re", "i_im"], ["vc_re", "vc_im"]);
+    % 7 i_im (HPP_Tconv); out 1 vc_re 2 vc_im (converter voltage) 3 ic_re
+    % 4 ic_im (current reference i*), network frame, pu
+    newBlock(b, pos, ["ip", "iq", "th", "v_re", "v_im", "i_re", "i_im"], ["vc_re", "vc_im", "ic_re", "ic_im"]);
     for x = ["ip", "iq"]
         add_block("simulink/Signal Attributes/Rate Transition", b + "/RT " + x, "OutPortSampleTime", T, "Position", [0 0 30 24]);
     end
@@ -110,6 +112,7 @@ function loopBlock(b, pos, T)
     refBlock(b + "/reference", [0 0 100 120]);
     voltageBlock(b + "/converter voltage", [0 0 120 190], T);
     rotateBlock(b + "/to network frame", [0 0 80 80], true);
+    rotateBlock(b + "/i* to network frame", [0 0 80 80], true);
     cm.ref = ["iq_set", "id_ref", "iq_ref", "vcq"];
     cm.meas = ["th", "v_re", "v_im", "i_re", "i_im", "c", "s", "v_d", "v_q", "i_d", "i_q"];
     y = inGotos(b, ["th", "v_re", "v_im", "i_re", "i_im"], 30, 260, cm);
@@ -122,10 +125,12 @@ function loopBlock(b, pos, T)
         [stg("ip", 0), stg("RT ip"), stg("reference", 1, {2, "@iq_set"; 3, "@v_d"; 4, "@v_q"}, {2, "iq_ref"}), stg(">id_ref")]
         [stg("@id_ref", 0), stg("converter voltage", 1, {2, "@iq_ref"; 3, "@v_d"; 4, "@v_q"; 5, "@i_d"; 6, "@i_q"}, {2, "vcq"}), ...
          stg("to network frame", 1, {2, "@vcq"; 3, "@c"; 4, "@s"}, {2, "vc_im_n"}), stg("vc_re")]
-        [stg("@vc_im_n", 0), stg("vc_im")]};
+        [stg("@vc_im_n", 0), stg("vc_im")]
+        [stg("@id_ref", 0), stg("i* to network frame", 1, {2, "@iq_ref"; 3, "@c"; 4, "@s"}, {2, "ic_im_n"}), stg("ic_re")]
+        [stg("@ic_im_n", 0), stg("ic_im")]};
     stackRows(b, 200, 20, R, cm);
     set_param(b, "Description", "Current loop at the converter-control rate: measurements into the PLL frame, " + ...
-        "reference and current limit, converter voltage (PI loop in EMT, quasi-static model otherwise), back " + ...
+        "reference and current limit, converter voltage (PI loop), the voltage and the current reference back " + ...
         "to the network frame.");
 end
 
@@ -148,14 +153,12 @@ function refBlock(b, pos)
 end
 
 function voltageBlock(b, pos, T)
-    % in 1 id* 2 iq* 3 vd 4 vq 5 id 6 iq; out 1 vcd 2 vcq (|vc| <= VdcNet)
-    %   PI loop (ap.conv.dynamic = 1): vc = PI(i* - i) + j L1 i + v
-    %   quasi-static model: vc = v + (R1 + j L1) i*
+    % in 1 id* 2 iq* 3 vd 4 vq 5 id 6 iq; out 1 vcd 2 vcq: the PI loop
+    % vc = PI(i* - i) + j L1 i + v, limited to |vc| <= VdcNet
     io = ["id*", "iq*", "vd", "vq", "id", "iq"];
     newBlock(b, pos, io, ["vcd", "vcq"]);
-    pi_ = b + "/PI loop";  st = b + "/quasi-static";
+    pi_ = b + "/PI loop";
     newBlock(pi_, [0 0 120 190], io, ["vcd", "vcq"]);
-    newBlock(st, [0 0 120 130], io(1:4), ["vcd", "vcq"]);
     % PI loop: errors, PI per axis, decoupling and feed-forward
     add_block("simulink/Math Operations/Sum", pi_ + "/ed", "Inputs", "|+-", "IconShape", "round", "Position", [0 0 20 20]);
     add_block("simulink/Math Operations/Sum", pi_ + "/eq", "Inputs", "|+-", "IconShape", "round", "Position", [0 0 20 20]);
@@ -169,7 +172,7 @@ function voltageBlock(b, pos, T)
     add_block("simulink/Math Operations/Gain", pi_ + "/L1 id", "Gain", "ap.conv.L1", "Position", [0 0 50 20]);
     add_block("simulink/Math Operations/Sum", pi_ + "/vcd sum", "Inputs", "+-+", "IconShape", "rectangular", "Position", [0 0 20 60]);
     add_block("simulink/Math Operations/Sum", pi_ + "/vcq sum", "Inputs", "+++", "IconShape", "rectangular", "Position", [0 0 20 60]);
-    cm.ref = ["id_ref", "iq_ref", "L1iq", "L1id"];  cm.meas = ["v_d", "v_q", "i_d", "i_q"];
+    cm.ref = ["id_ref", "iq_ref", "L1iq", "L1id", "vcq_pi", "vcq_lim"];  cm.meas = ["v_d", "v_q", "i_d", "i_q"];
     t = ["id_ref", "iq_ref", "v_d", "v_q", "i_d", "i_q"];
     inGotos(pi_, io, 30, 20, cm, t);
     stackRows(pi_, 200, 20, {
@@ -179,49 +182,18 @@ function voltageBlock(b, pos, T)
         [stg("@iq_ref", 0), stg("eq", 1, {2, "@i_q"}), stg("PI q"), stg("vcq sum", 1, {2, "@L1id"; 3, "@v_q"}), stg("vcq")]}, cm);
     set_param(pi_, "Description", "PI per axis on the current error (kp, ki, clamping) with decoupling j L1 i and " + ...
         "feed-forward of the filter voltage.");
-    % quasi-static: vcd = vd + R1 id* - L1 iq*, vcq = vq + R1 iq* + L1 id*
-    g = ["R1 id*", "ap.conv.R1", "id_ref", "R1id"; "L1 iq*", "ap.conv.L1", "iq_ref", "L1iq"
-         "R1 iq*", "ap.conv.R1", "iq_ref", "R1iq"; "L1 id*", "ap.conv.L1", "id_ref", "L1id"];
-    for k = 1:4
-        add_block("simulink/Math Operations/Gain", st + "/" + g(k, 1), "Gain", g(k, 2), "Position", [0 0 50 20]);
-    end
-    add_block("simulink/Math Operations/Sum", st + "/vcd sum", "Inputs", "++-", "IconShape", "rectangular", "Position", [0 0 20 60]);
-    add_block("simulink/Math Operations/Sum", st + "/vcq sum", "Inputs", "+++", "IconShape", "rectangular", "Position", [0 0 20 60]);
-    cmS.ref = ["id_ref", "iq_ref", "R1id", "L1iq", "R1iq", "L1id"];  cmS.meas = ["v_d", "v_q"];
-    inGotos(st, io(1:4), 30, 20, cmS, t(1:4));
-    Rs = cell(6, 1);
-    for k = 1:4
-        Rs{k} = [stg("@" + g(k, 3), 0), stg(g(k, 1)), stg(">" + g(k, 4))];
-    end
-    Rs{5} = [stg("@v_d", 0), stg("vcd sum", 1, {2, "@R1id"; 3, "@L1iq"}), stg("vcd")];
-    Rs{6} = [stg("@v_q", 0), stg("vcq sum", 1, {2, "@R1iq"; 3, "@L1id"}), stg("vcq")];
-    stackRows(st, 200, 20, Rs, cmS);
-    set_param(st, "Description", "Quasi-static model of the filter inductor: vc = v + (R1 + j L1) i*, so i = i* " + ...
-        "(phasor and nodal network).");
-    % the choice (EMT: PI loop) and the voltage limit
-    add_block("simulink/Sources/Constant", b + "/dynamic", "Value", "ap.conv.dynamic", "Position", [0 0 50 20]);
-    for ax = ["d", "q"]
-        add_block("simulink/Signal Routing/Switch", b + "/vc" + ax + "?", "Criteria", "u2 > Threshold", "Threshold", "0.5", ...
-            "Position", [0 0 30 60]);
-    end
     limitBlock(b + "/voltage limit", [0 0 100 80], "ap.conv.VdcNet");
-    cmV.ref = ["id_ref", "iq_ref", "vcq_pi", "vcd_qs", "vcq_qs", "vcq_sw", "vcq_lim"];
-    cmV.meas = ["v_d", "v_q", "i_d", "i_q"];
-    inGotos(b, io, 30, 20, cmV, t);
+    inGotos(b, io, 30, 20, cm, t);
     stackRows(b, 200, 20, {
-        [stg("@id_ref", 0), stg("PI loop", 1, {2, "@iq_ref"; 3, "@v_d"; 4, "@v_q"; 5, "@i_d"; 6, "@i_q"}, {2, "vcq_pi"}), ...
-         stg("vcd?", 1, {2, "@dyn"; 3, "@vcd_qs"}), stg("voltage limit", 1, {2, "@vcq_sw"}, {2, "vcq_lim"}), stg("vcd")]
-        [stg("@vcq_pi", 0), stg("vcq?", 1, {2, "@dyn"; 3, "@vcq_qs"}), stg(">vcq_sw")]
-        [stg("@id_ref", 0), stg("quasi-static", 1, {2, "@iq_ref"; 3, "@v_d"; 4, "@v_q"}, {2, "vcq_qs"}), stg(">vcd_qs")]
-        [stg("dynamic", 0), stg(">dyn")]
-        [stg("@vcq_lim", 0), stg("vcq")]}, cmV);
-    set_param(b, "Description", "Converter voltage in the PLL frame: the PI loop (ap.conv.dynamic = 1, EMT) or the " + ...
-        "quasi-static model (phasor and nodal network), limited to |vc| <= VdcNet.");
+        [stg("@id_ref", 0), stg("PI loop", 1, {2, "@iq_ref"; 3, "@v_d"; 4, "@v_q"; 5, "@i_d"; 6, "@i_q"}, {2, "vcq_pi"}), stg(">vcd_pi")]
+        [stg("@vcd_pi", 0), stg("voltage limit", 1, {2, "@vcq_pi"}, {2, "vcq_lim"}), stg("vcd")]
+        [stg("@vcq_lim", 0), stg("vcq")]}, cm);
+    set_param(b, "Description", "Converter voltage in the PLL frame: the PI loop, limited to |vc| <= VdcNet.");
 end
 
 function modulationBlock(b, pos, T)
-    % in 1 vc_re 2 vc_im; out 1 m_abc 2 m_mag 3 m_ang
-    newBlock(b, pos, ["vc_re", "vc_im"], ["m_abc", "m_mag", "m_ang"]);
+    % in 1 vc_re 2 vc_im; out 1 m_abc = Inverse Park(vc / VdcNet, w0 t)
+    newBlock(b, pos, ["vc_re", "vc_im"], "m_abc");
     add_block("simulink/Math Operations/Gain", b + "/re per Vdc", "Gain", "1/ap.conv.VdcNet", "Position", [100 30 150 50]);
     add_block("simulink/Math Operations/Gain", b + "/im per Vdc", "Gain", "1/ap.conv.VdcNet", "Position", [100 70 150 90]);
     add_line(b, "vc_re/1", "re per Vdc/1");  add_line(b, "vc_im/1", "im per Vdc/1");
@@ -234,14 +206,24 @@ function modulationBlock(b, pos, T)
     add_line(b, "clock/1", "w0 t/1");
     add_block("ee_sl_lib/Mathematical Transforms/Inverse Park Transform", b + "/Inverse Park", "Position", [260 40 330 120]);
     add_line(b, "dq0/1", "Inverse Park/1", "autorouting", "smart");  add_line(b, "w0 t/1", "Inverse Park/2", "autorouting", "smart");
+    set_param(b + "/m_abc", "Position", [380 73 410 87]);
     add_line(b, "Inverse Park/1", "m_abc/1", "autorouting", "smart");
-    add_block("simulink/Math Operations/Math Function", b + "/|m|", "Operator", "hypot", "Position", [260 160 300 190]);
-    add_block("simulink/Math Operations/Trigonometric Function", b + "/angle", "Operator", "atan2", "Position", [260 210 300 240]);
-    add_line(b, "re per Vdc/1", "|m|/1", "autorouting", "smart");  add_line(b, "im per Vdc/1", "|m|/2", "autorouting", "smart");
-    add_line(b, "im per Vdc/1", "angle/1", "autorouting", "smart");  add_line(b, "re per Vdc/1", "angle/2", "autorouting", "smart");
-    add_line(b, "|m|/1", "m_mag/1", "autorouting", "smart");  add_line(b, "angle/1", "m_ang/1", "autorouting", "smart");
-    set_param(b, "Description", "Modulation for the network's converter model: m_abc = Inverse Park(vc / VdcNet, w0 t) " + ...
-        "(EMT, modulation waves), m_mag = |vc| / VdcNet and m_ang = angle(vc) (phasor mode).");
+    set_param(b, "Description", "Modulation waves for the converter (VSC) of the EMT network: m_abc = Inverse " + ...
+        "Park(vc / VdcNet, w0 t).");
+end
+
+function currentRefBlock(b, pos)
+    % in 1 ic_re 2 ic_im; out 1 i_mag = |i*| 2 i_ang = angle(i*): the
+    % current of the phasor network's current source (asset pu, network
+    % frame)
+    newBlock(b, pos, ["ic_re", "ic_im"], ["i_mag", "i_ang"]);
+    add_block("simulink/Math Operations/Math Function", b + "/|i*|", "Operator", "hypot", "Position", [120 30 160 60]);
+    add_block("simulink/Math Operations/Trigonometric Function", b + "/angle", "Operator", "atan2", "Position", [120 80 160 110]);
+    add_line(b, "ic_re/1", "|i*|/1", "autorouting", "smart");  add_line(b, "ic_im/1", "|i*|/2", "autorouting", "smart");
+    add_line(b, "ic_im/1", "angle/1", "autorouting", "smart");  add_line(b, "ic_re/1", "angle/2", "autorouting", "smart");
+    add_line(b, "|i*|/1", "i_mag/1", "autorouting", "smart");  add_line(b, "angle/1", "i_ang/1", "autorouting", "smart");
+    set_param(b, "Description", "Current reference for the current source of the phasor network (an ideal " + ...
+        "current loop): i_mag = |i*|, i_ang = angle(i*), network frame, asset pu.");
 end
 
 function filterBlock(b, pos, T)

@@ -3,10 +3,12 @@ function conv = converterParameters()
 %
 %   The asset's converter control (converterControl: PLL, current loop,
 %   modulation) drives the converter model in the network: in the Simscape
-%   network the Average-Value Voltage Source Converter (Three-Phase) of
+%   EMT network the Average-Value Voltage Source Converter (Three-Phase) of
 %   Simscape Electrical with an LCL filter and a stiff DC link (buildTop,
-%   vscChoice); in the nodal network a current injection I = (ip - j iq)
-%   e^(j th_pll). The network measures the filter voltage v and the
+%   vscChoice), driven by the PI current loop; in the Simscape phasor
+%   network a current source injecting the current reference i* (an ideal
+%   current loop) with Cf and L2; in the nodal network a current injection
+%   I = (ip - j iq) e^(j th_pll). The network measures the filter voltage v and the
 %   converter current i (nodal: the terminal voltage and the injected
 %   current) for the converter control.
 %
