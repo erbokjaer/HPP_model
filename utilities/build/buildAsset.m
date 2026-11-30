@@ -17,6 +17,8 @@ function buildAsset(type, folder)
         "pDefault = HPP_parameters();"
         "ap   = pDefault." + t + ".ap(1);   % asset arguments (incl. controller par)"
         "Tsim = pDefault.sim.Ts;"
+        "pllKp = pDefault.pll.asset.kp;   % gains of the built-in PLL (converterControl), per build"
+        "pllKi = pDefault.pll.asset.ki;"
         "clear pDefault"], newline));
     reload(ws);
     set_param(mdl, "ParameterArgumentNames", "ap");

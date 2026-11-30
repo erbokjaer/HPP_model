@@ -30,6 +30,14 @@ function pll = pllParameters()
 %     1 MAF-PLL (the loop above), 2 simple SRF-PLL (the same loop without
 %     the prefilter; Tpre not used).
     pll.type = 1;            % 1: MAF-PLL, 2: simple SRF-PLL
+    % assetImpl: the PLL in the assets' converter control (converterControl),
+    %   chosen per run (tunable, ap.conv.pllImpl; no rebuild):
+    %   1 custom: the PLL model above (type) on the terminal voltage phasor;
+    %   2 built-in: Sinusoidal Measurement (PLL, Three-Phase) of Simscape
+    %     Electrical on the filter voltage (back to abc by the Inverse Park
+    %     Transform at w0 t), at the converter-control rate, the same loop
+    %     gains (kp, ki), no input filter (its moving average costs ~8x).
+    pll.assetImpl = 1;
 
     pll.asset.on   = 1;      % 1: PLL, 0: ideal (aligned with the terminal voltage)
     pll.asset.fBW  = 5;      % [Hz] natural frequency of the loop (bandwidth)

@@ -32,6 +32,7 @@ function converterControl(cc)
     T = "HPP_Tconv";
     ins = ["V_re", "V_im", "ip", "iq", "i1_re", "i1_im", "vn_re", "vn_im"];
     yIn = [40 80 180 220 300 340 420 460];
+    yOut = [40 80 420 470 520];
     for k = 1:8
         add_block("simulink/Sources/In1", cc + "/" + ins(k), "Port", num2str(k), "Position", [30 yIn(k) 60 yIn(k) + 14]);
     end
@@ -40,14 +41,19 @@ function converterControl(cc)
     for k = 1:5
         add_block("simulink/Sinks/Out1", cc + "/" + outs(k), "Port", num2str(k), "Position", [1900 yOut(k) 1930 yOut(k) + 14]);
     end
-    % PLL (at its own rate, p.sim.Ts)
-    add_block("simulink/Ports & Subsystems/Model", cc + "/PLL", "ModelName", "PLL", "Position", [110 30 230 100]);
-    Simulink.ModelReference.refresh(cc + "/PLL");
-    setArgLocal(cc + "/PLL", "pll", "ap.pll");
+    % PLL: custom or built-in (pllSelect, ap.conv.pllImpl)
+    pllSelect(cc + "/PLL", [110 30 230 130], T);
     add_line(cc, "V_re/1", "PLL/1");  add_line(cc, "V_im/1", "PLL/2");
-    add_line(cc, "PLL/1", "th_pll/1", "autorouting", "smart");  add_line(cc, "PLL/2", "f_pll/1", "autorouting", "smart");
+    add_line(cc, "vn_re/1", "PLL/3", "autorouting", "smart");  add_line(cc, "vn_im/1", "PLL/4", "autorouting", "smart");
+    for k = 1:2
+        o = ["th_pll", "f_pll"];
+        add_block("simulink/Signal Attributes/Rate Transition", cc + "/" + o(k) + " to Tsim", "OutPortSampleTime", "Tsim", ...
+            "Position", [1820 yOut(k) - 5 1850 yOut(k) + 19]);
+        add_line(cc, "PLL/" + k, o(k) + " to Tsim/1", "autorouting", "smart");
+        add_line(cc, o(k) + " to Tsim/1", o(k) + "/1");
+    end
     % to the converter-control rate
-    rt = ["th", "ip", "iq"];  rtSrc = ["PLL/1", "ip/1", "iq/1"];  yRt = [130 180 220];
+    rt = ["th", "ip", "iq"];  rtSrc = ["PLL/1", "ip/1", "iq/1"];  yRt = [140 180 220];   % (the PLL's own rate to HPP_Tconv)
     for k = 1:3
         add_block("simulink/Signal Attributes/Rate Transition", cc + "/RT " + rt(k), "OutPortSampleTime", T, ...
             "Position", [290 yRt(k) 320 yRt(k) + 24]);
@@ -212,6 +218,92 @@ function limitBlock(b, pos, maxExpr)
     add_line(b, "k/1", "k x/1", "autorouting", "smart");  add_line(b, "x/1", "k x/2", "autorouting", "smart");
     add_line(b, "k/1", "k y/1", "autorouting", "smart");  add_line(b, "y/1", "k y/2", "autorouting", "smart");
     add_line(b, "k x/1", "x lim/1");  add_line(b, "k y/1", "y lim/1");
+end
+
+function pllSelect(b, pos, T)
+    % the asset PLL (subsystem): in 1 V_re 2 V_im (terminal voltage phasor,
+    % p.sim.Ts) 3 vn_re 4 vn_im (filter voltage, network frame, HPP_Tconv);
+    % out 1 th_pll (angle of the PLL frame in the network frame, rad)
+    % 2 f_pll (pu), at HPP_Tconv. Chosen per run by ap.conv.pllImpl
+    % (p.pll.assetImpl, tunable; a Variant Subsystem in a referenced model
+    % only builds for Rapid Accelerator with the choice saved in it):
+    %   1 custom: the PLL model (argument ap.pll) on V_re, V_im;
+    %   2 built-in: Sinusoidal Measurement (PLL, Three-Phase) (HPP_pll_lib,
+    %     buildPllLib) on vn back
+    %     to abc (Inverse Park at w0 t), gains pllKp, pllKi from the asset
+    %     model workspace (p.pll.asset of HPP_parameters, fixed per build:
+    %     the block with model arguments as gains stops code generation,
+    %     "argParamEntry"), no input
+    %     filter; th_pll = its angle - w0 t (wrapped), f / f0. Always
+    %     computed (in an Enabled Subsystem the asset's Rapid Accelerator
+    %     build fails: "Computed interface information must match saved
+    %     interface information"); ~1.7 s per simulated second at 10 us.
+    add_block("built-in/Subsystem", b, "Position", pos);
+    ins = ["V_re", "V_im", "vn_re", "vn_im"];  outs = ["th_pll", "f_pll"];
+    for k = 1:4
+        add_block("simulink/Sources/In1", b + "/" + ins(k), "Port", num2str(k), "Position", [20 40*k 50 40*k + 14]);
+    end
+    for k = 1:2
+        add_block("simulink/Sinks/Out1", b + "/" + outs(k), "Port", num2str(k), "Position", [760 40 + 60*(k-1) 790 54 + 60*(k-1)]);
+    end
+    % custom
+    add_block("simulink/Ports & Subsystems/Model", b + "/custom PLL", "ModelName", "PLL", "Position", [120 30 240 100]);
+    Simulink.ModelReference.refresh(b + "/custom PLL");
+    setArgLocal(b + "/custom PLL", "pll", "ap.pll");
+    add_line(b, "V_re/1", "custom PLL/1");  add_line(b, "V_im/1", "custom PLL/2");
+    for k = 1:2
+        add_block("simulink/Signal Attributes/Rate Transition", b + "/custom " + outs(k), "OutPortSampleTime", T, ...
+            "Position", [300 32 + 40*(k-1) 330 56 + 40*(k-1)]);
+        add_line(b, "custom PLL/" + k, "custom " + outs(k) + "/1");
+    end
+    % built-in
+    e = b + "/built-in PLL";
+    add_block("built-in/Subsystem", e, "Position", [120 160 240 260]);
+    add_block("simulink/Sources/In1", e + "/vn_re", "Port", "1", "Position", [20 120 50 134]);
+    add_block("simulink/Sources/In1", e + "/vn_im", "Port", "2", "Position", [20 160 50 174]);
+    add_block("simulink/Sources/Constant", e + "/0", "Value", "0", "Position", [80 200 110 220]);
+    add_block("simulink/Signal Routing/Mux", e + "/dq0", "Inputs", "3", "Position", [150 110 155 210]);
+    add_block("simulink/Sources/Digital Clock", e + "/clock", "SampleTime", T, "Position", [80 250 120 270]);
+    add_block("simulink/Math Operations/Gain", e + "/w0 t", "Gain", "ap.pll.w0", "Position", [150 245 200 275]);
+    add_block("ee_sl_lib/Mathematical Transforms/Inverse Park Transform", e + "/Inverse Park", "Position", [240 120 310 200]);
+    % (the library block without its Variant Subsystems, buildPllLib: they
+    % would stop the asset's Rapid Accelerator build)
+    add_block("HPP_pll_lib/PLL", e + "/PLL", ...
+        "F0", "50", "Ts", T, "Kp_LF", "pllKp", "Ki_LF", "pllKi", "Position", [350 120 450 200]);
+    set_param(e + "/PLL", "LinkStatus", "none");       % a plain copy: a library link stalls the Rapid build
+    add_line(e, "vn_re/1", "dq0/1", "autorouting", "smart");  add_line(e, "vn_im/1", "dq0/2", "autorouting", "smart");
+    add_line(e, "0/1", "dq0/3", "autorouting", "smart");
+    add_line(e, "clock/1", "w0 t/1");  add_line(e, "dq0/1", "Inverse Park/1");  add_line(e, "w0 t/1", "Inverse Park/2", "autorouting", "smart");
+    add_line(e, "Inverse Park/1", "PLL/1");
+    % th_pll = angle - w0 t, wrapped to (-pi, pi]: atan2(sin, cos)
+    add_block("simulink/Math Operations/Sum", e + "/- w0 t", "Inputs", "|+-", "IconShape", "round", "Position", [490 125 510 145]);
+    add_block("simulink/Math Operations/Trigonometric Function", e + "/sin", "Operator", "sin", "Position", [540 100 570 120]);
+    add_block("simulink/Math Operations/Trigonometric Function", e + "/cos", "Operator", "cos", "Position", [540 140 570 160]);
+    add_block("simulink/Math Operations/Trigonometric Function", e + "/wrap", "Operator", "atan2", "Position", [600 110 640 150]);
+    add_block("simulink/Math Operations/Gain", e + "/Hz to pu", "Gain", "1/ap.pll.f0", "Position", [600 60 640 80]);
+    add_block("simulink/Sinks/Out1", e + "/th_pll", "Port", "1", "Position", [680 123 710 137]);
+    add_block("simulink/Sinks/Out1", e + "/f_pll", "Port", "2", "Position", [680 63 710 77]);
+    add_block("simulink/Sinks/Terminator", e + "/magnitude unused", "Position", [490 180 505 195]);
+    add_line(e, "PLL/2", "- w0 t/1", "autorouting", "smart");  add_line(e, "w0 t/1", "- w0 t/2", "autorouting", "smart");
+    add_line(e, "- w0 t/1", "sin/1", "autorouting", "smart");  add_line(e, "- w0 t/1", "cos/1", "autorouting", "smart");
+    add_line(e, "sin/1", "wrap/1");  add_line(e, "cos/1", "wrap/2");  add_line(e, "wrap/1", "th_pll/1");
+    add_line(e, "PLL/1", "Hz to pu/1", "autorouting", "smart");  add_line(e, "Hz to pu/1", "f_pll/1");
+    add_line(e, "PLL/3", "magnitude unused/1", "autorouting", "smart");
+    add_line(b, "vn_re/1", "built-in PLL/1", "autorouting", "smart");  add_line(b, "vn_im/1", "built-in PLL/2", "autorouting", "smart");
+    % the choice: a switch on ap.conv.pllImpl
+    add_block("simulink/Sources/Constant", b + "/impl", "Value", "ap.conv.pllImpl", "SampleTime", T, "Position", [20 300 70 320]);
+    for k = 1:2
+        sw = outs(k) + "?";
+        add_block("simulink/Signal Routing/Switch", b + "/" + sw, "Criteria", "u2 > Threshold", "Threshold", "1.5", ...
+            "Position", [600 30 + 60*(k-1) 630 80 + 60*(k-1)]);
+        add_line(b, "built-in PLL/" + k, sw + "/1", "autorouting", "smart");
+        add_line(b, "impl/1", sw + "/2", "autorouting", "smart");
+        add_line(b, "custom " + outs(k) + "/1", sw + "/3", "autorouting", "smart");
+        add_line(b, sw + "/1", outs(k) + "/1");
+    end
+    set_param(b, "Description", "Asset PLL, chosen per run by ap.conv.pllImpl (p.pll.assetImpl): custom (1, the " + ...
+        "PLL model on the terminal voltage phasor) or built-in (2, Sinusoidal Measurement (PLL, Three-Phase) on the " + ...
+        "filter voltage).");
 end
 
 function setArgLocal(blk, name, value)
