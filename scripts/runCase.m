@@ -31,11 +31,6 @@ function out = runCase(setName, caseId, opts)
 %                                             p.net.emtTs); default
 %                                             p.net.simscapeMode. No effect
 %                                             with the nodal network.
-%   runCase(..., Converter="averaged")        converter model of all assets:
-%                                             "source" (current source, RMS)
-%                                             or "averaged" (current loop,
-%                                             LCL filter, DC link); default
-%                                             p.conv.type (tunable, no rebuild)
 %   runCase(..., Delays="variable")           how the communication delays
 %                                             are compiled: "fixed" (fastest),
 %                                             "variable" (tunable, for delay
@@ -84,7 +79,6 @@ function out = runCase(setName, caseId, opts)
         opts.Delays (1,1) string {mustBeMember(opts.Delays, ["", "auto", "fixed", "variable"])} = ""
         opts.Window double {mustBeWindow} = []
         opts.SimscapeMode (1,1) string {mustBeMember(opts.SimscapeMode, ["", "phasor", "emt"])} = ""
-        opts.Converter (1,1) string {mustBeMember(opts.Converter, ["", "source", "averaged"])} = ""
     end
     persistent lastSignature     % compile-time values of the model kept compiled
 
@@ -93,12 +87,11 @@ function out = runCase(setName, caseId, opts)
     [k, caseName] = selectCase(cases, caseId, setName);
 
     % the options set the base and the case's own values override them (as
-    % runSweep), e.g. a case with conv.type = 2 runs the converter whatever
-    % Converter says
+    % runSweep), e.g. a case with net.emtTs runs that step whatever the
+    % options say
     p = HPP_parameters();
     if opts.Network ~= "", p.net.solverType = opts.Network; end
     if opts.SimscapeMode ~= "", p.net.simscapeMode = opts.SimscapeMode; end
-    if opts.Converter ~= "", p.conv.type = find(opts.Converter == ["source", "averaged"]); end
     p = deriveParameters(applyCase(p, cases(k, :)));
     [p, delayCode] = delayMode(p, cases, opts.Delays);
     checkModelBuild(p);
@@ -178,7 +171,6 @@ function s = networkLabel(p)
     s = string(p.net.solverType);
     if s == "simscape", s = s + " " + p.net.simscapeMode; end
     s = s + " network";
-    if p.conv.type == 2, s = s + ", averaged converter"; end
 end
 
 function s = nameSuffix(caseName)

@@ -6,18 +6,16 @@ tic
 % Settings
 setName  = "emt_test";                % case set in scripts/+caseSets, or "all": every set
                                       % (runSweep per set, then plotAllResults below)
-caseIds  = [3];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
+caseIds  = [5];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
                                       % emt_test 3, 4: EMT step 50 us and 10 us (backward Euler);
                                       % 5, 6: the same with the trapezoidal rule
 rerun    = true;                      % false = reuse saved results where they exist
 mode     = "rapid";                   % "rapid": compiled once, ~1.5-2 s per 60 s case (fastest);
                                       % "normal": for debugging with scopes inside the models
 fastRestart = true;                   % normal mode only: keep the model compiled between runs
-network  = "simscape";                % "nodal" (RMS, fastest) or "simscape" (Simscape Electrical)
-simscapeMode = "emt";                 % Simscape network only: "phasor" or "emt" (time domain,
+network  = "nodal";                % "nodal" (RMS, fastest) or "simscape" (Simscape Electrical)
+simscapeMode = "phasor";                 % Simscape network only: "phasor" or "emt" (time domain,
                                       % 50 us step, the first build takes several minutes)
-converter = "source";                 % "source": current source (RMS); "averaged": current loop,
-                                      % LCL filter and DC link (no rebuild needed)
 window   = [];                        % [] = run from t = 0; [pre post] = event window: start pre s
                                       % before the set's first event from a saved operating point,
                                       % stop post s after it (Inf = to the stop time), e.g. [1 Inf]
@@ -32,8 +30,7 @@ plotPurpose = "debug";                % "debug": every signal of every set (resu
                                       % "both"; "none": no plots
 plotMode    = "show";                 % "save" (in the background), "showAndSave" or "show"
 
-runOpts = {"Network", network, "SimscapeMode", simscapeMode, "Converter", converter, ...
-           "Delays", delays, "Window", window};
+runOpts = {"Network", network, "SimscapeMode", simscapeMode, "Delays", delays, "Window", window};
 
 if setName == "all"
     %% Run every case set (or load), then plotAllResults

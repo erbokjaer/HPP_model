@@ -633,8 +633,8 @@ function buildPlantSub(sys, p, pl, idx, offset)
         addGoto(sys, "Q_set_k", blue)], "", 40);
     % ---- assets: second row, under the plant controller (grows down with N) ----
     x0 = cpos(1) + 40;  rowH = 220;  yTop = cpos(4) + 115;
-    outNames = ["P", "Q", "P_avail", "I_re", "I_im", "SOC"];
-    nOut = 5 + isB;
+    outNames = ["P", "Q", "P_avail", "ip", "iq", "th_pll", "SOC"];
+    nOut = 6 + isB;
     for k = 1:N
         a = sprintf("%s %d", pl.type, k);
         g = offset + k;                                  % global asset index in the network
@@ -670,7 +670,7 @@ function buildPlantSub(sys, p, pl, idx, offset)
                 add_block("simulink/Sinks/Terminator", sys + "/" + t, "Position", [0 0 20 20]);
                 rowFrom(sys, a + "/" + j, t, "", 40);
             else
-                col = orange;  if startsWith(outNames(j), "I_"), col = green; end
+                col = orange;  if any(outNames(j) == ["ip", "iq", "th_pll"]), col = green; end
                 rowFrom(sys, a + "/" + j, addGoto(sys, sprintf("%s_%d", outNames(j), k), col), "", 40);
             end
         end
@@ -681,7 +681,7 @@ function buildPlantSub(sys, p, pl, idx, offset)
     muxed = outNames(3:nOut);
     for j = 1:numel(muxed)
         mx = muxed(j) + "_k";
-        col = orange;  if startsWith(muxed(j), "I_"), col = green; end
+        col = orange;  if any(muxed(j) == ["ip", "iq", "th_pll"]), col = green; end
         add_block("simulink/Signal Routing/Mux", sys + "/" + mx, "Inputs", num2str(N), ...
             "Position", [xm, ym, xm + 5, ym + N*40]);
         for k = 1:N
@@ -690,10 +690,18 @@ function buildPlantSub(sys, p, pl, idx, offset)
         ym = ym + N*40 + 30;
     end
     rowFrom(sys, "P_avail_k/1", addGoto(sys, "P_avail_k", orange), "P_avail_k", 60);
+    % current phasor of every asset from its current (ip, iq, asset pu) and
+    % PLL angle: I = (ip - j iq) e^(j th_pll), then to system pu
+    currentPhasorBlock(sys + "/current phasor");
+    pm = get_param(sys + "/ip_k", "Position");  pt = get_param(sys + "/th_pll_k", "Position");
+    set_param(sys + "/current phasor", "Position", [xm + 80, pm(2), xm + 200, pt(4)]);
+    for j = 1:3
+        ln(sys, outNames(3 + j) + "_k/1", "current phasor/" + j, outNames(3 + j) + "_k");
+    end
     for j = 1:2
         s = ["I_re", "I_im"]; s = s(j);
         L = makeLink(sys, s + " to system pu", "gain:" + ab + "/" + sb);
-        rowFrom(sys, s + "_k/1", L, s + "_k", 60);
+        rowFrom(sys, "current phasor/" + j, L, s + "_k", 60);
     end
     % bus creator spanning both links (inputs level with the link outputs)
     y1 = portY(sys + "/I_re to system pu link", "out", 1);  y2 = portY(sys + "/I_im to system pu link", "out", 1);
@@ -1781,10 +1789,10 @@ end
 function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
     % converter interface (subsystem): in 1 I_re, 2 I_im [system pu, network
     % angle reference], 3 time; out 1 V_re, 2 V_im [pu] at the terminal;
-    % physical port ~ (right). The converter model is a variant (HPP_conv,
-    % convModelVariant): a controlled three-phase current source, or (EMT
-    % with p.conv.type = 2) an average-value voltage source converter with
-    % its LCL filter and current loop. Ib: system base current [A]; Vn:
+    % physical port ~ (right). The converter model is a variant on the
+    % Simscape mode (convModelVariant): a controlled three-phase current
+    % source (phasor) or the average-value voltage source converter with its
+    % LCL filter and current loop (EMT). Ib: system base current [A]; Vn:
     % terminal line voltage [V]; Sa: rating of the asset [VA] (expressions).
     b = sys + "/" + name;
     add_block("built-in/Subsystem", b, "Position", pos);
@@ -1824,11 +1832,11 @@ function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
 end
 
 function convModelVariant(vs, Ib, Vn, Sa, pos, lib)
-    % converter model of one interface, chosen per build by HPP_conv
-    % (p.net.convOn + 1, deriveParameters): in 1 I_re, 2 I_im (grid current,
-    % system pu, network frame, at HPP_Tnet), physical port ~ (right)
-    %   Current source (1): controlled three-phase current source;
-    %   Converter (2, Simscape EMT and p.conv.type = 2): vscChoice.
+    % converter model of one interface, chosen per build by HPP_simscape:
+    % in 1 I_re, 2 I_im (grid current, system pu, network frame, at
+    % HPP_Tnet), physical port ~ (right)
+    %   Current source (1, phasor mode): controlled three-phase current source;
+    %   Converter (2, EMT): vscChoice.
     add_block("simulink/Ports & Subsystems/Variant Subsystem", vs, "Position", pos);
     for b = string(find_system(vs, "SearchDepth", 1, "MatchFilter", @Simulink.match.allVariants, "Type", "Block"))'
         if b ~= vs, delete_block(b); end
@@ -1850,12 +1858,12 @@ function convModelVariant(vs, Ib, Vn, Sa, pos, lib)
         else
             vscChoice(c, Ib, Vn, Sa, lib);
         end
-        set_param(c, "VariantControl", "HPP_conv == " + j);
+        set_param(c, "VariantControl", "HPP_simscape == " + j);
     end
     set_param(vs, "VariantActivationTime", "update diagram", "Description", ...
-        "Converter model, chosen per run by HPP_conv (p.net.convOn + 1): Current source (1) or, with the " + ...
-        "Simscape EMT network and p.conv.type = 2, Converter (2): average-value voltage source converter, LCL " + ...
-        "filter and current loop at the network step (params/converterParameters.m).");
+        "Converter model, chosen per run by HPP_simscape: Current source (1, phasor mode) or Converter (2, EMT): " + ...
+        "average-value voltage source converter, LCL filter and current loop at the network step " + ...
+        "(params/converterParameters.m).");
 end
 
 function currentSourceChoice(c, Ib, lib)
@@ -2036,6 +2044,34 @@ function seriesRL(blk, R, L, x, lib)
     add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), blk, "component_structure", ...
         "ee.enum.rlc.structure.SeriesRL", "R_conf", "runtime", "L_conf", "runtime", "R", R, "L", L, ...
         "Position", [x 40 x+50 80]);
+end
+
+function currentPhasorBlock(b)
+    % I_re + j I_im = (ip - j iq) e^(j th_pll) for the vectors of all assets
+    % of a plant (asset pu): I_re = ip cos + iq sin, I_im = ip sin - iq cos
+    add_block("built-in/Subsystem", b, "Position", [0 0 120 130]);
+    ins = ["ip", "iq", "th_pll"];
+    for k = 1:3
+        add_block("simulink/Sources/In1", b + "/" + ins(k), "Port", num2str(k), "Position", [20, 40*k, 50, 40*k + 14]);
+    end
+    add_block("simulink/Math Operations/Trigonometric Function", b + "/cos", "Operator", "cos", "Position", [100 110 130 130]);
+    add_block("simulink/Math Operations/Trigonometric Function", b + "/sin", "Operator", "sin", "Position", [100 150 130 170]);
+    nm = ["ip c", "iq s", "ip s", "iq c"];  src = ["ip", "iq", "ip", "iq"];  tr = ["cos", "sin", "sin", "cos"];
+    for k = 1:4
+        add_block("simulink/Math Operations/Product", b + "/" + nm(k), "Position", [200, 30 + 45*(k-1), 230, 60 + 45*(k-1)]);
+        add_line(b, src(k) + "/1", nm(k) + "/1", "autorouting", "smart");
+        add_line(b, tr(k) + "/1", nm(k) + "/2", "autorouting", "smart");
+    end
+    add_block("simulink/Math Operations/Sum", b + "/I_re sum", "Inputs", "|++", "IconShape", "round", "Position", [280 40 300 60]);
+    add_block("simulink/Math Operations/Sum", b + "/I_im sum", "Inputs", "|+-", "IconShape", "round", "Position", [280 130 300 150]);
+    add_line(b, "ip c/1", "I_re sum/1", "autorouting", "smart");  add_line(b, "iq s/1", "I_re sum/2", "autorouting", "smart");
+    add_line(b, "ip s/1", "I_im sum/1", "autorouting", "smart");  add_line(b, "iq c/1", "I_im sum/2", "autorouting", "smart");
+    add_line(b, "th_pll/1", "cos/1", "autorouting", "smart");  add_line(b, "th_pll/1", "sin/1", "autorouting", "smart");
+    add_block("simulink/Sinks/Out1", b + "/I_re", "Port", "1", "Position", [350 43 380 57]);
+    add_block("simulink/Sinks/Out1", b + "/I_im", "Port", "2", "Position", [350 133 380 147]);
+    add_line(b, "I_re sum/1", "I_re/1");  add_line(b, "I_im sum/1", "I_im/1");
+    set_param(b, "BackgroundColor", areaColor("interface"), "Description", ...
+        "Current phasor of each asset: I = (ip - j iq) e^(j th_pll) [asset pu], for the network.");
 end
 
 function body = phasorBody()

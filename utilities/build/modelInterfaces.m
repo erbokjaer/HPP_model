@@ -51,7 +51,7 @@ function I = modelInterfaces()
 
     % asset models (plant side)
     assetIn = ["P_set", "Q_set", "V_re", "V_im"];
-    assetOut = ["P", "Q", "P_avail", "I_re", "I_im"];
+    assetOut = ["P", "Q", "P_avail", "ip", "iq", "th_pll"];   % current (asset pu) and PLL angle
     I.WT_asset   = iface("assets", [assetIn, "P_wind_avail"], assetOut, "ap", "wt.ap(1)");
     I.PV_asset   = iface("assets", [assetIn, "P_pv_avail"],   assetOut, "ap", "pv.ap(1)");
     I.BESS_asset = iface("assets", assetIn, [assetOut, "SOC"], "ap", "bess.ap(1)");
