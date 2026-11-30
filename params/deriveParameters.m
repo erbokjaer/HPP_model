@@ -32,13 +32,13 @@ function p = deriveParameters(p)
 
     % PLL gains and window lengths in steps (pllParameters): kp = 2 zeta wn,
     % ki = wn^2; windows as whole steps, within the fixed buffer sizes of
-    % the PLL code (pllBody in buildHPP: 50 steps, RoCoF 1000 steps)
+    % the meter (FreqMeter: 50 steps, RoCoF 1000 steps)
+    assert(p.pll.type == 1, "pll.type = %g: the only PLL is the SRF-PLL, pll.type = 1", p.pll.type);
     for g = ["asset", "hppc", "wppc", "sppc", "bessc"]
         q = p.pll.(g);
         wn = 2 * pi * q.fBW;
         q.kp = 2 * q.zeta * wn;
         q.ki = wn^2;
-        q.Npre = max(1, round(q.Tpre / p.sim.Ts));
         if g ~= "asset"
             q.Navg = max(1, round(q.Tavg / p.sim.Ts));
             q.Nroc = max(1, round(q.Trocof / p.sim.Ts));
@@ -49,17 +49,17 @@ function p = deriveParameters(p)
         q.Ts = p.sim.Ts;
         q.w0 = 2 * pi * q.f0;          % [rad/s] for f = 1 + dw / w0 (block expressions: no pi)
         q.wlim = 2 * pi * 5;           % [rad/s] frequency limit of the PLL, +-5 Hz
-        assert(q.Npre <= 50 && q.Navg <= 50 && q.Nroc <= 1000, ...
-            "pll.%s: Tpre and Tavg must be at most 50 steps, Trocof at most 1000 steps", g);
+        assert(q.Navg <= 50 && q.Nroc <= 1000, "pll.%s: Tavg must be at most 50 steps, Trocof at most 1000 steps", g);
         p.pll.(g) = q;
     end
 
-    % the asset PLL belongs to the asset's converter control (ap.pll), at
-    % the asset controller's rate
+    % the asset PLL belongs to the asset's converter control (ap.pll,
+    % PLL_asset), at the converter-control rate
+    Tconv = netSolverStep(p);
     pllA = struct();
     for t = ["wt", "pv", "bess"]
         pllA.(t) = p.pll.asset;
-        pllA.(t).Ts = p.ctrl.(t).Ts;
+        pllA.(t).Ts = Tconv;
     end
 
     % grid-side converter (converterParameters): current-loop gains and the
@@ -69,7 +69,15 @@ function p = deriveParameters(p)
     % PI loop with the Simscape EMT network; the quasi-static model
     % v = vn + (R1 + j L1) i1* with the phasor and nodal networks, where the
     % filter currents follow the voltages algebraically
-    p.conv.dynamic = double(string(p.net.solverType) == "simscape" && string(p.net.simscapeMode) == "emt");
+    isSimscape = string(p.net.solverType) == "simscape";
+    p.conv.dynamic = double(isSimscape && string(p.net.simscapeMode) == "emt");
+    % the converter control's measurement filter (converterParameters):
+    % y = y[k-1] + aMeas (u - y[k-1]) at the converter-control rate; none
+    % (aMeas = 1) when that rate is the asset controller's
+    p.conv.aMeas = 1;
+    if Tconv < p.sim.Ts, p.conv.aMeas = Tconv / (Tconv + p.conv.Tmeas); end
+    % the LCL filter (Simscape network): the grid current is i - j Cf v
+    p.conv.lcl = double(isSimscape);
 
     % Asset model arguments, one per instance (identical for now)
     % (conv: the converter control of the asset, converterControl)

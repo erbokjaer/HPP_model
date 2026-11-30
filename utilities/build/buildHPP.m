@@ -105,7 +105,8 @@ function buildHPP(opts)
         for nm = names
             if ~isempty(opts.Only) && ~any(opts.Only == nm), continue, end
             if endsWith(nm, "_asset"), f = fullfile(dirs.assets, nm + ".slx"); else, f = fullfile(dirs.ctrl, nm + ".slx"); end
-            if opts.Overwrite || ~isfile(f)
+            missing = ~isfile(f) || (nm == "PLL" && ~isfile(fullfile(dirs.ctrl, "PLL_asset.slx")));   % buildPllModel: both
+            if opts.Overwrite || missing
                 jobs(end+1) = nm; %#ok<AGROW>
             else
                 fprintf("Kept existing %s.slx\n", nm);

@@ -42,18 +42,20 @@ function I = modelInterfaces()
     I.PV_ctrl   = iface("ctrl", [assetCtrlIn, "P_pv_avail"],   assetCtrlOut, "par", "ctrl.pv.par");
     I.BESS_ctrl = iface("ctrl", [assetCtrlIn, "SOC"],          assetCtrlOut, "par", "ctrl.bess.par");
 
-    % PLL (stage 7, in the asset controllers and FreqMeter) and the
-    % controllers' frequency meter (in the plant and HPP subsystems)
+    % PLL models (buildPllModel): PLL in the controllers' frequency meter
+    % (FreqMeter, in the plant and HPP subsystems), PLL_asset in the assets'
+    % converter control
     I.PLL       = iface("ctrl", ["V_re", "V_im"], ["th", "f"], "pll", "pll.asset");
+    I.PLL_asset = iface("ctrl", ["V_re", "V_im"], ["th", "f"], "pll", "pll.asset");
     I.FreqMeter = iface("ctrl", ["V_re", "V_im", "f_sys"], ["f", "RoCoF"], "m", "pll.hppc");
 
-    % asset models (plant side)
-    assetIn = ["P_set", "Q_set", "V_re", "V_im"];
+    % asset models (plant side): set-points, the network's measurement for
+    % the converter control (filter voltage v, converter current i, network
+    % frame, asset pu, at the converter-control rate), the primary source
+    assetIn = ["P_set", "Q_set", "v_re", "v_im"];
+    measIn = ["i_re", "i_im"];
     assetOut = ["P", "Q", "P_avail", "ip", "iq", "th_pll"];   % current (asset pu) and PLL angle
-    % converter measurements in (network frame, at the converter-control
-    % rate) and the modulation out (converterControl)
-    measIn = ["i1_re", "i1_im", "vn_re", "vn_im"];
-    modOut = ["m_abc", "m_mag", "m_ang"];
+    modOut = ["m_abc", "m_mag", "m_ang"];                     % modulation (converterControl)
     I.WT_asset   = iface("assets", [assetIn, "P_wind_avail", measIn], [assetOut, modOut], "ap", "wt.ap(1)");
     I.PV_asset   = iface("assets", [assetIn, "P_pv_avail", measIn],   [assetOut, modOut], "ap", "pv.ap(1)");
     I.BESS_asset = iface("assets", [assetIn, measIn], [assetOut, "SOC", modOut], "ap", "bess.ap(1)");
