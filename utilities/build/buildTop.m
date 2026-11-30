@@ -1953,24 +1953,82 @@ function vscChoice(c, Ib, Vn, Sa, lib)
     for x = ["i1", "vn"]
         add_block("simulink/Discrete/Unit Delay", c + "/" + x + " at Tnet", "SampleTime", "HPP_Tnet", ...
             "InitialCondition", "0", "Position", [240 220+50*(x == "vn") 255 235+50*(x == "vn")]);
-        add_line(c, x + "/1", x + " at Tnet/1");
     end
+    layoutConverter(c);
+end
+
+function layoutConverter(c)
+    % the user's hand layout of the Converter choice (2026-11-30): DC link
+    % on the left with the converter facing left, current loop below it,
+    % the LCL filter as a straight line to the right with Cf and the
+    % voltage sensor hanging down, the measurements routed around the
+    % outside to their converters on the left
+    % name: position, rotation [deg], mirrored, side of the name
+    P = {
+        "I_re",         [380 18 410 32],      0,   "off", "normal"
+        "I_im",         [380 43 410 57],      0,   "off", "normal"
+        "clock",        [375 115 415 135],    0,   "off", "normal"
+        "prm",          [375 140 435 160],    0,   "off", "normal"
+        "i1",           [420 65 440 85],      0,   "off", "normal"
+        "vn",           [410 90 430 110],     0,   "off", "normal"
+        "i1 at Tnet",   [530 67 545 83],      0,   "off", "normal"
+        "vn at Tnet",   [530 92 545 108],     0,   "off", "normal"
+        "current loop", [585 7 705 168],      0,   "off", "normal"
+        "m in",         [765 80 785 100],     0,   "off", "normal"
+        "VSC",          [585 -105 665 -25],   180, "off", "alternate"
+        "Vdc+",         [525 -60 555 -30],    0,   "on",  "normal"
+        "Vdc-",         [525 -100 555 -70],   180, "on",  "alternate"
+        "mid",          [445 -75 465 -55],    0,   "on",  "normal"
+        "i1 sensor",    [720 -105 760 -65],   0,   "off", "normal"
+        "L1",           [840 -95 890 -55],    0,   "off", "normal"
+        "vn sensor",    [933 -20 977 30],     270, "on",  "normal"
+        "vn gn",        [950 135 980 150],    270, "on",  "normal"
+        "Cf",           [1075 -20 1115 30],   90,  "off", "alternate"
+        "Cf gn",        [1080 135 1110 150],  270, "on",  "normal"
+        "L2",           [1130 -95 1180 -55],  0,   "off", "normal"
+        "~",            [1230 -85 1260 -65],  0,   "on",  "alternate"};
+    for k = 1:height(P)
+        b = c + "/" + P{k, 1};
+        set_param(b, "BlockRotation", num2str(P{k, 3}), "BlockMirror", P{k, 4}, "NamePlacement", P{k, 5});
+        set_param(b, "Position", P{k, 2});
+    end
+    L = find_system(c, "SearchDepth", 1, "FindAll", "on", "Type", "line");
+    if ~isempty(L), delete_line(L); end
     h = @(x) get_param(c + "/" + x, "PortHandles");
-    add_line(c, "I_re/1", "current loop/1");  add_line(c, "I_im/1", "current loop/2");
-    add_line(c, "i1 at Tnet/1", "current loop/3");  add_line(c, "vn at Tnet/1", "current loop/4");
-    add_line(c, "clock/1", "current loop/5");  add_line(c, "prm/1", "current loop/6");
-    add_line(c, "current loop/1", "m in/1");
+    at = @(x, f, k) get_param(h(x).(f)(k), "Position");
+    % signals: straight, left to right
+    for s = ["I_re", "current loop/1"; "I_im", "current loop/2"; "i1", "i1 at Tnet/1"; "vn", "vn at Tnet/1"
+             "i1 at Tnet", "current loop/3"; "vn at Tnet", "current loop/4"; "clock", "current loop/5"
+             "prm", "current loop/6"; "current loop", "m in/1"]'
+        add_line(c, s(1) + "/1", s(2));
+    end
+    % physical: ports that meet, straight lines, then the routed ones
     v = h("VSC");
-    add_line(c, h("m in").RConn(1), v.LConn(1));
-    add_line(c, v.RConn(1), h("Vdc+").LConn(1));  add_line(c, h("Vdc+").RConn(1), h("Vdc-").LConn(1));
-    add_line(c, h("Vdc-").RConn(1), v.RConn(2));  add_line(c, h("mid").LConn(1), h("Vdc+").RConn(1));
+    add_line(c, v.RConn(1), h("Vdc+").LConn(1));  add_line(c, h("Vdc-").RConn(1), v.RConn(2));
     add_line(c, v.LConn(2), h("i1 sensor").LConn(1));
-    add_line(c, h("i1 sensor").RConn(2), h("L1").LConn(1));  add_line(c, h("i1 sensor").RConn(1), h("i1").LConn(1));
-    add_line(c, h("L1").RConn(1), h("L2").LConn(1));
-    add_line(c, h("Cf").LConn(1), h("L1").RConn(1));  add_line(c, h("Cf").RConn(1), h("Cf gn").LConn(1));
-    add_line(c, h("vn sensor").LConn(1), h("L1").RConn(1));  add_line(c, h("vn sensor").RConn(2), h("vn gn").LConn(1));
-    add_line(c, h("vn sensor").RConn(1), h("vn").LConn(1));
-    add_line(c, h("L2").RConn(1), h("~").RConn(1));
+    add_line(c, h("i1 sensor").RConn(2), h("L1").LConn(1));
+    add_line(c, h("L1").RConn(1), h("L2").LConn(1));  add_line(c, h("L2").RConn(1), h("~").RConn(1));
+    add_line(c, h("Cf").RConn(1), h("Cf gn").LConn(1));  add_line(c, h("vn sensor").RConn(2), h("vn gn").LConn(1));
+    yF = at("L1", "RConn", 1);  yF = yF(2);                  % the filter line
+    for x = ["vn sensor", "Cf"]                              % branches onto it
+        a = at(x, "LConn", 1);
+        add_line(c, [a; a(1), yF]);
+    end
+    % DC midpoint: Vdc+ to ground with the corner at x = 480, Vdc- joins
+    % at the corner
+    p = at("Vdc+", "RConn", 1);  g = at("mid", "LConn", 1);  q = at("Vdc-", "LConn", 1);  x = 480;
+    l = add_line(c, h("Vdc+").RConn(1), h("mid").LConn(1));
+    set_param(l, "Points", [p; x, p(2); x, g(2); g]);
+    add_line(c, [q; x, q(2); x, g(2)]);
+    % modulation: up the right of the current loop into the converter
+    m = at("m in", "RConn", 1);  vm = v.LConn(1);  vm = get_param(vm, "Position");
+    xm = m(1) + 8;                                % Simulink draws these runs 11 px further left
+    add_line(c, [m; xm, m(2); xm, vm(2); vm]);
+    % measurements: around the outside to their converters on the left
+    a = at("i1 sensor", "RConn", 1);  b = at("i1", "LConn", 1);
+    add_line(c, [a; a(1) + 35, a(2); a(1) + 35, -184; 351, -184; 351, b(2); b]);
+    a = at("vn sensor", "RConn", 1);  b = at("vn", "LConn", 1);
+    add_line(c, [a; a(1), 204; 358, 204; 358, b(2); b]);
 end
 
 function seriesRL(blk, R, L, x, lib)
