@@ -37,50 +37,44 @@ function converterControl(cc)
     L = find_system(cc, "SearchDepth", 1, "FindAll", "on", "Type", "line");
     if ~isempty(L), delete_line(L); end
     T = "HPP_Tconv";
+    % layout as the controllers: inputs -> labels (Goto) on the left; each
+    % signal path one straight row (rowChain), other inputs from labels
+    % next to their ports; outputs at the row ends
     ins = ["ip", "iq", "v_re", "v_im", "i_re", "i_im"];
-    yIn = [60 100 260 300 340 380];
     for k = 1:6
-        add_block("simulink/Sources/In1", cc + "/" + ins(k), "Port", num2str(k), "Position", [30 yIn(k) 60 yIn(k) + 14]);
+        add_block("simulink/Sources/In1", cc + "/" + ins(k), "Port", num2str(k), "Position", [0 0 30 14]);
     end
     outs = ["th_pll", "f_pll", "V_term", "P", "Q", "m_abc", "m_mag", "m_ang"];
-    yOut = [40 80 460 500 540 160 200 240];
     for k = 1:8
-        add_block("simulink/Sinks/Out1", cc + "/" + outs(k), "Port", num2str(k), "Position", [1000 yOut(k) 1030 yOut(k) + 14]);
+        add_block("simulink/Sinks/Out1", cc + "/" + outs(k), "Port", num2str(k), "Position", [0 0 30 14]);
     end
-    % the five blocks
-    pllBlock(cc + "/PLL", [300 20 420 120], T);
-    loopBlock(cc + "/current loop", [500 50 640 400], T);
-    modulationBlock(cc + "/modulation", [760 150 880 260], T);
-    filterBlock(cc + "/measurement filter", [300 440 420 600], T);
-    terminalBlock(cc + "/terminal quantities", [560 440 700 600]);
-    % rate transitions of the PLL outputs to p.sim.Ts
+    pllBlock(cc + "/PLL", [0 0 120 100], T);
+    loopBlock(cc + "/current loop", [0 0 140 300], T);
+    modulationBlock(cc + "/modulation", [0 0 120 110], T);
+    filterBlock(cc + "/measurement filter", [0 0 120 160], T);
+    terminalBlock(cc + "/terminal quantities", [0 0 140 160]);
     for k = 1:2
-        add_block("simulink/Signal Attributes/Rate Transition", cc + "/" + outs(k) + " to Tsim", "OutPortSampleTime", "Tsim", ...
-            "Position", [900 yOut(k) - 5 930 yOut(k) + 19]);
+        add_block("simulink/Signal Attributes/Rate Transition", cc + "/" + outs(k) + " to Tsim", ...
+            "OutPortSampleTime", "Tsim", "Position", [0 0 30 24]);
     end
-    % lines (inputs -> blocks; the measurement fans out by line)
-    add_line(cc, "v_re/1", "PLL/1", "autorouting", "smart");  add_line(cc, "v_im/1", "PLL/2", "autorouting", "smart");
-    add_line(cc, "ip/1", "current loop/1", "autorouting", "smart");  add_line(cc, "iq/1", "current loop/2", "autorouting", "smart");
-    add_line(cc, "PLL/1", "current loop/3", "autorouting", "smart");
-    for k = 3:6
-        add_line(cc, ins(k) + "/1", "current loop/" + (k + 1), "autorouting", "smart");
-        add_line(cc, ins(k) + "/1", "measurement filter/" + (k - 2), "autorouting", "smart");
-    end
-    add_line(cc, "current loop/1", "modulation/1", "autorouting", "smart");
-    add_line(cc, "current loop/2", "modulation/2", "autorouting", "smart");
-    for k = 1:3
-        add_line(cc, "modulation/" + k, outs(5 + k) + "/1", "autorouting", "smart");
-    end
-    for k = 1:4
-        add_line(cc, "measurement filter/" + k, "terminal quantities/" + k, "autorouting", "smart");
-    end
-    for k = 1:3
-        add_line(cc, "terminal quantities/" + k, outs(2 + k) + "/1", "autorouting", "smart");
-    end
-    for k = 1:2
-        add_line(cc, "PLL/" + k, outs(k) + " to Tsim/1", "autorouting", "smart");
-        add_line(cc, outs(k) + " to Tsim/1", outs(k) + "/1");
-    end
+    cm.ref = ["vc_im", "m_mag", "m_ang"];
+    cm.meas = ["v_re", "v_im", "i_re", "i_im", "th", "f", "v_re_f", "v_im_f", "i_re_f", "i_im_f", "P", "Q"];
+    y = inGotos(cc, ["v_re", "v_im", "i_re", "i_im"], 30, 300, cm);
+    R = {
+        [stg("@v_re", 0), stg("PLL", 1, {2, "@v_im"}, {2, "f"}), stg(">th")]
+        [stg("@th", 0), stg("th_pll to Tsim"), stg("th_pll")]
+        [stg("@f", 0), stg("f_pll to Tsim"), stg("f_pll")]
+        [stg("ip", 0), stg("current loop", 1, {2, "iq"; 3, "@th"; 4, "@v_re"; 5, "@v_im"; 6, "@i_re"; 7, "@i_im"}, {2, "vc_im"}), ...
+         stg("modulation", 1, {2, "@vc_im"}, {2, "m_mag"; 3, "m_ang"}), stg("m_abc")]
+        [stg("@m_mag", 0), stg("m_mag")]
+        [stg("@m_ang", 0), stg("m_ang")]
+        [stg("@v_re", 0), stg("measurement filter", 1, {2, "@v_im"; 3, "@i_re"; 4, "@i_im"}, ...
+         {2, "v_im_f"; 3, "i_re_f"; 4, "i_im_f"}), stg(">v_re_f")]
+        [stg("@v_re_f", 0), stg("terminal quantities", 1, {2, "@v_im_f"; 3, "@i_re_f"; 4, "@i_im_f"}, {2, "P"; 3, "Q"}), ...
+         stg("V_term")]
+        [stg("@P", 0), stg("P")]
+        [stg("@Q", 0), stg("Q")]};
+    stackRows(cc, 260, 20, R, cm);
     set_param(cc, "BackgroundColor", "[0.92 0.96 1.0]", "Description", ...
         "Converter control of the asset (converterControl.m): PLL, current loop and modulation at HPP_Tconv " + ...
         "from the network's measurement of the filter voltage and converter current; the measurement " + ...
@@ -106,40 +100,30 @@ function loopBlock(b, pos, T)
     % 7 i_im (HPP_Tconv); out 1 vc_re 2 vc_im (converter voltage, network
     % frame, pu)
     newBlock(b, pos, ["ip", "iq", "th", "v_re", "v_im", "i_re", "i_im"], ["vc_re", "vc_im"]);
-    % to the converter-control rate
     for x = ["ip", "iq"]
-        add_block("simulink/Signal Attributes/Rate Transition", b + "/RT " + x, "OutPortSampleTime", T, ...
-            "Position", [100 40*find(x == ["ip", "iq"]) 130 40*find(x == ["ip", "iq"]) + 24]);
-        add_line(b, x + "/1", "RT " + x + "/1");
+        add_block("simulink/Signal Attributes/Rate Transition", b + "/RT " + x, "OutPortSampleTime", T, "Position", [0 0 30 24]);
     end
-    add_block("simulink/Math Operations/Trigonometric Function", b + "/cos", "Operator", "cos", "Position", [100 130 130 150]);
-    add_block("simulink/Math Operations/Trigonometric Function", b + "/sin", "Operator", "sin", "Position", [100 170 130 190]);
-    add_line(b, "th/1", "cos/1", "autorouting", "smart");  add_line(b, "th/1", "sin/1", "autorouting", "smart");
-    % measurements into the PLL frame
-    rotateBlock(b + "/v to PLL frame", [200 200 280 280], false);
-    rotateBlock(b + "/i to PLL frame", [200 300 280 380], false);
-    for x = ["v", "i"]
-        r = x + " to PLL frame";
-        add_line(b, x + "_re/1", r + "/1", "autorouting", "smart");  add_line(b, x + "_im/1", r + "/2", "autorouting", "smart");
-        add_line(b, "cos/1", r + "/3", "autorouting", "smart");  add_line(b, "sin/1", r + "/4", "autorouting", "smart");
-    end
-    % reference i* = (ip - j iq) + j Cf v, limited
-    refBlock(b + "/reference", [360 30 460 150]);
-    add_line(b, "RT ip/1", "reference/1", "autorouting", "smart");  add_line(b, "RT iq/1", "reference/2", "autorouting", "smart");
-    add_line(b, "v to PLL frame/1", "reference/3", "autorouting", "smart");  add_line(b, "v to PLL frame/2", "reference/4", "autorouting", "smart");
-    % converter voltage: PI loop (EMT) or quasi-static model
-    voltageBlock(b + "/converter voltage", [540 30 660 290], T);
-    add_line(b, "reference/1", "converter voltage/1", "autorouting", "smart");  add_line(b, "reference/2", "converter voltage/2", "autorouting", "smart");
-    for k = 1:2
-        add_line(b, "v to PLL frame/" + k, "converter voltage/" + (2 + k), "autorouting", "smart");
-        add_line(b, "i to PLL frame/" + k, "converter voltage/" + (4 + k), "autorouting", "smart");
-    end
-    % back to the network frame
-    rotateBlock(b + "/to network frame", [720 30 800 110], true);
-    add_line(b, "converter voltage/1", "to network frame/1", "autorouting", "smart");
-    add_line(b, "converter voltage/2", "to network frame/2", "autorouting", "smart");
-    add_line(b, "cos/1", "to network frame/3", "autorouting", "smart");  add_line(b, "sin/1", "to network frame/4", "autorouting", "smart");
-    add_line(b, "to network frame/1", "vc_re/1", "autorouting", "smart");  add_line(b, "to network frame/2", "vc_im/1", "autorouting", "smart");
+    add_block("simulink/Math Operations/Trigonometric Function", b + "/cos", "Operator", "cos", "Position", [0 0 30 20]);
+    add_block("simulink/Math Operations/Trigonometric Function", b + "/sin", "Operator", "sin", "Position", [0 0 30 20]);
+    rotateBlock(b + "/v to PLL frame", [0 0 80 80], false);
+    rotateBlock(b + "/i to PLL frame", [0 0 80 80], false);
+    refBlock(b + "/reference", [0 0 100 120]);
+    voltageBlock(b + "/converter voltage", [0 0 120 190], T);
+    rotateBlock(b + "/to network frame", [0 0 80 80], true);
+    cm.ref = ["iq_set", "id_ref", "iq_ref", "vcq"];
+    cm.meas = ["th", "v_re", "v_im", "i_re", "i_im", "c", "s", "v_d", "v_q", "i_d", "i_q"];
+    y = inGotos(b, ["th", "v_re", "v_im", "i_re", "i_im"], 30, 260, cm);
+    R = {
+        [stg("@th", 0), stg("cos"), stg(">c")]
+        [stg("@th", 0), stg("sin"), stg(">s")]
+        [stg("@v_re", 0), stg("v to PLL frame", 1, {2, "@v_im"; 3, "@c"; 4, "@s"}, {2, "v_q"}), stg(">v_d")]
+        [stg("@i_re", 0), stg("i to PLL frame", 1, {2, "@i_im"; 3, "@c"; 4, "@s"}, {2, "i_q"}), stg(">i_d")]
+        [stg("iq", 0), stg("RT iq"), stg(">iq_set")]
+        [stg("ip", 0), stg("RT ip"), stg("reference", 1, {2, "@iq_set"; 3, "@v_d"; 4, "@v_q"}, {2, "iq_ref"}), stg(">id_ref")]
+        [stg("@id_ref", 0), stg("converter voltage", 1, {2, "@iq_ref"; 3, "@v_d"; 4, "@v_q"; 5, "@i_d"; 6, "@i_q"}, {2, "vcq"}), ...
+         stg("to network frame", 1, {2, "@vcq"; 3, "@c"; 4, "@s"}, {2, "vc_im_n"}), stg("vc_re")]
+        [stg("@vc_im_n", 0), stg("vc_im")]};
+    stackRows(b, 200, 20, R, cm);
     set_param(b, "Description", "Current loop at the converter-control rate: measurements into the PLL frame, " + ...
         "reference and current limit, converter voltage (PI loop in EMT, quasi-static model otherwise), back " + ...
         "to the network frame.");
@@ -167,76 +151,72 @@ function voltageBlock(b, pos, T)
     % in 1 id* 2 iq* 3 vd 4 vq 5 id 6 iq; out 1 vcd 2 vcq (|vc| <= VdcNet)
     %   PI loop (ap.conv.dynamic = 1): vc = PI(i* - i) + j L1 i + v
     %   quasi-static model: vc = v + (R1 + j L1) i*
-    newBlock(b, pos, ["id*", "iq*", "vd", "vq", "id", "iq"], ["vcd", "vcq"]);
+    io = ["id*", "iq*", "vd", "vq", "id", "iq"];
+    newBlock(b, pos, io, ["vcd", "vcq"]);
     pi_ = b + "/PI loop";  st = b + "/quasi-static";
-    newBlock(pi_, [160 30 280 170], ["id*", "iq*", "vd", "vq", "id", "iq"], ["vcd", "vcq"]);
-    newBlock(st, [160 220 280 360], ["id*", "iq*", "vd", "vq"], ["vcd", "vcq"]);
-    for k = 1:6
-        add_line(b, b2n(b, k) + "/1", "PI loop/" + k, "autorouting", "smart");
-        if k <= 4, add_line(b, b2n(b, k) + "/1", "quasi-static/" + k, "autorouting", "smart"); end
-    end
+    newBlock(pi_, [0 0 120 190], io, ["vcd", "vcq"]);
+    newBlock(st, [0 0 120 130], io(1:4), ["vcd", "vcq"]);
     % PI loop: errors, PI per axis, decoupling and feed-forward
-    add_block("simulink/Math Operations/Sum", pi_ + "/ed", "Inputs", "|+-", "IconShape", "round", "Position", [120 30 140 50]);
-    add_block("simulink/Math Operations/Sum", pi_ + "/eq", "Inputs", "|+-", "IconShape", "round", "Position", [120 110 140 130]);
-    add_line(pi_, "id*/1", "ed/1", "autorouting", "smart");  add_line(pi_, "id/1", "ed/2", "autorouting", "smart");
-    add_line(pi_, "iq*/1", "eq/1", "autorouting", "smart");  add_line(pi_, "iq/1", "eq/2", "autorouting", "smart");
+    add_block("simulink/Math Operations/Sum", pi_ + "/ed", "Inputs", "|+-", "IconShape", "round", "Position", [0 0 20 20]);
+    add_block("simulink/Math Operations/Sum", pi_ + "/eq", "Inputs", "|+-", "IconShape", "round", "Position", [0 0 20 20]);
     for ax = ["d", "q"]
-        y = 25 + 80*(ax == "q");
-        add_block("simulink/Discrete/Discrete PID Controller", pi_ + "/PI " + ax, "Position", [190 y 260 y + 30], ...
+        add_block("simulink/Discrete/Discrete PID Controller", pi_ + "/PI " + ax, "Position", [0 0 70 30], ...
             "Controller", "PI", "P", "ap.conv.kp", "I", "ap.conv.ki", "SampleTime", T, "IntegratorMethod", "Forward Euler", ...
             "LimitOutput", "on", "UpperSaturationLimit", "ap.conv.VdcNet", "LowerSaturationLimit", "-ap.conv.VdcNet", ...
             "AntiWindupMode", "clamping");
-        add_line(pi_, "e" + ax + "/1", "PI " + ax + "/1");
     end
-    add_block("simulink/Math Operations/Gain", pi_ + "/L1 iq", "Gain", "ap.conv.L1", "Position", [190 180 240 200]);
-    add_block("simulink/Math Operations/Gain", pi_ + "/L1 id", "Gain", "ap.conv.L1", "Position", [190 220 240 240]);
-    add_line(pi_, "iq/1", "L1 iq/1", "autorouting", "smart");  add_line(pi_, "id/1", "L1 id/1", "autorouting", "smart");
-    add_block("simulink/Math Operations/Sum", pi_ + "/vcd sum", "Inputs", "+-+", "IconShape", "rectangular", "Position", [320 25 340 75]);
-    add_block("simulink/Math Operations/Sum", pi_ + "/vcq sum", "Inputs", "+++", "IconShape", "rectangular", "Position", [320 105 340 155]);
-    add_line(pi_, "PI d/1", "vcd sum/1", "autorouting", "smart");  add_line(pi_, "L1 iq/1", "vcd sum/2", "autorouting", "smart");
-    add_line(pi_, "vd/1", "vcd sum/3", "autorouting", "smart");
-    add_line(pi_, "PI q/1", "vcq sum/1", "autorouting", "smart");  add_line(pi_, "L1 id/1", "vcq sum/2", "autorouting", "smart");
-    add_line(pi_, "vq/1", "vcq sum/3", "autorouting", "smart");
-    add_line(pi_, "vcd sum/1", "vcd/1", "autorouting", "smart");  add_line(pi_, "vcq sum/1", "vcq/1", "autorouting", "smart");
+    add_block("simulink/Math Operations/Gain", pi_ + "/L1 iq", "Gain", "ap.conv.L1", "Position", [0 0 50 20]);
+    add_block("simulink/Math Operations/Gain", pi_ + "/L1 id", "Gain", "ap.conv.L1", "Position", [0 0 50 20]);
+    add_block("simulink/Math Operations/Sum", pi_ + "/vcd sum", "Inputs", "+-+", "IconShape", "rectangular", "Position", [0 0 20 60]);
+    add_block("simulink/Math Operations/Sum", pi_ + "/vcq sum", "Inputs", "+++", "IconShape", "rectangular", "Position", [0 0 20 60]);
+    cm.ref = ["id_ref", "iq_ref", "L1iq", "L1id"];  cm.meas = ["v_d", "v_q", "i_d", "i_q"];
+    t = ["id_ref", "iq_ref", "v_d", "v_q", "i_d", "i_q"];
+    inGotos(pi_, io, 30, 20, cm, t);
+    stackRows(pi_, 200, 20, {
+        [stg("@i_q", 0), stg("L1 iq"), stg(">L1iq")]
+        [stg("@i_d", 0), stg("L1 id"), stg(">L1id")]
+        [stg("@id_ref", 0), stg("ed", 1, {2, "@i_d"}), stg("PI d"), stg("vcd sum", 1, {2, "@L1iq"; 3, "@v_d"}), stg("vcd")]
+        [stg("@iq_ref", 0), stg("eq", 1, {2, "@i_q"}), stg("PI q"), stg("vcq sum", 1, {2, "@L1id"; 3, "@v_q"}), stg("vcq")]}, cm);
     set_param(pi_, "Description", "PI per axis on the current error (kp, ki, clamping) with decoupling j L1 i and " + ...
         "feed-forward of the filter voltage.");
     % quasi-static: vcd = vd + R1 id* - L1 iq*, vcq = vq + R1 iq* + L1 id*
-    g = ["R1 id*", "ap.conv.R1", "id*"; "L1 iq*", "ap.conv.L1", "iq*"; "R1 iq*", "ap.conv.R1", "iq*"; "L1 id*", "ap.conv.L1", "id*"];
+    g = ["R1 id*", "ap.conv.R1", "id_ref", "R1id"; "L1 iq*", "ap.conv.L1", "iq_ref", "L1iq"
+         "R1 iq*", "ap.conv.R1", "iq_ref", "R1iq"; "L1 id*", "ap.conv.L1", "id_ref", "L1id"];
     for k = 1:4
-        add_block("simulink/Math Operations/Gain", st + "/" + g(k, 1), "Gain", g(k, 2), "Position", [120 20+40*(k-1) 170 40+40*(k-1)]);
-        add_line(st, g(k, 3) + "/1", g(k, 1) + "/1", "autorouting", "smart");
+        add_block("simulink/Math Operations/Gain", st + "/" + g(k, 1), "Gain", g(k, 2), "Position", [0 0 50 20]);
     end
-    add_block("simulink/Math Operations/Sum", st + "/vcd sum", "Inputs", "++-", "IconShape", "rectangular", "Position", [240 20 260 70]);
-    add_block("simulink/Math Operations/Sum", st + "/vcq sum", "Inputs", "+++", "IconShape", "rectangular", "Position", [240 100 260 150]);
-    add_line(st, "vd/1", "vcd sum/1", "autorouting", "smart");  add_line(st, "R1 id*/1", "vcd sum/2", "autorouting", "smart");
-    add_line(st, "L1 iq*/1", "vcd sum/3", "autorouting", "smart");
-    add_line(st, "vq/1", "vcq sum/1", "autorouting", "smart");  add_line(st, "R1 iq*/1", "vcq sum/2", "autorouting", "smart");
-    add_line(st, "L1 id*/1", "vcq sum/3", "autorouting", "smart");
-    add_line(st, "vcd sum/1", "vcd/1", "autorouting", "smart");  add_line(st, "vcq sum/1", "vcq/1", "autorouting", "smart");
+    add_block("simulink/Math Operations/Sum", st + "/vcd sum", "Inputs", "++-", "IconShape", "rectangular", "Position", [0 0 20 60]);
+    add_block("simulink/Math Operations/Sum", st + "/vcq sum", "Inputs", "+++", "IconShape", "rectangular", "Position", [0 0 20 60]);
+    cmS.ref = ["id_ref", "iq_ref", "R1id", "L1iq", "R1iq", "L1id"];  cmS.meas = ["v_d", "v_q"];
+    inGotos(st, io(1:4), 30, 20, cmS, t(1:4));
+    Rs = cell(6, 1);
+    for k = 1:4
+        Rs{k} = [stg("@" + g(k, 3), 0), stg(g(k, 1)), stg(">" + g(k, 4))];
+    end
+    Rs{5} = [stg("@v_d", 0), stg("vcd sum", 1, {2, "@R1id"; 3, "@L1iq"}), stg("vcd")];
+    Rs{6} = [stg("@v_q", 0), stg("vcq sum", 1, {2, "@R1iq"; 3, "@L1id"}), stg("vcq")];
+    stackRows(st, 200, 20, Rs, cmS);
     set_param(st, "Description", "Quasi-static model of the filter inductor: vc = v + (R1 + j L1) i*, so i = i* " + ...
         "(phasor and nodal network).");
-    % choice and voltage limit
-    add_block("simulink/Sources/Constant", b + "/dynamic", "Value", "ap.conv.dynamic", "Position", [320 160 370 180]);
-    for k = 1:2
-        ax = ["d", "q"];
-        sw = "vc" + ax(k) + "?";
-        add_block("simulink/Signal Routing/Switch", b + "/" + sw, "Criteria", "u2 > Threshold", "Threshold", "0.5", ...
-            "Position", [420 40+90*(k-1) 450 100+90*(k-1)]);
-        add_line(b, "PI loop/" + k, sw + "/1", "autorouting", "smart");
-        add_line(b, "dynamic/1", sw + "/2", "autorouting", "smart");
-        add_line(b, "quasi-static/" + k, sw + "/3", "autorouting", "smart");
+    % the choice (EMT: PI loop) and the voltage limit
+    add_block("simulink/Sources/Constant", b + "/dynamic", "Value", "ap.conv.dynamic", "Position", [0 0 50 20]);
+    for ax = ["d", "q"]
+        add_block("simulink/Signal Routing/Switch", b + "/vc" + ax + "?", "Criteria", "u2 > Threshold", "Threshold", "0.5", ...
+            "Position", [0 0 30 60]);
     end
-    limitBlock(b + "/voltage limit", [500 60 600 180], "ap.conv.VdcNet");
-    add_line(b, "vcd?/1", "voltage limit/1", "autorouting", "smart");  add_line(b, "vcq?/1", "voltage limit/2", "autorouting", "smart");
-    add_line(b, "voltage limit/1", "vcd/1", "autorouting", "smart");  add_line(b, "voltage limit/2", "vcq/1", "autorouting", "smart");
+    limitBlock(b + "/voltage limit", [0 0 100 80], "ap.conv.VdcNet");
+    cmV.ref = ["id_ref", "iq_ref", "vcq_pi", "vcd_qs", "vcq_qs", "vcq_sw", "vcq_lim"];
+    cmV.meas = ["v_d", "v_q", "i_d", "i_q"];
+    inGotos(b, io, 30, 20, cmV, t);
+    stackRows(b, 200, 20, {
+        [stg("@id_ref", 0), stg("PI loop", 1, {2, "@iq_ref"; 3, "@v_d"; 4, "@v_q"; 5, "@i_d"; 6, "@i_q"}, {2, "vcq_pi"}), ...
+         stg("vcd?", 1, {2, "@dyn"; 3, "@vcd_qs"}), stg("voltage limit", 1, {2, "@vcq_sw"}, {2, "vcq_lim"}), stg("vcd")]
+        [stg("@vcq_pi", 0), stg("vcq?", 1, {2, "@dyn"; 3, "@vcq_qs"}), stg(">vcq_sw")]
+        [stg("@id_ref", 0), stg("quasi-static", 1, {2, "@iq_ref"; 3, "@v_d"; 4, "@v_q"}, {2, "vcq_qs"}), stg(">vcd_qs")]
+        [stg("dynamic", 0), stg(">dyn")]
+        [stg("@vcq_lim", 0), stg("vcq")]}, cmV);
     set_param(b, "Description", "Converter voltage in the PLL frame: the PI loop (ap.conv.dynamic = 1, EMT) or the " + ...
         "quasi-static model (phasor and nodal network), limited to |vc| <= VdcNet.");
-end
-
-function n = b2n(b, k)
-    % name of input port k of subsystem b
-    p = find_system(b, "SearchDepth", 1, "BlockType", "Inport", "Port", num2str(k));
-    n = string(get_param(p{1}, "Name"));
 end
 
 function modulationBlock(b, pos, T)
@@ -296,36 +276,74 @@ end
 
 function terminalBlock(b, pos)
     % in 1 v_re 2 v_im 3 i_re 4 i_im (p.sim.Ts); out 1 V_term 2 P 3 Q:
-    % |v|, P + j Q = v conj(i - j Cf lcl v)
+    % |v|, P + j Q = v conj(i2), grid current i2 = i - j Cf lcl v
     newBlock(b, pos, ["v_re", "v_im", "i_re", "i_im"], ["V_term", "P", "Q"]);
-    add_block("simulink/Math Operations/Math Function", b + "/|v|", "Operator", "hypot", "Position", [120 20 160 50]);
-    add_line(b, "v_re/1", "|v|/1", "autorouting", "smart");  add_line(b, "v_im/1", "|v|/2", "autorouting", "smart");
-    add_line(b, "|v|/1", "V_term/1", "autorouting", "smart");
-    % grid current: i2 = i - j Cf v (the filter capacitor, Simscape only)
-    add_block("simulink/Math Operations/Gain", b + "/Cf v_im", "Gain", "ap.conv.Cf*ap.conv.lcl", "Position", [120 80 170 100]);
-    add_block("simulink/Math Operations/Gain", b + "/Cf v_re", "Gain", "ap.conv.Cf*ap.conv.lcl", "Position", [120 120 170 140]);
-    add_line(b, "v_im/1", "Cf v_im/1", "autorouting", "smart");  add_line(b, "v_re/1", "Cf v_re/1", "autorouting", "smart");
-    add_block("simulink/Math Operations/Sum", b + "/i2_re", "Inputs", "|++", "IconShape", "round", "Position", [210 160 230 180]);
-    add_block("simulink/Math Operations/Sum", b + "/i2_im", "Inputs", "|+-", "IconShape", "round", "Position", [210 200 230 220]);
-    add_line(b, "i_re/1", "i2_re/1", "autorouting", "smart");  add_line(b, "Cf v_im/1", "i2_re/2", "autorouting", "smart");
-    add_line(b, "i_im/1", "i2_im/1", "autorouting", "smart");  add_line(b, "Cf v_re/1", "i2_im/2", "autorouting", "smart");
-    % P = v_re i2_re + v_im i2_im, Q = v_im i2_re - v_re i2_im
-    pr = ["v_re i2_re", "v_re", "i2_re"; "v_im i2_im", "v_im", "i2_im"; "v_im i2_re", "v_im", "i2_re"; "v_re i2_im", "v_re", "i2_im"];
-    for k = 1:4
-        add_block("simulink/Math Operations/Product", b + "/" + pr(k, 1), "Position", [280 60+40*(k-1) 310 85+40*(k-1)]);
-        add_line(b, pr(k, 2) + "/1", pr(k, 1) + "/1", "autorouting", "smart");
-        add_line(b, pr(k, 3) + "/1", pr(k, 1) + "/2", "autorouting", "smart");
+    add_block("simulink/Math Operations/Math Function", b + "/|v|", "Operator", "hypot", "Position", [0 0 40 40]);
+    for x = ["v_im", "v_re"]
+        add_block("simulink/Math Operations/Gain", b + "/Cf " + x, "Gain", "ap.conv.Cf*ap.conv.lcl", "Position", [0 0 60 20]);
     end
-    add_block("simulink/Math Operations/Sum", b + "/P sum", "Inputs", "|++", "IconShape", "round", "Position", [360 70 380 90]);
-    add_block("simulink/Math Operations/Sum", b + "/Q sum", "Inputs", "|+-", "IconShape", "round", "Position", [360 150 380 170]);
-    add_line(b, "v_re i2_re/1", "P sum/1", "autorouting", "smart");  add_line(b, "v_im i2_im/1", "P sum/2", "autorouting", "smart");
-    add_line(b, "v_im i2_re/1", "Q sum/1", "autorouting", "smart");  add_line(b, "v_re i2_im/1", "Q sum/2", "autorouting", "smart");
-    add_line(b, "P sum/1", "P/1", "autorouting", "smart");  add_line(b, "Q sum/1", "Q/1", "autorouting", "smart");
+    add_block("simulink/Math Operations/Sum", b + "/i2_re", "Inputs", "|++", "IconShape", "round", "Position", [0 0 20 20]);
+    add_block("simulink/Math Operations/Sum", b + "/i2_im", "Inputs", "|+-", "IconShape", "round", "Position", [0 0 20 20]);
+    for x = ["v_re i2_re", "v_im i2_im", "v_im i2_re", "v_re i2_im"]
+        add_block("simulink/Math Operations/Product", b + "/" + x, "Position", [0 0 30 40]);
+    end
+    add_block("simulink/Math Operations/Sum", b + "/P sum", "Inputs", "|++", "IconShape", "round", "Position", [0 0 20 20]);
+    add_block("simulink/Math Operations/Sum", b + "/Q sum", "Inputs", "|+-", "IconShape", "round", "Position", [0 0 20 20]);
+    cm.ref = string.empty;  cm.meas = ["v_re", "v_im", "i_re", "i_im", "Cfv_im", "Cfv_re", "i2_re", "i2_im", "P2", "Q2"];
+    inGotos(b, ["v_re", "v_im", "i_re", "i_im"], 30, 20, cm);
+    stackRows(b, 200, 20, {
+        [stg("@v_re", 0), stg("|v|", 1, {2, "@v_im"}), stg("V_term")]
+        [stg("@v_im", 0), stg("Cf v_im"), stg(">Cfv_im")]
+        [stg("@v_re", 0), stg("Cf v_re"), stg(">Cfv_re")]
+        [stg("@i_re", 0), stg("i2_re", 1, {2, "@Cfv_im"}), stg(">i2_re")]
+        [stg("@i_im", 0), stg("i2_im", 1, {2, "@Cfv_re"}), stg(">i2_im")]
+        [stg("@v_im", 0), stg("v_im i2_im", 1, {2, "@i2_im"}), stg(">P2")]
+        [stg("@v_re", 0), stg("v_re i2_re", 1, {2, "@i2_re"}), stg("P sum", 1, {2, "@P2"}), stg("P")]
+        [stg("@v_re", 0), stg("v_re i2_im", 1, {2, "@i2_im"}), stg(">Q2")]
+        [stg("@v_im", 0), stg("v_im i2_re", 1, {2, "@i2_re"}), stg("Q sum", 1, {2, "@Q2"}), stg("Q")]}, cm);
     set_param(b, "Description", "Terminal quantities for the asset controller: V_term = |v|, grid current i - j Cf v " + ...
         "(the filter capacitor of the Simscape network), P + j Q = v conj(grid current) [asset pu].");
 end
 
 %% ------------------------------------------------------------ helpers
+function y = inGotos(sys, ports, x, y, cm, tags)
+    % inports -> labels (Goto) in a column at x from y; tags default to the
+    % port names; returns the bottom
+    if nargin < 6, tags = ports; end
+    for k = 1:numel(ports)
+        y = rowChain(sys, x, y, [stg(ports(k), 0), stg(">" + tags(k))], cm) + 20;
+    end
+end
+
+function y = stackRows(sys, x, y, rows, cm)
+    % rows (rowChain) one below the other from y at x; returns the bottom
+    for k = 1:numel(rows)
+        y = rowChain(sys, x, y, rows{k}, cm) + 40;
+    end
+    roundSides(sys);
+end
+
+function roundSides(sys)
+    % round sums: the label of the second input below the sum, the line
+    % up into it with one corner; the sum without its name
+    S = string(find_system(sys, "SearchDepth", 1, "BlockType", "Sum", "IconShape", "round"));
+    for b = S'
+        set_param(b, "ShowName", "off");
+        lh = get_param(b, "LineHandles");  l = lh.Inport(2);
+        if l <= 0, continue, end
+        src = get_param(l, "SrcBlockHandle");
+        if get_param(src, "BlockType") ~= "From", continue, end
+        ph = get_param(b, "PortHandles");  pin = get_param(ph.Inport(2), "Position");
+        delete_line(l);
+        p = get_param(src, "Position");  w = p(3) - p(1);  h = p(4) - p(2);
+        y0 = pin(2) + 30;
+        set_param(src, "Position", [pin(1) - 25 - w, y0 - h/2, pin(1) - 25, y0 + h/2]);
+        sp = get_param(src, "PortHandles").Outport;  po = get_param(sp, "Position");
+        l = add_line(sys, sp, ph.Inport(2));
+        set_param(l, "Points", [po; pin(1), po(2); pin]);
+    end
+end
+
 function newBlock(b, pos, ins, outs)
     % empty subsystem with the named in- and outports
     add_block("built-in/Subsystem", b, "Position", pos);
