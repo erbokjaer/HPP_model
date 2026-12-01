@@ -1383,18 +1383,20 @@ function buildNetworkSimscape(sys, p)
                     rowInto(sys, "converter " + s + "/" + j, [addFrom(sys, mfrom(j), tagColor(cm, mfrom(j))), msel(j)], "", 30);
                     blks = [blks, msel(j)]; %#ok<AGROW>
                 end
-                % physical row: converter ~ -- unit Z -- feeder segment -- node label
+                % physical row: converter ~ -- unit transformer (series R-L) -- feeder segment -- node label
                 cp = get_param(H("converter " + s).RConn(1), "Position");
-                add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), sys + "/unit Z " + s, "component_structure", ...
+                add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), sys + "/unit transformer " + s, "component_structure", ...
                     "ee.enum.rlc.structure.SeriesRL", "R_conf", "runtime", "L_conf", "runtime", "R", Zu + "/sqrt(1+" + pn + ".unit.XR^2)", ...
                     "L", Zu + "*" + pn + ".unit.XR/sqrt(1+" + pn + ".unit.XR^2)/(2*pi*" + f0 + ")", "Position", [0 0 60 40]);
-                alignPhys(sys + "/unit Z " + s, cp(1) + 170, cp(2));
+                set_param(sys + "/unit transformer " + s, "Description", "unit transformer (" + pn + ".unit: " + ...
+                    "uk, X/R, rating x nAgg) as its series R-L, referred to the collector voltage (ideal ratio)");
+                alignPhys(sys + "/unit transformer " + s, cp(1) + 170, cp(2));
                 if i == 1, len = cab + ".len1"; else, len = cab + ".len"; end
                 piBlock(sys, "feeder " + s, cab, len, f0, [0 0 80 50], lib);
-                zp = get_param(H("unit Z " + s).RConn(1), "Position");
+                zp = get_param(H("unit transformer " + s).RConn(1), "Position");
                 alignPhys(sys + "/feeder " + s, zp(1) + 80, zp(2));
-                PL(H("converter " + s).RConn(1), H("unit Z " + s).LConn(1));
-                PL(H("unit Z " + s).RConn(1), H("feeder " + s).LConn(1));
+                PL(H("converter " + s).RConn(1), H("unit transformer " + s).LConn(1));
+                PL(H("unit transformer " + s).RConn(1), H("feeder " + s).LConn(1));
                 % far end of this segment = tap of unit k; near end = previous tap or the collector
                 tl = "";
                 if i < q.nPerFeeder
@@ -1406,11 +1408,11 @@ function buildNetworkSimscape(sys, p)
                     near = "tap_" + (k-1);
                 end
                 lb = nodeLabel(sys, near, H("feeder " + s).RConn(1), "right");
-                blks = [blks, "unit Z " + s, "feeder " + s, lb]; %#ok<AGROW>
+                blks = [blks, "unit transformer " + s, "feeder " + s, lb]; %#ok<AGROW>
                 if tl ~= "", blks(end+1) = tl; end %#ok<AGROW>
                 yPlant(end+1) = zp(2); %#ok<AGROW>
                 low = b;
-                for x_ = ["unit Z " + s, "feeder " + s, tl]
+                for x_ = ["unit transformer " + s, "feeder " + s, tl]
                     if x_ ~= "", pp_ = get_param(sys + "/" + x_, "Position"); low = max(low, pp_(4)); end
                 end
                 y = low + 50;
