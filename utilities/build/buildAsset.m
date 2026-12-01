@@ -89,15 +89,19 @@ function buildAsset(type, folder)
     else
         % WECC REGC_A: Ip recovery ramp Rrpwr, Iq ramps Iqrmax/Iqrmin, lag Tg;
         % low voltage active current management (LVACM) and low voltage
-        % power logic (LVPL, static, on the unfiltered voltage)
+        % power logic (LVPL), both static on the voltage V_f, V_term through
+        % the lag Tfltr (WECC: Tfltr on the LVPL voltage; here on both: the
+        % static limits on the raw voltage close a fast V -> ip -> V loop
+        % that is unstable in the EMT network during deep dips)
         nb(gs, "rate", "Rrpwr", "RisingSlewLimit", "ap.gen.Rrpwr", "FallingSlewLimit", "-1e6");
         contLag(gs, "Tg ip", "ap.gen.Tg");
         nb(gs, "rate", "Iqrmax", "RisingSlewLimit", "ap.gen.Iqrmax", "FallingSlewLimit", "ap.gen.Iqrmin");
         contLag(gs, "Tg iq", "ap.gen.Tg");
+        contLag(gs, "Tfltr", "ap.gen.Tfltr", "1");
         % LVPL: ipl = 0 for |V| <= Zerox, Lvpl1 (|V| - Zerox) / (Brkpt - Zerox)
         % up to Brkpt, no limit (1e6) above or with Lvplsw = 0;
         % ip_l = sat(ip, +-ipl). LVACM: ip = k ip_l, k = sat((|V| - Lvpnt0) /
-        % (Lvpnt1 - Lvpnt0), 0, 1). |V| = V_term (the converter control's |v|).
+        % (Lvpnt1 - Lvpnt0), 0, 1). |V| = V_f (V_term: the converter control's |v|).
         kc(gs, "Zerox", "ap.gen.Zerox");  kc(gs, "Brkpt - Zerox", "ap.gen.Brkpt - ap.gen.Zerox");
         kc(gs, "Brkpt", "ap.gen.Brkpt");  kc(gs, "zero ipl", "0");  kc(gs, "no limit", "1e6");
         kc(gs, "no limit 2", "1e6");  kc(gs, "Lvplsw", "ap.gen.Lvplsw");
@@ -116,13 +120,14 @@ function buildAsset(type, folder)
         nb(gs, "sat", "k 0..1", "UpperLimit", "1", "LowerLimit", "0");
         nb(gs, "prod", "k ip");
         rowsLV = {
-            [stg("@V_term", 0), stg("V - Zerox", 1, {2, "Zerox"}), stg("Lvpl1"), stg("÷ (Brkpt - Zerox)", 1, {2, "Brkpt - Zerox"}), ...
+            [stg("@V_term", 0), stg("Tfltr"), stg(">V_f")]
+            [stg("@V_f", 0), stg("V - Zerox", 1, {2, "Zerox"}), stg("Lvpl1"), stg("÷ (Brkpt - Zerox)", 1, {2, "Brkpt - Zerox"}), ...
              stg("max 0", 1, {2, "zero ipl"}), stg(">ipl_lin")]
-            [stg("@V_term", 0), stg("V < Brkpt", 1, {2, "Brkpt"}), stg(">below_brk")]
+            [stg("@V_f", 0), stg("V < Brkpt", 1, {2, "Brkpt"}), stg(">below_brk")]
             [stg("@ipl_lin", 0), stg("below Brkpt?", 1, {2, "@below_brk"; 3, "no limit"}), stg("LVPL on?", 1, {2, "Lvplsw"; 3, "no limit 2"}), stg(">ipl")]
             [stg("@ipl", 0), stg("-ipl"), stg(">ipl_neg")]
             [stg("@ip_raw", 0), stg("ip limit", 2, {1, "@ipl"; 3, "@ipl_neg"}), stg(">ip_l")]
-            [stg("@V_term", 0), stg("V - Lvpnt0", 1, {2, "Lvpnt0"}), stg("÷ (Lvpnt1 - Lvpnt0)", 1, {2, "Lvpnt1 - Lvpnt0"}), stg("k 0..1"), stg(">k_lvacm")]
+            [stg("@V_f", 0), stg("V - Lvpnt0", 1, {2, "Lvpnt0"}), stg("÷ (Lvpnt1 - Lvpnt0)", 1, {2, "Lvpnt1 - Lvpnt0"}), stg("k 0..1"), stg(">k_lvacm")]
             [stg("@ip_l", 0), stg("k ip", 1, {2, "@k_lvacm"}), stg(">ip")]};
         rowsG = [{
             [stg("@ip_cmd", 0), stg("Rrpwr"), stg("Tg ip"), stg(">ip_raw")]
@@ -204,6 +209,7 @@ function layoutConverter(gs, isWT, title)
         for n = ["below Brkpt?", "LVPL on?"], set_param(b(n), "Position", [0 0 40 120]); end
         set_param(b("ip limit"), "Position", [0 0 50 270]);   % its u port well below LVPL on?
         yA = 80;
+        putAt(gs, "Tfltr", 150, "in", 1, yA);
         putAt(gs, "V - Zerox", 360, "in", 1, yA);  placeLeft(gs, "Zerox", b("V - Zerox"), 2, 15);
         putAt(gs, "Lvpl1", 450, "in", 1, portY(b("V - Zerox"), "out", 1));
         putAt(gs, "÷ (Brkpt - Zerox)", 790, "in", 1, portY(b("Lvpl1"), "out", 1));
@@ -231,14 +237,14 @@ function layoutConverter(gs, isWT, title)
         putAt(gs, "V_term", 40, "out", 1, yA);
         putAt(gs, "ip", 1650, "in", 1, portY(b("k ip"), "out", 1));
         putAt(gs, "iq", 1650, "in", 1, portY(b("Tg iq"), "out", 1));
-        main = ["V - Zerox", "Zerox", "Lvpl1", "÷ (Brkpt - Zerox)", "Brkpt - Zerox", "max 0", "zero ipl", ...
+        main = ["Tfltr", "V - Zerox", "Zerox", "Lvpl1", "÷ (Brkpt - Zerox)", "Brkpt - Zerox", "max 0", "zero ipl", ...
                 "below Brkpt?", "no limit", "LVPL on?", "Lvplsw", "no limit 2", "ip limit", "V < Brkpt", "Brkpt", ...
                 "Rrpwr", "Tg ip", "-ipl", "k ip", "V - Lvpnt0", "Lvpnt0", "÷ (Lvpnt1 - Lvpnt0)", ...
                 "Lvpnt1 - Lvpnt0", "k 0..1", "Iqrmax", "Tg iq"];
-        % V_term feeds three rows; below_brk would cross the LVPL row; -ipl
+        % V_f feeds three rows; below_brk would cross the LVPL row; -ipl
         % below the ip row (a line from ipl would cross it)
-        tags = dictionary(["V_term", "V < Brkpt", "LVPL on?"], ["V_term", "below_brk", "ipl"]);
-        keep = ["V_term->V - Zerox", "LVPL on?->ip limit"];
+        tags = dictionary(["Tfltr", "V < Brkpt", "LVPL on?"], ["V_f", "below_brk", "ipl"]);
+        keep = ["V_term->Tfltr", "Tfltr->V - Zerox", "LVPL on?->ip limit"];
     end
     % areas: inputs | the block's function | outputs
     ins = string(get_param(find_system(gs, "SearchDepth", 1, "BlockType", "Inport"), "Name"))';
@@ -283,8 +289,9 @@ function fillBlock(sub, ins, outs, rows, title, cm)
     set_param(sub, "BackgroundColor", areaColor("asset"), "Description", title);
 end
 
-function contLag(sys, name, T)
-    % continuous first-order lag 1/(T s + 1), initial output 0, built as
+function contLag(sys, name, T, y0)
+    % continuous first-order lag 1/(T s + 1), initial output y0 (default
+    % 0), built as
     % err -> gain 1/T -> integrator with feedback: the same as a Transfer Fcn
     % block, but its parameter "1/(T)" stays tunable in generated code (a
     % Transfer Fcn denominator "[T 1]" does not: vector concatenation)
@@ -294,11 +301,13 @@ function contLag(sys, name, T)
     add_block("simulink/Math Operations/Sum", blk + "/err", "Inputs", "+-", "IconShape", "rectangular", ...
         "Position", [90 35 115 65]);
     add_block("simulink/Math Operations/Gain", blk + "/gain", "Gain", "1/(" + T + ")", "Position", [145 35 205 65]);
-    add_block("simulink/Continuous/Integrator", blk + "/state", "Position", [235 35 265 65]);
+    if nargin < 4, y0 = "0"; end
+    add_block("simulink/Continuous/Integrator", blk + "/state", "InitialCondition", y0, "Position", [235 35 265 65]);
     add_block("built-in/Outport", blk + "/y", "Position", [520 43 550 57]);
     add_line(blk, "u/1", "err/1");  add_line(blk, "err/1", "gain/1");
     add_line(blk, "gain/1", "state/1");  add_line(blk, "state/1", "y/1");
     add_line(blk, "state/1", "err/2", "autorouting", "on");
-    set_param(blk, "Mask", "on", "MaskDisplay", "disp('1 / (Tg s + 1)')", "MaskIconOpaque", "off", ...
-        "Description", "first-order lag Tg");
+    tn = extractBefore(name + " ", " ");                % "Tg ip" -> Tg
+    set_param(blk, "Mask", "on", "MaskDisplay", "disp('1 / (" + tn + " s + 1)')", "MaskIconOpaque", "off", ...
+        "Description", "first-order lag " + tn);
 end

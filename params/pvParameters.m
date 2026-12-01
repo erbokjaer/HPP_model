@@ -46,6 +46,7 @@ function pv = pvParameters()
     pv.wecc.gen.Iqrmax  = 99;     % reactive current ramp up [pu/s]
     pv.wecc.gen.Iqrmin  = -99;    % reactive current ramp down [pu/s]
     pv.wecc.gen.Lvplsw  = 1;      % low voltage power logic on/off
+    pv.wecc.gen.Tfltr   = 0.02;   % LVPL, LVACM: terminal voltage filter [s]
     pv.wecc.gen.Zerox   = 0.4;    % LVPL: voltage where the Ip limit is 0
     pv.wecc.gen.Brkpt   = 0.9;    % LVPL: voltage where the Ip limit reaches Lvpl1
     pv.wecc.gen.Lvpl1   = 1.22;   % LVPL: Ip limit at Brkpt

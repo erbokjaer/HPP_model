@@ -53,6 +53,7 @@ function bess = batteryParameters()
     bess.wecc.gen.Iqrmax  = 99;     % reactive current ramp up [pu/s]
     bess.wecc.gen.Iqrmin  = -99;    % reactive current ramp down [pu/s]
     bess.wecc.gen.Lvplsw  = 1;      % low voltage power logic on/off
+    bess.wecc.gen.Tfltr   = 0.02;   % LVPL, LVACM: terminal voltage filter [s]
     bess.wecc.gen.Zerox   = 0.4;    % LVPL: voltage where the Ip limit is 0
     bess.wecc.gen.Brkpt   = 0.9;    % LVPL: voltage where the Ip limit reaches Lvpl1
     bess.wecc.gen.Lvpl1   = 1.22;   % LVPL: Ip limit at Brkpt
