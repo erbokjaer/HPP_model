@@ -111,19 +111,16 @@ function sm = gridMachine(g)
     sm.Rl = real(Zl);  sm.Ll = imag(Zl) / (2*pi*g.f0);   % [ohm], [H]
     sm.P0 = sm.Pload;  sm.Q0 = 0;  sm.Vref = sm.V0;
     sm.Efd0 = abs(sm.V0 + 1i * sm.Xd * sm.P0 / sm.V0);  % field voltage [pu], steady state (approx.)
-    % three-phase resistive fault at the POC side of the line (an
-    % inductive one is an open point, buildTop): |Rf / (Rf + Zsc)| = 1 - d,
-    % (1 - k^2) Rf^2 - 2 k^2 Rs Rf - k^2 |Zsc|^2 = 0 with k = 1 - d;
-    % depth 1: a bolted fault (Rf floored at 1 mOhm); faultOn: a dip at all
-    % (the fault control's trigger)
+    % three-phase fault at the POC side of the line through Zf = Zsc (1 - d)
+    % / d (R-L, the grid's angle): Zf / (Zf + Zsc) = 1 - d, real, so the POC
+    % voltage drops in magnitude only (no phase jump); depth 1: a bolted
+    % fault (R, L floored at 1 mOhm, 1 uH); faultOn: a dip at all (the
+    % fault control's trigger)
     d = g.dip.depth;
     sm.faultOn = double(d > 0);
-    if d > 0
-        k = 1 - d;  Rs = real(Zsc);
-        sm.Rfault = max(1e-3, (k^2 * Rs + sqrt(k^4 * Rs^2 + (1 - k^2) * k^2 * abs(Zsc)^2)) / (1 - k^2));   % [ohm]
-    else
-        sm.Rfault = abs(Zsc);
-    end
+    if d > 0, Zf = Zsc * (1 - d) / d; else, Zf = Zsc; end
+    sm.Rfault = max(1e-3, real(Zf));                         % [ohm]
+    sm.Lfault = max(1e-6, imag(Zf) / (2*pi*g.f0));           % [H]
 end
 
 function c = converterGains(c)

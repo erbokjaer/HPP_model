@@ -1712,24 +1712,21 @@ function gridMachineChoice(c, lib)
     for k = md, set_param(c + "/machine", k, sm + "." + k); end
     add_block("ee_lib/Passive/RLC Assemblies/Wye-Connected Load", c + "/load", "Position", [960 300 1020 360], ...
         "VRated", "p.grid.Vpoc", "FRated", "HPP_f0", "P", sm + ".Pload*" + sm + ".S", "Orientation", "down");
-    % the dip: a three-phase resistive fault to ground at the POC side of
-    % the line (the Fault (Three-Phase) block, its own timing dip.t0,
-    % dip.dur, all phases at once; without a dip after the run), Rf for a
-    % POC voltage of about 1 - depth: |Rf / (Rf + Zsc)| = 1 - depth (as E
-    % behind Zg with the ideal source); the line limits the machine's fault
-    % current, the load stays behind it. Rf as a series resistor (fault R)
-    % in front of the faults: a Fault block directly on the POC node makes
-    % Simscape's EMT start-up fail (the machine starts at 0 V). Then a
-    % current sensor and three single-phase Fault blocks to ground (1 mOhm
-    % faulted, 1 MOhm open: infinite also breaks the EMT start-up), each
+    % the dip: a three-phase fault to ground at the POC side of the line
+    % through Zf = Zsc (1 - depth) / depth (R-L with the grid's X/R): the
+    % POC voltage drops to about 1 - depth with almost no phase jump (as E
+    % behind Zg with the ideal source; a resistive fault rotates the POC
+    % voltage by ~50 deg and the converters' PLLs then lose the angle at
+    % onset and clearing); the line limits the machine's fault current, the
+    % load stays behind it. POC -> current sensor -> three single-phase
+    % Fault blocks (1 mOhm faulted, 1 MOhm open) -> Zf -> ground, each fault
     % triggered by fault control: on from dip.t0 to dip.t0 + dip.dur; in
     % EMT each phase then clears at its next current zero, as an arc or a
-    % breaker (all at once mid-cycle cuts the line's current: a spike of
-    % ~100 pu); in phasor mode all at once. Resistive for now (inductive:
-    % an open point)
-    add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), c + "/fault R", "component_structure", ...
-        "ee.enum.rlc.structure.R", "R_conf", "runtime", "R", sm + ".Rfault", "Orientation", "down", ...
-        "Position", [1265 300 1315 350]);
+    % breaker; in phasor mode all at once. The order (switch first, R-L
+    % behind), the finite open resistance and the current-zero clearing
+    % are needed: an R-L in front of an open fault, or an infinite open
+    % resistance, makes Simscape's EMT start-up fail (the machine starts at
+    % 0 V); clearing an inductive current mid-cycle spikes to ~100 pu
     add_block(lib("Sensors & Transducers/Current Sensor (Three-Phase)"), c + "/fault i sensor", ...
         "Position", [1260 390 1300 430]);
     add_block("nesl_utility/PS-Simulink Converter", c + "/fault i", "Unit", "A", "Position", [1320 400 1340 420]);
@@ -1746,7 +1743,10 @@ function gridMachineChoice(c, lib)
     end
     add_block(sprintf("ee_lib/Connectors &\nReferences/Phase Splitter"), c + "/fault join", ...
         "Orientation", "left", "Position", [1410 470 1440 530]);
-    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/fault gn", "Position", [1470 490 1500 505]);
+    add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), c + "/fault Z", "component_structure", ...
+        "ee.enum.rlc.structure.SeriesRL", "R_conf", "runtime", "L_conf", "runtime", "R", sm + ".Rfault", ...
+        "L", sm + ".Lfault", "Orientation", "down", "Position", [1470 470 1520 520]);
+    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/fault gn", "Position", [1480 560 1510 575]);
     faultControl(c + "/fault control", [1160 540 1260 640]);
     add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), c + "/v sensor", ...
         "Orientation", "down", "Position", [870 300 920 340]);
@@ -1767,11 +1767,10 @@ function gridMachineChoice(c, lib)
     for x = ["load", "v sensor"]
         add_line(c, h("line").LConn(1), h(x).LConn(1), "autorouting", "on");
     end
-    % POC side of the line -> fault R -> i sensor (LConn 1 ~1; RConn 1 I,
-    % 2 ~2) -> split -> fault a, b, c (+ LConn 1, F LConn 2; - RConn 1) ->
-    % join -> ground; fault control: i -> trigger per phase
-    add_line(c, h("line").RConn(1), h("fault R").LConn(1), "autorouting", "on");
-    add_line(c, h("fault R").RConn(1), h("fault i sensor").LConn(1), "autorouting", "on");
+    % POC side of the line -> i sensor (LConn 1 ~1; RConn 1 I, 2 ~2) ->
+    % split -> fault a, b, c (+ LConn 1, F LConn 2; - RConn 1) -> join ->
+    % fault Z -> ground; fault control: i -> trigger per phase
+    add_line(c, h("line").RConn(1), h("fault i sensor").LConn(1), "autorouting", "on");
     add_line(c, h("fault i sensor").RConn(2), h("fault split").LConn(1), "autorouting", "on");
     add_line(c, h("fault i sensor").RConn(1), h("fault i").LConn(1), "autorouting", "on");
     add_line(c, "fault i/1", "fault control/1", "autorouting", "smart");
@@ -1782,7 +1781,8 @@ function gridMachineChoice(c, lib)
         add_line(c, "fault control/" + k, "fault in " + fp(k) + "/1", "autorouting", "smart");
         add_line(c, h("fault in " + fp(k)).RConn(1), h(f).LConn(2), "autorouting", "on");
     end
-    add_line(c, h("fault join").LConn(1), h("fault gn").LConn(1), "autorouting", "on");
+    add_line(c, h("fault join").LConn(1), h("fault Z").LConn(1), "autorouting", "on");
+    add_line(c, h("fault Z").RConn(1), h("fault gn").LConn(1), "autorouting", "on");
     add_line(c, h("load").RConn(1), h("load gnd").LConn(1), "autorouting", "on");
     add_line(c, h("v sensor").RConn(2), h("v gn").LConn(1), "autorouting", "on");
     add_block("nesl_utility/PS-Simulink Converter", c + "/pu", "Position", [860 140 875 155]);
@@ -2066,10 +2066,9 @@ function gridMachineLayouts(c)
         if getSimulinkBlockHandle(full) == -1, continue, end
         set_param(full, "Orientation", b.orient, "Position", b.pos(:)');
     end
-    % the fault below the POC end of the line: resistor, current sensor,
-    % split, the three faults, join, ground in a row; fault control below
+    % the fault below the POC end of the line: current sensor, split, the
+    % three faults, join, R-L, ground in a row; fault control below
     p = get_param(c + "/line", "Position");  x = p(3) + 40;  y = p(4) + 40;
-    set_param(c + "/fault R", "Orientation", "down", "Position", [x + 5, y, x + 55, y + 50]);
     set_param(c + "/fault i sensor", "Position", [x + 10, y + 80, x + 50, y + 120]);
     set_param(c + "/fault i", "Position", [x + 70, y + 80, x + 90, y + 100]);
     set_param(c + "/fault split", "Position", [x + 10, y + 150, x + 40, y + 210]);
@@ -2079,7 +2078,8 @@ function gridMachineLayouts(c)
         set_param(c + "/fault in " + fp(k), "Position", [x + 40, y + 240 + 25*(k-1), x + 55, y + 255 + 25*(k-1)]);
     end
     set_param(c + "/fault join", "Position", [x + 160, y + 150, x + 190, y + 210]);
-    set_param(c + "/fault gn", "Position", [x + 220, y + 172, x + 250, y + 187]);
+    set_param(c + "/fault Z", "Orientation", "down", "Position", [x + 220, y + 155, x + 270, y + 205]);
+    set_param(c + "/fault gn", "Position", [x + 230, y + 240, x + 260, y + 255]);
     set_param(c + "/fault control", "Position", [x - 120, y + 230, x - 20, y + 320]);
     L = find_system(c, "SearchDepth", 1, "FindAll", "on", "Type", "line");
     try

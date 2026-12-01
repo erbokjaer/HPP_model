@@ -53,11 +53,14 @@ function grid = gridParameters()
     %   governor + turbine: xg' = (-w/R - xg)/Tg,  Pm' = (xg - Pm)/Tt
     % dP_hpp: change of P_poc since tOn (the system is balanced at tOn).
     % The grid angle theta = integral of 2 pi f0 w rotates the source in
-    % both modes. Nordic-like per-unit values on a small system (about 2 GW)
-    % so the plant's effect is visible; dist.dP 3.5 % ~ the Nordic
-    % dimensioning incident (1.4 GW of 40 GW).
+    % both modes. Nordic-like per-unit values on a 10 GW system: the HPP
+    % (180 MW) is a small participant (~2 %), so its own (not yet
+    % validated) behaviour does not dominate the system dynamics; the
+    % frequency trajectory in pu does not depend on Ssys (checked 2 vs 40
+    % GVA, 2026-12-01); dist.dP 3.5 % ~ the Nordic dimensioning incident
+    % (1.4 GW of 40 GW). Set a smaller Ssys for an HPP-dominated system.
     grid.sys.swing = 0;      % 0: imposed frequency (fev, fprof), 1: swing equation
-    grid.sys.Ssys  = 2e9;    % [VA] system rating
+    grid.sys.Ssys  = 10e9;   % [VA] system rating
     grid.sys.H     = 4;      % [s]  inertia constant on Ssys
     grid.sys.D     = 1;      % [pu P / pu f] load damping
     grid.sys.R     = 0.2;    % [pu f / pu P] governor droop (FCR)
@@ -74,9 +77,10 @@ function grid = gridParameters()
     %             with an ST1C exciter, a droop governor (sys.R, sys.Tg) and
     %             a turbine lag (sys.Tt), a load at its terminal and a line
     %             to the POC; the grid frequency is its speed. The dip is a
-    %             three-phase resistive fault (Fault block, dip.t0, dip.dur)
-    %             at the POC side of the line, its resistance set for a POC
-    %             voltage of about 1 - depth (inductive: an open point);
+    %             three-phase fault (Fault blocks, dip.t0, dip.dur, cleared
+    %             at current zero in EMT) at the POC side of the line
+    %             through Zf = Zsc (1 - depth) / depth: the POC voltage
+    %             drops to about 1 - depth without a phase jump;
     %             sys.dist.dP steps its mechanical power reference at
     %             dist.t0; until sys.tOn its mechanical power follows its
     %             electrical power (balanced while the HPP ramps up, as the

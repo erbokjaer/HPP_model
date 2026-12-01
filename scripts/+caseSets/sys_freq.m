@@ -1,6 +1,6 @@
 function cases = sys_freq()
 %SYS_FREQ  System frequency with the swing-equation grid (p.grid.sys, stage 6):
-%   loss of generation (or load drop) of 3.5 % of a 2 GW Nordic-like system
+%   loss of generation (or load drop) of 3.5 % of a 10 GW Nordic-like system
 %   at 40 s, with the HPP's frequency response off, LFSM only (default),
 %   FSM, and lower inertia. 90 s runs.
 
