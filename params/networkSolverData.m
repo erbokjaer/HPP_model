@@ -8,7 +8,8 @@ function s = networkSolverData(p)
 %
 %   Asset order (global index k): wind, PV, BESS; within a plant feeder by
 %   feeder, and along each feeder from the collector bus outwards.
-%   Nodes: asset terminals 1..nA, feeder taps nA+1..2nA (MV side of each
+%   Nodes: asset terminals 1..nA (the converter filter node, behind L2),
+%   feeder taps nA+1..2nA (MV side of each
 %   unit transformer), plant collector buses (plants with a plant
 %   transformer), 33 kV HPP busbar (s.bus), POC (s.poc, last).
 %   Plant branches (s.br*): the branches through which each plant feeds
@@ -47,6 +48,11 @@ function s = networkSolverData(p)
             col = bus;
         end
         Zt = impedance(d.unit.uk, d.unit.XR) * Sb / (d.unit.S * q.nAgg);
+        % + the grid-side filter inductance L2, R2 of the converter (asset pu,
+        % rating nAgg Pn), as in the Simscape networks: the asset terminal
+        % node is then the filter node, where those measure v. Cf is left
+        % out: the current loop compensates its current (i1* = i* + j Cf v)
+        Zt = Zt + complex(p.conv.R2, p.conv.L2) * Sb / (q.nAgg * q.Pn);
         for f = 1:q.nFeeders
             prev = col;
             for i = 1:q.nPerFeeder
