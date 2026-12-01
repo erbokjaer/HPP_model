@@ -50,6 +50,23 @@ function out = runCase(setName, caseId, opts)
 %                                             delays) or network model differ
 %                                             from the previous run.
 %
+%   runCase(..., LogFast=true)                Simscape network: also log the
+%                                             measurement of every converter
+%                                             (filter voltage v, converter
+%                                             current i, network frame) at the
+%                                             network step (EMT: p.net.emtTs),
+%                                             in out.logsout as c<k>_v_re,
+%                                             c<k>_v_im, c<k>_i_re, c<k>_i_im
+%                                             (k: wind, PV, BESS units in
+%                                             order). For fast modes that the
+%                                             p.sim.Ts samples in yout cannot
+%                                             show. yout is the same. Normal
+%                                             mode (rapid falls back to it);
+%                                             no effect with the nodal network.
+%                                             Default off: in EMT about 6 MB
+%                                             in memory (2.4 MB in a .mat) per
+%                                             converter and simulated second.
+%
 %   runCase(..., Window=[1 Inf])              event window: start 1 s before
 %                                             the earliest event of the case
 %                                             set from a saved operating point
@@ -79,6 +96,7 @@ function out = runCase(setName, caseId, opts)
         opts.Delays (1,1) string {mustBeMember(opts.Delays, ["", "auto", "fixed", "variable"])} = ""
         opts.Window double {mustBeWindow} = []
         opts.SimscapeMode (1,1) string {mustBeMember(opts.SimscapeMode, ["", "phasor", "emt"])} = ""
+        opts.LogFast (1,1) logical = false
     end
     persistent lastSignature     % compile-time values of the model kept compiled
 
@@ -103,6 +121,14 @@ function out = runCase(setName, caseId, opts)
     % findings, failed build: rapidTarget warns why) normal mode
     % with Fast Restart
     mode = opts.Mode;  useFR = opts.FastRestart;
+    logFast = opts.LogFast && string(p.net.solverType) == "simscape";
+    if opts.LogFast && ~logFast
+        fprintf("LogFast: no effect with the nodal network.\n");
+    end
+    if logFast && mode == "rapid"
+        mode = "normal";
+        fprintf("LogFast: normal mode instead of Rapid Accelerator.\n");
+    end
     if mode == "rapid"
         st = rapidTarget(p);
         if ~st.ok
@@ -136,6 +162,10 @@ function out = runCase(setName, caseId, opts)
         lastSignature = [];
     end
 
+    if logFast
+        [in, fastNames] = logConverters(in, p);
+    end
+
     win = [];
     if ~isempty(opts.Window)
         % event window: start from the operating point before the set's
@@ -154,6 +184,9 @@ function out = runCase(setName, caseId, opts)
     end
     out = sim(in);
     pr.done();
+    if logFast
+        out.logsout = nameConverterLogs(out.logsout, fastNames);
+    end
 
     if opts.Save
         folder = resultsFolder(setName, true);
@@ -162,6 +195,40 @@ function out = runCase(setName, caseId, opts)
         f = fullfile(folder, sprintf("case_%03d.mat", k));
         save(f, "out", "p", "caseInfo");
         fprintf("Saved %s\n", f);
+    end
+end
+
+function [in, names] = logConverters(in, p)
+    % LogFast: log the four measurement outputs (v_re, v_im, i_re, i_im) of
+    % every converter block of the Simscape network at their own rate (the
+    % network step). The logging specification replaces the model's own
+    % signal logging; HPP logs no signals that way (results: yout), so
+    % nothing else is lost. names: block path + port -> c<k>_<signal>
+    net = "HPP/Network/Network model/Simscape";
+    nA = p.wt.N + p.pv.N + p.bess.N;
+    sig = ["v_re", "v_im", "i_re", "i_im"];
+    ls = Simulink.Simulation.LoggingSpecification;
+    names = dictionary(string.empty, string.empty);
+    for k = 1:nA
+        b = net + "/converter " + k;
+        for j = 1:4
+            ls.addSignalsToLog(Simulink.BlockPath(b), j);
+            names(b + "/" + j) = sprintf("c%d_%s", k, sig(j));
+        end
+    end
+    in.LoggingSpecification = ls;
+end
+
+function L = nameConverterLogs(L, names)
+    % the logged converter signals are unnamed (no signal names on those
+    % lines); name them c<k>_<signal>
+    for i = 1:L.numElements
+        e = L{i};
+        key = string(e.BlockPath.getBlock(e.BlockPath.getLength())) + "/" + e.PortIndex;
+        if isKey(names, key)
+            e.Name = names(key);
+            L = L.setElement(i, e);
+        end
     end
 end
 
