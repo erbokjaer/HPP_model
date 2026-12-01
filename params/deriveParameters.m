@@ -92,7 +92,7 @@ function p = deriveParameters(p)
     % Grid machine (p.grid.source = "machine", Simscape network): the line
     % to the POC so that the short-circuit power at the POC (with the
     % machine's subtransient reactance) stays SCR * Pmax_poc; initial
-    % values; the fault resistance for the dip depth
+    % values; the fault impedance for the dip depth
     p.grid.sm = gridMachine(p.grid);
 
     % Network solver data (Z matrix etc.), depends on N and ratings
@@ -111,12 +111,18 @@ function sm = gridMachine(g)
     sm.Rl = real(Zl);  sm.Ll = imag(Zl) / (2*pi*g.f0);   % [ohm], [H]
     sm.P0 = sm.Pload;  sm.Q0 = 0;  sm.Vref = sm.V0;
     sm.Efd0 = abs(sm.V0 + 1i * sm.Xd * sm.P0 / sm.V0);  % field voltage [pu], steady state (approx.)
-    % three-phase resistive fault at the terminal: |Rf / (Rf + j Xs)| = 1 - depth
+    % three-phase resistive fault at the POC side of the line (an
+    % inductive one is an open point, buildTop): |Rf / (Rf + Zsc)| = 1 - d,
+    % (1 - k^2) Rf^2 - 2 k^2 Rs Rf - k^2 |Zsc|^2 = 0 with k = 1 - d;
+    % depth 1: a bolted fault (Rf floored at 1 mOhm); faultOn: a dip at all
+    % (the fault control's trigger)
     d = g.dip.depth;
+    sm.faultOn = double(d > 0);
     if d > 0
-        sm.Rfault = Xs * (1 - d) / sqrt(1 - (1 - d)^2);
+        k = 1 - d;  Rs = real(Zsc);
+        sm.Rfault = max(1e-3, (k^2 * Rs + sqrt(k^4 * Rs^2 + (1 - k^2) * k^2 * abs(Zsc)^2)) / (1 - k^2));   % [ohm]
     else
-        sm.Rfault = 1e9;
+        sm.Rfault = abs(Zsc);
     end
 end
 

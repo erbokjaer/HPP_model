@@ -1,0 +1,965 @@
+{
+  "blocks": [
+    {
+      "name": "E_mag",
+      "type": "Inport",
+      "pos": [
+        205,
+        -7,
+        235,
+        7
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "E_ph",
+      "type": "Inport",
+      "pos": [
+        205,
+        33,
+        235,
+        47
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f grid",
+      "type": "Inport",
+      "pos": [
+        205,
+        73,
+        235,
+        87
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "E_mag unused",
+      "type": "Terminator",
+      "pos": [
+        265,
+        -7,
+        280,
+        7
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "E_ph unused",
+      "type": "Terminator",
+      "pos": [
+        265,
+        33,
+        280,
+        47
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Efd in",
+      "type": "SubSystem",
+      "pos": [
+        480,
+        165,
+        500,
+        185
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Ifd out",
+      "type": "SubSystem",
+      "pos": [
+        430,
+        230,
+        450,
+        250
+      ],
+      "orient": "left",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Pe meter",
+      "type": "SubSystem",
+      "pos": [
+        895,
+        228,
+        970,
+        272
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Q unused",
+      "type": "Terminator",
+      "pos": [
+        1015,
+        242,
+        1030,
+        258
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "T in",
+      "type": "SubSystem",
+      "pos": [
+        420,
+        465,
+        440,
+        485
+      ],
+      "orient": "up",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "angle",
+      "type": "SubSystem",
+      "pos": [
+        720,
+        510,
+        740,
+        530
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "angle unused",
+      "type": "Terminator",
+      "pos": [
+        760,
+        513,
+        775,
+        527
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "case",
+      "type": "SimscapeBlock",
+      "pos": [
+        485,
+        405,
+        525,
+        435
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "damping",
+      "type": "SimscapeBlock",
+      "pos": [
+        505,
+        305,
+        545,
+        345
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "exciter",
+      "type": "SubSystem",
+      "pos": [
+        295,
+        135,
+        425,
+        215
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f grid unused",
+      "type": "Terminator",
+      "pos": [
+        265,
+        73,
+        280,
+        87
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f to Ts",
+      "type": "RateTransition",
+      "pos": [
+        870,
+        465,
+        900,
+        495
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault",
+      "type": "SimscapeBlock",
+      "pos": [
+        1270,
+        260,
+        1330,
+        320
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "field",
+      "type": "SimscapeBlock",
+      "pos": [
+        530,
+        150,
+        620,
+        250
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "governor",
+      "type": "SubSystem",
+      "pos": [
+        585,
+        555,
+        715,
+        615
+      ],
+      "orient": "left",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "inertia",
+      "type": "SimscapeBlock",
+      "pos": [
+        620,
+        305,
+        660,
+        345
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "line",
+      "type": "SimscapeBlock",
+      "pos": [
+        1395,
+        215,
+        1455,
+        255
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "load",
+      "type": "SimscapeBlock",
+      "pos": [
+        1145,
+        260,
+        1205,
+        320
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "load gnd",
+      "type": "SimscapeBlock",
+      "pos": [
+        1165,
+        345,
+        1185,
+        365
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "machine",
+      "type": "SimscapeBlock",
+      "pos": [
+        720,
+        146,
+        845,
+        354
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "n gnd",
+      "type": "SimscapeBlock",
+      "pos": [
+        875,
+        360,
+        895,
+        380
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "pu",
+      "type": "SubSystem",
+      "pos": [
+        860,
+        172,
+        875,
+        188
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "pu unused",
+      "type": "Terminator",
+      "pos": [
+        895,
+        172,
+        910,
+        188
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "speed pu",
+      "type": "Gain",
+      "pos": [
+        780,
+        465,
+        830,
+        495
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "speed sensor",
+      "type": "SimscapeBlock",
+      "pos": [
+        565,
+        315,
+        605,
+        355
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "terminal voltage",
+      "type": "SubSystem",
+      "pos": [
+        675,
+        665,
+        785,
+        725
+      ],
+      "orient": "left",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "torque",
+      "type": "SimscapeBlock",
+      "pos": [
+        420,
+        340,
+        460,
+        380
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "v",
+      "type": "SubSystem",
+      "pos": [
+        1054,
+        470,
+        1076,
+        490
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "v gn",
+      "type": "SimscapeBlock",
+      "pos": [
+        1075,
+        350,
+        1105,
+        365
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "v sensor",
+      "type": "SimscapeBlock",
+      "pos": [
+        1052,
+        270,
+        1103,
+        310
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "w",
+      "type": "SubSystem",
+      "pos": [
+        720,
+        470,
+        740,
+        490
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "~",
+      "type": "PMIOPort",
+      "pos": [
+        1550,
+        225,
+        1580,
+        245
+      ],
+      "orient": "left",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f",
+      "type": "Outport",
+      "pos": [
+        940,
+        473,
+        970,
+        487
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "f to Ts",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            905,
+            480
+          ],
+          [
+            935,
+            480
+          ]
+        ],
+        "dst": "f",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "governor",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            580,
+            585
+          ],
+          [
+            430,
+            585
+          ],
+          [
+            430,
+            490
+          ]
+        ],
+        "dst": "T in",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Pe meter",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            975,
+            265
+          ],
+          [
+            1007,
+            265
+          ],
+          [
+            1007,
+            600
+          ],
+          [
+            720,
+            600
+          ]
+        ],
+        "dst": "governor",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "speed pu",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              835,
+              480
+            ],
+            [
+              835,
+              480
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              835,
+              480
+            ],
+            [
+              865,
+              480
+            ]
+          ],
+          "dst": "f to Ts",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              835,
+              480
+            ],
+            [
+              835,
+              570
+            ],
+            [
+              720,
+              570
+            ]
+          ],
+          "dst": "governor",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "w",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            745,
+            480
+          ],
+          [
+            775,
+            480
+          ]
+        ],
+        "dst": "speed pu",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "angle",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            745,
+            520
+          ],
+          [
+            755,
+            520
+          ]
+        ],
+        "dst": "angle unused",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "terminal voltage",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            670,
+            695
+          ],
+          [
+            197,
+            695
+          ],
+          [
+            197,
+            155
+          ],
+          [
+            290,
+            155
+          ]
+        ],
+        "dst": "exciter",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Ifd out",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            425,
+            240
+          ],
+          [
+            203,
+            240
+          ],
+          [
+            203,
+            195
+          ],
+          [
+            290,
+            195
+          ]
+        ],
+        "dst": "exciter",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "exciter",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            430,
+            175
+          ],
+          [
+            475,
+            175
+          ]
+        ],
+        "dst": "Efd in",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1065,
+            495
+          ],
+          [
+            1065,
+            695
+          ],
+          [
+            790,
+            695
+          ]
+        ],
+        "dst": "terminal voltage",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "pu",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            880,
+            180
+          ],
+          [
+            890,
+            180
+          ]
+        ],
+        "dst": "pu unused",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Pe meter",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            975,
+            250
+          ],
+          [
+            1010,
+            250
+          ]
+        ],
+        "dst": "Q unused",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "f grid",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            240,
+            80
+          ],
+          [
+            260,
+            80
+          ]
+        ],
+        "dst": "f grid unused",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "E_ph",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            240,
+            40
+          ],
+          [
+            260,
+            40
+          ]
+        ],
+        "dst": "E_ph unused",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "E_mag",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            240,
+            0
+          ],
+          [
+            260,
+            0
+          ]
+        ],
+        "dst": "E_mag unused",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "HPP/Network/Network model/Simscape/grid/Machine"
+}

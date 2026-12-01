@@ -1,0 +1,1579 @@
+{
+  "blocks": [
+    {
+      "name": "speed",
+      "type": "Inport",
+      "pos": [
+        -200,
+        243,
+        -170,
+        257
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Pe",
+      "type": "Inport",
+      "pos": [
+        -185,
+        28,
+        -155,
+        42
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "1 - w",
+      "type": "Sum",
+      "pos": [
+        -80,
+        240,
+        -60,
+        260
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "|-+",
+      "tag": ""
+    },
+    {
+      "name": "1 - w[k-1]",
+      "type": "Sum",
+      "pos": [
+        -80,
+        335,
+        -60,
+        355
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "+-|",
+      "tag": ""
+    },
+    {
+      "name": "D",
+      "type": "Constant",
+      "pos": [
+        1005,
+        160,
+        1045,
+        180
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "From",
+      "type": "From",
+      "pos": [
+        925,
+        15,
+        965,
+        45
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "B"
+    },
+    {
+      "name": "From1",
+      "type": "From",
+      "pos": [
+        80,
+        55,
+        120,
+        85
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "B"
+    },
+    {
+      "name": "From2",
+      "type": "From",
+      "pos": [
+        395,
+        85,
+        435,
+        115
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "B"
+    },
+    {
+      "name": "From3",
+      "type": "From",
+      "pos": [
+        710,
+        125,
+        750,
+        155
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "B"
+    },
+    {
+      "name": "From4",
+      "type": "From",
+      "pos": [
+        710,
+        160,
+        750,
+        190
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "A"
+    },
+    {
+      "name": "From5",
+      "type": "From",
+      "pos": [
+        395,
+        115,
+        435,
+        145
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "A"
+    },
+    {
+      "name": "Goto",
+      "type": "Goto",
+      "pos": [
+        30,
+        -80,
+        70,
+        -50
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "B"
+    },
+    {
+      "name": "Goto1",
+      "type": "Goto",
+      "pos": [
+        30,
+        -15,
+        70,
+        15
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "A"
+    },
+    {
+      "name": "P_ref hold",
+      "type": "Switch",
+      "pos": [
+        150,
+        15,
+        180,
+        125
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "P_ref[k-1]",
+      "type": "UnitDelay",
+      "pos": [
+        190,
+        170,
+        220,
+        200
+      ],
+      "orient": "left",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Pe + droop",
+      "type": "Sum",
+      "pos": [
+        625,
+        -30,
+        645,
+        -10
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "++|",
+      "tag": ""
+    },
+    {
+      "name": "Pe + droop1",
+      "type": "Sum",
+      "pos": [
+        290,
+        60,
+        310,
+        80
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "|++",
+      "tag": ""
+    },
+    {
+      "name": "Pe[k-1]",
+      "type": "UnitDelay",
+      "pos": [
+        -125,
+        20,
+        -95,
+        50
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Sum",
+      "type": "Sum",
+      "pos": [
+        1055,
+        20,
+        1075,
+        40
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|++",
+      "tag": ""
+    },
+    {
+      "name": "Sum1",
+      "type": "Sum",
+      "pos": [
+        1105,
+        20,
+        1125,
+        40
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "balanced?",
+      "type": "Switch",
+      "pos": [
+        995,
+        -30,
+        1025,
+        90
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "dPt",
+      "type": "Sum",
+      "pos": [
+        580,
+        95,
+        600,
+        115
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "disturbance",
+      "type": "Step",
+      "pos": [
+        1005,
+        200,
+        1035,
+        230
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "dxg",
+      "type": "Sum",
+      "pos": [
+        335,
+        60,
+        355,
+        80
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "on",
+      "type": "Step",
+      "pos": [
+        -25,
+        -80,
+        5,
+        -50
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "one",
+      "type": "Constant",
+      "pos": [
+        -140,
+        285,
+        -110,
+        305
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "pu",
+      "type": "Gain",
+      "pos": [
+        -70,
+        20,
+        -30,
+        50
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "to Nm",
+      "type": "Gain",
+      "pos": [
+        1205,
+        15,
+        1255,
+        45
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "turbine",
+      "type": "Integrator",
+      "pos": [
+        780,
+        87,
+        815,
+        193
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "w[k-1]",
+      "type": "UnitDelay",
+      "pos": [
+        -140,
+        330,
+        -110,
+        360
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "xg",
+      "type": "Integrator",
+      "pos": [
+        465,
+        51,
+        495,
+        149
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "÷ R",
+      "type": "Gain",
+      "pos": [
+        -30,
+        235,
+        10,
+        265
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "÷ R ",
+      "type": "Gain",
+      "pos": [
+        -30,
+        330,
+        10,
+        360
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "÷ Tg",
+      "type": "Gain",
+      "pos": [
+        385,
+        55,
+        425,
+        85
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "÷ Tt",
+      "type": "Gain",
+      "pos": [
+        700,
+        90,
+        740,
+        120
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "torque",
+      "type": "Outport",
+      "pos": [
+        1300,
+        23,
+        1330,
+        37
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "Sum",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1080,
+            30
+          ],
+          [
+            1100,
+            30
+          ]
+        ],
+        "dst": "Sum1",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "From5",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            440,
+            130
+          ],
+          [
+            460,
+            130
+          ]
+        ],
+        "dst": "xg",
+        "dt": "inport",
+        "dp": 3
+      }
+    },
+    {
+      "src": "From4",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            755,
+            175
+          ],
+          [
+            775,
+            175
+          ]
+        ],
+        "dst": "turbine",
+        "dt": "inport",
+        "dp": 3
+      }
+    },
+    {
+      "src": "÷ R",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            15,
+            250
+          ],
+          [
+            300,
+            250
+          ],
+          [
+            300,
+            85
+          ]
+        ],
+        "dst": "Pe + droop1",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "Pe + droop1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            315,
+            70
+          ],
+          [
+            330,
+            70
+          ]
+        ],
+        "dst": "dxg",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "From3",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            755,
+            140
+          ],
+          [
+            775,
+            140
+          ]
+        ],
+        "dst": "turbine",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "From2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            440,
+            100
+          ],
+          [
+            460,
+            100
+          ]
+        ],
+        "dst": "xg",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "From1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            125,
+            70
+          ],
+          [
+            145,
+            70
+          ]
+        ],
+        "dst": "P_ref hold",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "From",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            970,
+            30
+          ],
+          [
+            990,
+            30
+          ]
+        ],
+        "dst": "balanced?",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "on",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            10,
+            -65
+          ],
+          [
+            25,
+            -65
+          ]
+        ],
+        "dst": "Goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "to Nm",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1260,
+            30
+          ],
+          [
+            1295,
+            30
+          ]
+        ],
+        "dst": "torque",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Sum1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1130,
+            30
+          ],
+          [
+            1200,
+            30
+          ]
+        ],
+        "dst": "to Nm",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "disturbance",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1040,
+            215
+          ],
+          [
+            1115,
+            215
+          ],
+          [
+            1115,
+            45
+          ]
+        ],
+        "dst": "Sum1",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "D",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1050,
+            170
+          ],
+          [
+            1065,
+            170
+          ],
+          [
+            1065,
+            45
+          ]
+        ],
+        "dst": "Sum",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "balanced?",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1030,
+            30
+          ],
+          [
+            1050,
+            30
+          ]
+        ],
+        "dst": "Sum",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Pe + droop",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            650,
+            -20
+          ],
+          [
+            820,
+            -20
+          ],
+          [
+            820,
+            -10
+          ],
+          [
+            990,
+            -10
+          ]
+        ],
+        "dst": "balanced?",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "÷ R ",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            15,
+            345
+          ],
+          [
+            15,
+            419
+          ],
+          [
+            -352,
+            419
+          ],
+          [
+            -352,
+            -140
+          ],
+          [
+            635,
+            -140
+          ],
+          [
+            635,
+            -35
+          ]
+        ],
+        "dst": "Pe + droop",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "1 - w[k-1]",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            -55,
+            345
+          ],
+          [
+            -35,
+            345
+          ]
+        ],
+        "dst": "÷ R ",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "w[k-1]",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            -105,
+            345
+          ],
+          [
+            -85,
+            345
+          ]
+        ],
+        "dst": "1 - w[k-1]",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "turbine",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              820,
+              140
+            ],
+            [
+              864,
+              140
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              864,
+              140
+            ],
+            [
+              864,
+              70
+            ],
+            [
+              990,
+              70
+            ]
+          ],
+          "dst": "balanced?",
+          "dt": "inport",
+          "dp": 3
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              864,
+              140
+            ],
+            [
+              864,
+              223
+            ],
+            [
+              590,
+              223
+            ],
+            [
+              590,
+              120
+            ]
+          ],
+          "dst": "dPt",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "src": "÷ Tt",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            745,
+            105
+          ],
+          [
+            775,
+            105
+          ]
+        ],
+        "dst": "turbine",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "dPt",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            605,
+            105
+          ],
+          [
+            695,
+            105
+          ]
+        ],
+        "dst": "÷ Tt",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "xg",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              500,
+              100
+            ],
+            [
+              520,
+              100
+            ],
+            [
+              520,
+              105
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              520,
+              105
+            ],
+            [
+              575,
+              105
+            ]
+          ],
+          "dst": "dPt",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              520,
+              105
+            ],
+            [
+              520,
+              181
+            ],
+            [
+              345,
+              181
+            ],
+            [
+              345,
+              85
+            ]
+          ],
+          "dst": "dxg",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "src": "÷ Tg",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            430,
+            70
+          ],
+          [
+            460,
+            70
+          ]
+        ],
+        "dst": "xg",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "dxg",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            360,
+            70
+          ],
+          [
+            370,
+            70
+          ],
+          [
+            380,
+            70
+          ]
+        ],
+        "dst": "÷ Tg",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "1 - w",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            -55,
+            250
+          ],
+          [
+            -35,
+            250
+          ]
+        ],
+        "dst": "÷ R",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "one",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              -105,
+              295
+            ],
+            [
+              -70,
+              295
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              -70,
+              295
+            ],
+            [
+              -70,
+              330
+            ]
+          ],
+          "dst": "1 - w[k-1]",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              -70,
+              295
+            ],
+            [
+              -70,
+              265
+            ]
+          ],
+          "dst": "1 - w",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "src": "speed",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              -165,
+              250
+            ],
+            [
+              -155,
+              250
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              -155,
+              250
+            ],
+            [
+              -155,
+              345
+            ],
+            [
+              -145,
+              345
+            ]
+          ],
+          "dst": "w[k-1]",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              -155,
+              250
+            ],
+            [
+              -85,
+              250
+            ]
+          ],
+          "dst": "1 - w",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "P_ref hold",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              185,
+              70
+            ],
+            [
+              249,
+              70
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              249,
+              70
+            ],
+            [
+              285,
+              70
+            ]
+          ],
+          "dst": "Pe + droop1",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              249,
+              70
+            ],
+            [
+              249,
+              185
+            ],
+            [
+              225,
+              185
+            ]
+          ],
+          "dst": "P_ref[k-1]",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "P_ref[k-1]",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            185,
+            185
+          ],
+          [
+            135,
+            185
+          ],
+          [
+            135,
+            105
+          ],
+          [
+            145,
+            105
+          ]
+        ],
+        "dst": "P_ref hold",
+        "dt": "inport",
+        "dp": 3
+      }
+    },
+    {
+      "src": "pu",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              -25,
+              35
+            ],
+            [
+              7,
+              35
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              7,
+              35
+            ],
+            [
+              7,
+              0
+            ],
+            [
+              25,
+              0
+            ]
+          ],
+          "dst": "Goto1",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              7,
+              35
+            ],
+            [
+              112,
+              35
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 4,
+          "parent": 3,
+          "points": [
+            [
+              112,
+              35
+            ],
+            [
+              145,
+              35
+            ]
+          ],
+          "dst": "P_ref hold",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 5,
+          "parent": 3,
+          "points": [
+            [
+              112,
+              35
+            ],
+            [
+              112,
+              -20
+            ],
+            [
+              620,
+              -20
+            ]
+          ],
+          "dst": "Pe + droop",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "src": "Pe[k-1]",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            -90,
+            35
+          ],
+          [
+            -75,
+            35
+          ]
+        ],
+        "dst": "pu",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Pe",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            -150,
+            35
+          ],
+          [
+            -130,
+            35
+          ]
+        ],
+        "dst": "Pe[k-1]",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "HPP/Network/Network model/Simscape/grid/Machine/governor"
+}

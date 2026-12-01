@@ -21,5 +21,9 @@ function cases = grid_machine()
         "machine, loss 3.5 %"       [loss, {"grid.source", 2}]
         "machine, dip 0.5, 10 us trap"   [T, dip, {"grid.source", 2, "grid.sys.tOn", 0.8, "net.emtTs", 10e-6, "net.emtSolver", 2}]
         "ideal, dip 0.5, 10 us trap"     [T, dip, {"net.emtTs", 10e-6, "net.emtSolver", 2}]
+        "machine, no dip, 10 us trap, 0.3 s (EMT start-up check)"   {"sim.Tstop", 0.3, "grid.source", 2, ...
+                                         "grid.sys.tOn", 0.8, "net.emtTs", 10e-6, "net.emtSolver", 2}
+        "ideal, no dip, 10 us trap, 0.3 s (EMT start-up check)"   {"sim.Tstop", 0.3, ...
+                                         "net.emtTs", 10e-6, "net.emtSolver", 2}
     });
 end

@@ -1,0 +1,332 @@
+{
+  "blocks": [
+    {
+      "name": "v",
+      "type": "Inport",
+      "pos": [
+        20,
+        38,
+        50,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Park v",
+      "type": "SubSystem",
+      "pos": [
+        200,
+        22,
+        270,
+        113
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "clock",
+      "type": "DigitalClock",
+      "pos": [
+        60,
+        80,
+        100,
+        100
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "pu",
+      "type": "Gain",
+      "pos": [
+        435,
+        40,
+        485,
+        70
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "v 0 unused",
+      "type": "Terminator",
+      "pos": [
+        335,
+        92,
+        350,
+        108
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "v dq0",
+      "type": "Demux",
+      "pos": [
+        300,
+        25,
+        305,
+        115
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "w0 t",
+      "type": "Gain",
+      "pos": [
+        130,
+        75,
+        170,
+        105
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "|v|",
+      "type": "Math",
+      "pos": [
+        370,
+        25,
+        405,
+        85
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_T",
+      "type": "Outport",
+      "pos": [
+        600,
+        48,
+        630,
+        62
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "pu",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            490,
+            55
+          ],
+          [
+            595,
+            55
+          ]
+        ],
+        "dst": "V_T",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "|v|",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            410,
+            55
+          ],
+          [
+            430,
+            55
+          ]
+        ],
+        "dst": "pu",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v dq0",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            310,
+            70
+          ],
+          [
+            365,
+            70
+          ]
+        ],
+        "dst": "|v|",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "v dq0",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            310,
+            40
+          ],
+          [
+            365,
+            40
+          ]
+        ],
+        "dst": "|v|",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v dq0",
+      "sp": 3,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            310,
+            100
+          ],
+          [
+            330,
+            100
+          ]
+        ],
+        "dst": "v 0 unused",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Park v",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            275,
+            70
+          ],
+          [
+            295,
+            70
+          ]
+        ],
+        "dst": "v dq0",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "w0 t",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            175,
+            90
+          ],
+          [
+            195,
+            90
+          ]
+        ],
+        "dst": "Park v",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "v",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            45
+          ],
+          [
+            195,
+            45
+          ]
+        ],
+        "dst": "Park v",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "clock",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            105,
+            90
+          ],
+          [
+            125,
+            90
+          ]
+        ],
+        "dst": "w0 t",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "HPP/Network/Network model/Simscape/grid/Machine/terminal voltage"
+}

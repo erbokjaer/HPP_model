@@ -74,8 +74,9 @@ function grid = gridParameters()
     %             with an ST1C exciter, a droop governor (sys.R, sys.Tg) and
     %             a turbine lag (sys.Tt), a load at its terminal and a line
     %             to the POC; the grid frequency is its speed. The dip is a
-    %             three-phase fault at its terminal (dip.t0, dip.dur), its
-    %             resistance set for a residual voltage of about 1 - depth;
+    %             three-phase resistive fault (Fault block, dip.t0, dip.dur)
+    %             at the POC side of the line, its resistance set for a POC
+    %             voltage of about 1 - depth (inductive: an open point);
     %             sys.dist.dP steps its mechanical power reference at
     %             dist.t0; until sys.tOn its mechanical power follows its
     %             electrical power (balanced while the HPP ramps up, as the

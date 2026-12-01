@@ -1675,7 +1675,8 @@ function gridMachineChoice(c, lib)
     % gridParameters, deriveParameters/gridMachine). Physical part on this
     % level, the controls in three sub-blocks:
     %   ~ -- line (Rl, Ll) -- machine terminal: Synchronous Machine Round
-    %   Rotor (standard data, Ssys, Vpoc), load Pload, fault (the dip),
+    %   Rotor (standard data, Ssys, Vpoc), load Pload, fault (the dip: an
+    %   R-L branch to ground switched by a breaker),
     %   voltage sensor; field circuit (per unit) on the left; shaft below:
     %   inertia 2 H Ssys / w0^2 at w0, damper D Ssys / w0^2 (load damping),
     %   torque source, speed sensor
@@ -1711,10 +1712,42 @@ function gridMachineChoice(c, lib)
     for k = md, set_param(c + "/machine", k, sm + "." + k); end
     add_block("ee_lib/Passive/RLC Assemblies/Wye-Connected Load", c + "/load", "Position", [960 300 1020 360], ...
         "VRated", "p.grid.Vpoc", "FRated", "HPP_f0", "P", sm + ".Pload*" + sm + ".S", "Orientation", "down");
-    add_block("ee_lib/Utilities/Fault (Three-Phase)", c + "/fault", "Position", [1060 300 1120 360], ...
-        "fault_type_option", "ee.enum.fault_type_option.abcg", "R_pn_fault", sm + ".Rfault", ...
-        "enable_temporal_fault", "ee.enum.enable.yes", "fault_start_time", "p.grid.dip.t0", ...
-        "fault_duration", "p.grid.dip.dur");
+    % the dip: a three-phase resistive fault to ground at the POC side of
+    % the line (the Fault (Three-Phase) block, its own timing dip.t0,
+    % dip.dur, all phases at once; without a dip after the run), Rf for a
+    % POC voltage of about 1 - depth: |Rf / (Rf + Zsc)| = 1 - depth (as E
+    % behind Zg with the ideal source); the line limits the machine's fault
+    % current, the load stays behind it. Rf as a series resistor (fault R)
+    % in front of the faults: a Fault block directly on the POC node makes
+    % Simscape's EMT start-up fail (the machine starts at 0 V). Then a
+    % current sensor and three single-phase Fault blocks to ground (1 mOhm
+    % faulted, 1 MOhm open: infinite also breaks the EMT start-up), each
+    % triggered by fault control: on from dip.t0 to dip.t0 + dip.dur; in
+    % EMT each phase then clears at its next current zero, as an arc or a
+    % breaker (all at once mid-cycle cuts the line's current: a spike of
+    % ~100 pu); in phasor mode all at once. Resistive for now (inductive:
+    % an open point)
+    add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), c + "/fault R", "component_structure", ...
+        "ee.enum.rlc.structure.R", "R_conf", "runtime", "R", sm + ".Rfault", "Orientation", "down", ...
+        "Position", [1265 300 1315 350]);
+    add_block(lib("Sensors & Transducers/Current Sensor (Three-Phase)"), c + "/fault i sensor", ...
+        "Position", [1260 390 1300 430]);
+    add_block("nesl_utility/PS-Simulink Converter", c + "/fault i", "Unit", "A", "Position", [1320 400 1340 420]);
+    add_block(sprintf("ee_lib/Connectors &\nReferences/Phase Splitter"), c + "/fault split", ...
+        "Position", [1260 470 1290 530]);
+    fp = ["a", "b", "c"];
+    for k = 1:3
+        add_block("ee_lib/Utilities/Fault", c + "/fault " + fp(k), "R_unfaulted", "1e6", "R_faulted", "1e-3", ...
+            "enable_temporal_fault", "ee.enum.enable.no", "enable_external_fault", "ee.enum.enable.yes", ...
+            "fault_condition", "ee.enum.fault_condition.fgt", "fault_threshold", "0.5", ...
+            "fault_resettable", "ee.enum.enable.yes", "Position", [1330, 460 + 30*(k-1), 1370, 480 + 30*(k-1)]);
+        add_block("nesl_utility/Simulink-PS Converter", c + "/fault in " + fp(k), ...
+            "Position", [1300, 545 + 30*(k-1), 1315, 560 + 30*(k-1)]);
+    end
+    add_block(sprintf("ee_lib/Connectors &\nReferences/Phase Splitter"), c + "/fault join", ...
+        "Orientation", "left", "Position", [1410 470 1440 530]);
+    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/fault gn", "Position", [1470 490 1500 505]);
+    faultControl(c + "/fault control", [1160 540 1260 640]);
     add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), c + "/v sensor", ...
         "Orientation", "down", "Position", [870 300 920 340]);
     add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/v gn", "Position", [880 400 910 415]);
@@ -1731,9 +1764,25 @@ function gridMachineChoice(c, lib)
     add_block("simulink/Sinks/Terminator", c + "/Q unused", "Position", [1000 240 1015 255]);
     add_line(c, "Pe meter/2", "Q unused/1");
     add_line(c, mt.RConn(3), h("n gnd").LConn(1), "autorouting", "on");
-    for x = ["load", "fault", "v sensor"]
+    for x = ["load", "v sensor"]
         add_line(c, h("line").LConn(1), h(x).LConn(1), "autorouting", "on");
     end
+    % POC side of the line -> fault R -> i sensor (LConn 1 ~1; RConn 1 I,
+    % 2 ~2) -> split -> fault a, b, c (+ LConn 1, F LConn 2; - RConn 1) ->
+    % join -> ground; fault control: i -> trigger per phase
+    add_line(c, h("line").RConn(1), h("fault R").LConn(1), "autorouting", "on");
+    add_line(c, h("fault R").RConn(1), h("fault i sensor").LConn(1), "autorouting", "on");
+    add_line(c, h("fault i sensor").RConn(2), h("fault split").LConn(1), "autorouting", "on");
+    add_line(c, h("fault i sensor").RConn(1), h("fault i").LConn(1), "autorouting", "on");
+    add_line(c, "fault i/1", "fault control/1", "autorouting", "smart");
+    for k = 1:3
+        f = "fault " + fp(k);
+        add_line(c, h("fault split").RConn(k), h(f).LConn(1), "autorouting", "on");
+        add_line(c, h(f).RConn(1), h("fault join").RConn(k), "autorouting", "on");
+        add_line(c, "fault control/" + k, "fault in " + fp(k) + "/1", "autorouting", "smart");
+        add_line(c, h("fault in " + fp(k)).RConn(1), h(f).LConn(2), "autorouting", "on");
+    end
+    add_line(c, h("fault join").LConn(1), h("fault gn").LConn(1), "autorouting", "on");
     add_line(c, h("load").RConn(1), h("load gnd").LConn(1), "autorouting", "on");
     add_line(c, h("v sensor").RConn(2), h("v gn").LConn(1), "autorouting", "on");
     add_block("nesl_utility/PS-Simulink Converter", c + "/pu", "Position", [860 140 875 155]);
@@ -1922,7 +1971,121 @@ function gridMachineChoice(c, lib)
     add_line(c, "f to Ts/1", "f/1");
     set_param(c, "Description", "Grid as an aggregated synchronous machine (round rotor, p.grid.sm, inertia p.grid.sys.H " + ...
         "on Ssys) with an ST1C exciter and a droop governor with turbine lag, a load at its terminal and a line to the " + ...
-        "POC (SCR unchanged); the dip is a three-phase fault at its terminal. f = its speed.");
+        "POC (SCR unchanged); the dip is a three-phase resistive fault (Fault block) at the POC side of the line. " + ...
+        "f = its speed.");
+    gridMachineLayouts(c);
+end
+
+function faultControl(b, pos)
+    % Trigger of the three single-phase faults of the grid machine (1 =
+    % faulted), at the network step: on from dip.t0 to dip.t0 + dip.dur
+    % (p.grid.sm.faultOn: a dip at all); in EMT (HPP_simscape == 2) each
+    % phase then stays on until its current changes sign (current zero, as
+    % an arc or a breaker): f = window | (emt & after & f[k-1] & ~zc),
+    % zc = sign(i[k-1]) ~= sign(i[k-2]) (the fault currents one and two
+    % steps old: no algebraic loop through the network). In 1 i_abc [A];
+    % out 1-3 f_a, f_b, f_c.
+    add_block("built-in/Subsystem", b, "Position", pos);
+    T = "HPP_Tnet";
+    add_block("simulink/Sources/In1", b + "/i", "Port", "1", "Position", [20 203 50 217]);
+    % window, after
+    add_block("simulink/Sources/Step", b + "/on", "Time", "p.grid.dip.t0", "Before", "0", ...
+        "After", "p.grid.sm.faultOn", "SampleTime", T, "Position", [100 40 130 70]);
+    add_block("simulink/Sources/Step", b + "/off", "Time", "p.grid.dip.t0 + p.grid.dip.dur", "Before", "0", ...
+        "After", "p.grid.sm.faultOn", "SampleTime", T, "Position", [100 100 130 130]);
+    add_block("simulink/Math Operations/Sum", b + "/window", "Inputs", "|+-", "IconShape", "round", ...
+        "Position", [170 45 190 65]);
+    add_line(b, "on/1", "window/1");  add_line(b, "off/1", "window/2", "autorouting", "smart");
+    add_block("simulink/Logic and Bit Operations/Compare To Constant", b + "/in window", "relop", ">", ...
+        "const", "0.5", "Position", [220 40 270 70]);
+    add_line(b, "window/1", "in window/1");
+    add_block("simulink/Logic and Bit Operations/Compare To Constant", b + "/after", "relop", ">", ...
+        "const", "0.5", "Position", [220 100 270 130]);
+    add_line(b, "off/1", "after/1", "autorouting", "smart");
+    add_block("simulink/Sources/Constant", b + "/EMT", "Value", "HPP_simscape == 2", "OutDataTypeStr", "boolean", ...
+        "SampleTime", T, "Position", [220 150 270 170]);
+    % current zero: sign change between the last two steps
+    add_block("simulink/Discrete/Unit Delay", b + "/i[k-1]", "SampleTime", T, "InitialCondition", "[0 0 0]", ...
+        "Position", [80 195 110 225]);
+    add_block("simulink/Discrete/Unit Delay", b + "/i[k-2]", "SampleTime", T, "InitialCondition", "[0 0 0]", ...
+        "Position", [140 240 170 270]);
+    add_line(b, "i/1", "i[k-1]/1");  add_line(b, "i[k-1]/1", "i[k-2]/1", "autorouting", "smart");
+    add_block("simulink/Math Operations/Sign", b + "/sign 1", "Position", [200 195 230 225]);
+    add_block("simulink/Math Operations/Sign", b + "/sign 2", "Position", [200 240 230 270]);
+    add_line(b, "i[k-1]/1", "sign 1/1");  add_line(b, "i[k-2]/1", "sign 2/1");
+    add_block("simulink/Logic and Bit Operations/Relational Operator", b + "/same sign", "Operator", "==", ...
+        "Position", [260 200 290 260]);
+    add_line(b, "sign 1/1", "same sign/1");  add_line(b, "sign 2/1", "same sign/2");
+    % f = window | (EMT & after & f[k-1] & same sign)
+    add_block("simulink/Discrete/Unit Delay", b + "/f[k-1]", "SampleTime", T, "InitialCondition", "[0 0 0]", ...
+        "Orientation", "left", "Position", [380 300 410 330]);
+    add_block("simulink/Signal Attributes/Data Type Conversion", b + "/f bool", "OutDataTypeStr", "boolean", ...
+        "Position", [300 300 340 330], "Orientation", "left");
+    add_block("simulink/Logic and Bit Operations/Logical Operator", b + "/hold", "Operator", "AND", ...
+        "Inputs", "4", "Position", [340 110 370 270]);
+    add_line(b, "after/1", "hold/1", "autorouting", "smart");  add_line(b, "EMT/1", "hold/2", "autorouting", "smart");
+    add_line(b, "f bool/1", "hold/3", "autorouting", "smart");  add_line(b, "same sign/1", "hold/4", "autorouting", "smart");
+    add_block("simulink/Logic and Bit Operations/Logical Operator", b + "/f", "Operator", "OR", ...
+        "Inputs", "2", "Position", [420 50 450 180]);
+    add_line(b, "in window/1", "f/1", "autorouting", "smart");  add_line(b, "hold/1", "f/2", "autorouting", "smart");
+    add_block("simulink/Signal Attributes/Data Type Conversion", b + "/to double", "OutDataTypeStr", "double", ...
+        "Position", [480 100 520 130]);
+    add_line(b, "f/1", "to double/1");
+    add_line(b, "to double/1", "f[k-1]/1", "autorouting", "smart");  add_line(b, "f[k-1]/1", "f bool/1");
+    add_block("simulink/Signal Routing/Demux", b + "/abc", "Outputs", "3", "Position", [560 70 565 160]);
+    add_line(b, "to double/1", "abc/1");
+    n = ["f_a", "f_b", "f_c"];
+    for k = 1:3
+        add_block("simulink/Sinks/Out1", b + "/" + n(k), "Port", num2str(k), "Position", [610, 73 + 30*(k-1), 640, 87 + 30*(k-1)]);
+        add_line(b, "abc/" + k, n(k) + "/1");
+    end
+    set_param(b, "Description", "Fault trigger per phase: on from dip.t0 to dip.t0 + dip.dur; in EMT each phase " + ...
+        "clears at its next current zero after that (an arc or a breaker), in phasor mode all at once.");
+end
+
+function gridMachineLayouts(c)
+    % the user's hand layouts (captureLayout, 2026-12-01),
+    % models/layout/grid_machine: governor and terminal voltage in full
+    % (applyLayout); this level (physical lines) block positions only, then
+    % the lines routed by Simulink. The fault sits at the POC side of the
+    % line, below it.
+    d = fullfile(currentProject().RootFolder, "models", "layout", "grid_machine");
+    for lv = ["governor", "terminal voltage"]
+        f = fullfile(d, lv + ".json");
+        if isfile(f), applyLayout(c + "/" + lv, f); end
+    end
+    f = fullfile(d, "main.json");
+    if ~isfile(f), return, end
+    S = jsondecode(fileread(f, "Encoding", "UTF-8"));
+    B = S.blocks;  if iscell(B), B = [B{:}]; end
+    for b = B(:)'
+        if any(string(b.type) == ["Goto", "From"]), continue, end
+        n = string(b.name);
+        if n == "fault", continue, end               % now at the POC side, below
+        full = c + "/" + n;
+        if getSimulinkBlockHandle(full) == -1, continue, end
+        set_param(full, "Orientation", b.orient, "Position", b.pos(:)');
+    end
+    % the fault below the POC end of the line: resistor, current sensor,
+    % split, the three faults, join, ground in a row; fault control below
+    p = get_param(c + "/line", "Position");  x = p(3) + 40;  y = p(4) + 40;
+    set_param(c + "/fault R", "Orientation", "down", "Position", [x + 5, y, x + 55, y + 50]);
+    set_param(c + "/fault i sensor", "Position", [x + 10, y + 80, x + 50, y + 120]);
+    set_param(c + "/fault i", "Position", [x + 70, y + 80, x + 90, y + 100]);
+    set_param(c + "/fault split", "Position", [x + 10, y + 150, x + 40, y + 210]);
+    fp = ["a", "b", "c"];
+    for k = 1:3
+        set_param(c + "/fault " + fp(k), "Position", [x + 80, y + 140 + 30*(k-1), x + 120, y + 160 + 30*(k-1)]);
+        set_param(c + "/fault in " + fp(k), "Position", [x + 40, y + 240 + 25*(k-1), x + 55, y + 255 + 25*(k-1)]);
+    end
+    set_param(c + "/fault join", "Position", [x + 160, y + 150, x + 190, y + 210]);
+    set_param(c + "/fault gn", "Position", [x + 220, y + 172, x + 250, y + 187]);
+    set_param(c + "/fault control", "Position", [x - 120, y + 230, x - 20, y + 320]);
+    L = find_system(c, "SearchDepth", 1, "FindAll", "on", "Type", "line");
+    try
+        Simulink.BlockDiagram.routeLine(L);
+    catch
+    end
 end
 
 function newSub(b, pos, ins, outs)

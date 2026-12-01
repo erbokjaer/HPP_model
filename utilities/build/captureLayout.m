@@ -32,6 +32,9 @@ for l = L(:)'
     if get_param(l, "LineParent") ~= -1, continue, end
     sp = get_param(l, "SrcPortHandle");
     if sp < 0, continue, end
+    % signal lines only: physical (Simscape) lines have no direction and
+    % may form loops; applyLayout keeps them (positions only on such levels)
+    if get_param(sp, "PortType") ~= "outport", continue, end
     segs = struct("id", {}, "parent", {}, "points", {}, "dst", {}, "dt", {}, "dp", {});
     segs = walk(l, 0, segs);
     S.trees(end+1) = struct("src", string(get_param(get_param(sp, "Parent"), "Name")), ...
