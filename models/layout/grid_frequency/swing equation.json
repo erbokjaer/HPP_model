@@ -1,0 +1,1071 @@
+{
+  "blocks": [
+    {
+      "name": "dPh",
+      "type": "Inport",
+      "pos": [
+        -75,
+        33,
+        -45,
+        47
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "dPd",
+      "type": "Inport",
+      "pos": [
+        -75,
+        88,
+        -45,
+        102
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "active",
+      "type": "Inport",
+      "pos": [
+        -75,
+        143,
+        -45,
+        157
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "- xg",
+      "type": "Sum",
+      "pos": [
+        855,
+        80,
+        875,
+        100
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "-1",
+      "type": "Gain",
+      "pos": [
+        640,
+        65,
+        690,
+        95
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "2 H",
+      "type": "Constant",
+      "pos": [
+        200,
+        48,
+        290,
+        72
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "D",
+      "type": "Gain",
+      "pos": [
+        310,
+        130,
+        360,
+        160
+      ],
+      "orient": "left",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Pm state",
+      "type": "SubSystem",
+      "pos": [
+        1590,
+        125,
+        1700,
+        185
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "R",
+      "type": "Constant",
+      "pos": [
+        690,
+        133,
+        755,
+        157
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Sum",
+      "type": "Sum",
+      "pos": [
+        15,
+        30,
+        35,
+        50
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "Sum1",
+      "type": "Sum",
+      "pos": [
+        80,
+        30,
+        100,
+        50
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|++",
+      "tag": ""
+    },
+    {
+      "name": "Sum2",
+      "type": "Sum",
+      "pos": [
+        145,
+        30,
+        165,
+        50
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "Tg",
+      "type": "Constant",
+      "pos": [
+        895,
+        98,
+        965,
+        122
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Tt",
+      "type": "Constant",
+      "pos": [
+        1395,
+        138,
+        1465,
+        162
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "active from 1",
+      "type": "From",
+      "pos": [
+        365,
+        69,
+        425,
+        91
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "active"
+    },
+    {
+      "name": "active from 2",
+      "type": "From",
+      "pos": [
+        1085,
+        119,
+        1145,
+        141
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "active"
+    },
+    {
+      "name": "active from 3",
+      "type": "From",
+      "pos": [
+        1495,
+        159,
+        1555,
+        181
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "active"
+    },
+    {
+      "name": "active goto",
+      "type": "Goto",
+      "pos": [
+        -35,
+        139,
+        25,
+        161
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "active"
+    },
+    {
+      "name": "w state",
+      "type": "SubSystem",
+      "pos": [
+        460,
+        35,
+        570,
+        95
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "xg - Pm",
+      "type": "Sum",
+      "pos": [
+        1350,
+        120,
+        1370,
+        140
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "xg state",
+      "type": "SubSystem",
+      "pos": [
+        1170,
+        85,
+        1280,
+        145
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "÷ 2H",
+      "type": "Product",
+      "pos": [
+        310,
+        30,
+        345,
+        70
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "÷ R",
+      "type": "Product",
+      "pos": [
+        795,
+        70,
+        830,
+        110
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "÷ Tg",
+      "type": "Product",
+      "pos": [
+        1000,
+        80,
+        1035,
+        120
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "÷ Tt",
+      "type": "Product",
+      "pos": [
+        1485,
+        120,
+        1520,
+        160
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "w",
+      "type": "Outport",
+      "pos": [
+        705,
+        43,
+        735,
+        57
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "Sum1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            105,
+            40
+          ],
+          [
+            140,
+            40
+          ]
+        ],
+        "dst": "Sum2",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Sum",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            40,
+            40
+          ],
+          [
+            75,
+            40
+          ]
+        ],
+        "dst": "Sum1",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "active from 3",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1560,
+            170
+          ],
+          [
+            1585,
+            170
+          ]
+        ],
+        "dst": "Pm state",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "active from 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1150,
+            130
+          ],
+          [
+            1165,
+            130
+          ]
+        ],
+        "dst": "xg state",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "active from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            430,
+            80
+          ],
+          [
+            455,
+            80
+          ]
+        ],
+        "dst": "w state",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "active",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            -40,
+            150
+          ],
+          [
+            -40,
+            150
+          ]
+        ],
+        "dst": "active goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "÷ Tt",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1525,
+            140
+          ],
+          [
+            1585,
+            140
+          ]
+        ],
+        "dst": "Pm state",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Tt",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1470,
+            150
+          ],
+          [
+            1480,
+            150
+          ]
+        ],
+        "dst": "÷ Tt",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "xg - Pm",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1375,
+            130
+          ],
+          [
+            1480,
+            130
+          ]
+        ],
+        "dst": "÷ Tt",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "÷ Tg",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1040,
+            100
+          ],
+          [
+            1165,
+            100
+          ]
+        ],
+        "dst": "xg state",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Tg",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            970,
+            110
+          ],
+          [
+            995,
+            110
+          ]
+        ],
+        "dst": "÷ Tg",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "- xg",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            880,
+            90
+          ],
+          [
+            995,
+            90
+          ]
+        ],
+        "dst": "÷ Tg",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "xg state",
+      "sp": 2,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              1285,
+              130
+            ],
+            [
+              1299,
+              130
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              1299,
+              130
+            ],
+            [
+              1345,
+              130
+            ]
+          ],
+          "dst": "xg - Pm",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              1299,
+              130
+            ],
+            [
+              1299,
+              169
+            ],
+            [
+              865,
+              169
+            ],
+            [
+              865,
+              105
+            ]
+          ],
+          "dst": "- xg",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "src": "÷ R",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            835,
+            90
+          ],
+          [
+            850,
+            90
+          ]
+        ],
+        "dst": "- xg",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "R",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            760,
+            145
+          ],
+          [
+            775,
+            145
+          ],
+          [
+            775,
+            100
+          ],
+          [
+            790,
+            100
+          ]
+        ],
+        "dst": "÷ R",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "-1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            695,
+            80
+          ],
+          [
+            790,
+            80
+          ]
+        ],
+        "dst": "÷ R",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "w state",
+      "sp": 2,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              575,
+              80
+            ],
+            [
+              594,
+              80
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              594,
+              80
+            ],
+            [
+              635,
+              80
+            ]
+          ],
+          "dst": "-1",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              594,
+              80
+            ],
+            [
+              594,
+              145
+            ],
+            [
+              365,
+              145
+            ]
+          ],
+          "dst": "D",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "w state",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            575,
+            50
+          ],
+          [
+            700,
+            50
+          ]
+        ],
+        "dst": "w",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "÷ 2H",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            350,
+            50
+          ],
+          [
+            455,
+            50
+          ]
+        ],
+        "dst": "w state",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "2 H",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            295,
+            60
+          ],
+          [
+            305,
+            60
+          ]
+        ],
+        "dst": "÷ 2H",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "Sum2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            170,
+            40
+          ],
+          [
+            305,
+            40
+          ]
+        ],
+        "dst": "÷ 2H",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "D",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            305,
+            145
+          ],
+          [
+            155,
+            145
+          ],
+          [
+            155,
+            55
+          ]
+        ],
+        "dst": "Sum2",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "dPd",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            -40,
+            95
+          ],
+          [
+            25,
+            95
+          ],
+          [
+            25,
+            55
+          ]
+        ],
+        "dst": "Sum",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "dPh",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            -40,
+            40
+          ],
+          [
+            10,
+            40
+          ]
+        ],
+        "dst": "Sum",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Pm state",
+      "sp": 2,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              1705,
+              170
+            ],
+            [
+              1747,
+              170
+            ],
+            [
+              1747,
+              226
+            ],
+            [
+              1360,
+              226
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              1360,
+              226
+            ],
+            [
+              1360,
+              145
+            ]
+          ],
+          "dst": "xg - Pm",
+          "dt": "inport",
+          "dp": 2
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              1360,
+              226
+            ],
+            [
+              90,
+              226
+            ],
+            [
+              90,
+              55
+            ]
+          ],
+          "dst": "Sum1",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    }
+  ],
+  "system": "HPP/Network/Grid frequency/swing equation"
+}

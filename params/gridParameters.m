@@ -66,4 +66,31 @@ function grid = gridParameters()
     grid.sys.tOn   = 39;     % [s]  swing equation starts; the HPP ramps up until ~38 s
     grid.sys.dist.t0 = 40;   % [s]  disturbance (loss of generation)
     grid.sys.dist.dP = 0;    % [pu of Ssys] + = loss of generation / load increase
+
+    % Grid source of the Simscape network (compile-time, compileSignature):
+    %   1 (ideal)   E behind Zg; frequency and angle from the Grid frequency
+    %             block (imposed or swing equation, above); dips reduce E
+    %   2 (machine) an aggregated synchronous machine (round rotor, Ssys, H)
+    %             with an ST1C exciter, a droop governor (sys.R, sys.Tg) and
+    %             a turbine lag (sys.Tt), a load at its terminal and a line
+    %             to the POC; the grid frequency is its speed. The dip is a
+    %             three-phase fault at its terminal (dip.t0, dip.dur), its
+    %             resistance set for a residual voltage of about 1 - depth;
+    %             sys.dist.dP steps its mechanical power reference at
+    %             dist.t0; until sys.tOn its mechanical power follows its
+    %             electrical power (balanced while the HPP ramps up, as the
+    %             swing equation), then the governor takes over from that
+    %             point (primary control only). fev, fprof and pjump do not
+    %             apply.
+    % The nodal network always uses the ideal source.
+    grid.source = 1;         % 1 ideal, 2 synchronous machine (a number, so case sets can set it)
+    grid.sm.Pload = 0.5;     % [pu of Ssys] load at the machine terminal (the machine's initial output)
+    grid.sm.V0    = 1.0;     % [pu] terminal voltage, initial and exciter reference
+    % machine data (standard parameters, pu on Ssys; block defaults, Kundur)
+    grid.sm.Ra    = 0.003;   grid.sm.Xl    = 0.15;
+    grid.sm.Xd    = 1.81;    grid.sm.Xq    = 1.76;
+    grid.sm.Xdd   = 0.3;     grid.sm.Xqd   = 0.65;    % transient
+    grid.sm.Xddd  = 0.23;    grid.sm.Xqdd  = 0.25;    % subtransient
+    grid.sm.Td0d  = 8;       grid.sm.Tq0d  = 1;       % [s] open-circuit time constants
+    grid.sm.Td0dd = 0.03;    grid.sm.Tq0dd = 0.07;
 end

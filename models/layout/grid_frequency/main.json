@@ -1,0 +1,307 @@
+{
+  "blocks": [
+    {
+      "name": "POC meas",
+      "type": "Inport",
+      "pos": [
+        -120,
+        -97,
+        -90,
+        -83
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "1 + w",
+      "type": "Bias",
+      "pos": [
+        620,
+        -30,
+        665,
+        0
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "From",
+      "type": "From",
+      "pos": [
+        425,
+        145,
+        465,
+        175
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "t"
+    },
+    {
+      "name": "From1",
+      "type": "From",
+      "pos": [
+        165,
+        -30,
+        205,
+        0
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "t"
+    },
+    {
+      "name": "From2",
+      "type": "From",
+      "pos": [
+        -125,
+        -30,
+        -85,
+        0
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "t"
+    },
+    {
+      "name": "From3",
+      "type": "From",
+      "pos": [
+        875,
+        95,
+        915,
+        125
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "t"
+    },
+    {
+      "name": "Goto",
+      "type": "Goto",
+      "pos": [
+        -55,
+        80,
+        -15,
+        110
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "t"
+    },
+    {
+      "name": "HPP change",
+      "type": "SubSystem",
+      "pos": [
+        150,
+        -103,
+        270,
+        -52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "POC sel",
+      "type": "BusSelector",
+      "pos": [
+        -45,
+        -106,
+        -40,
+        -74
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "P_poc[k-1]",
+      "type": "UnitDelay",
+      "pos": [
+        35,
+        -105,
+        70,
+        -75
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "active",
+      "type": "SubSystem",
+      "pos": [
+        -50,
+        -30,
+        50,
+        0
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "disturbance",
+      "type": "SubSystem",
+      "pos": [
+        230,
+        -30,
+        350,
+        0
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "grid source angle",
+      "type": "SubSystem",
+      "pos": [
+        945,
+        65,
+        1085,
+        125
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "imposed",
+      "type": "SubSystem",
+      "pos": [
+        520,
+        140,
+        660,
+        180
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "swing",
+      "type": "Constant",
+      "pos": [
+        605,
+        23,
+        695,
+        47
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "swing equation",
+      "type": "SubSystem",
+      "pos": [
+        405,
+        -103,
+        550,
+        73
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "swing?",
+      "type": "Switch",
+      "pos": [
+        750,
+        -42,
+        800,
+        112
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "t",
+      "type": "DigitalClock",
+      "pos": [
+        -125,
+        80,
+        -85,
+        110
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f",
+      "type": "Outport",
+      "pos": [
+        1110,
+        28,
+        1140,
+        42
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "theta",
+      "type": "Outport",
+      "pos": [
+        1145,
+        88,
+        1175,
+        102
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [],
+  "system": "HPP/Network/Grid frequency"
+}

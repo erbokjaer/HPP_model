@@ -274,14 +274,17 @@ function buildNetwork(sys)
     add_block("simulink/Signal Routing/Bus Creator", sys + "/POC bus", "Inputs", "5", "Position", [0 0 6 250]);
     add_block("simulink/Sinks/Out1", sys + "/network", "Port", "1", "Position", [0 0 30 14]);
     add_block("simulink/Sinks/Out1", sys + "/POC meas", "Port", "2", "Position", [0 0 30 14]);
+    add_block("simulink/Sinks/Out1", sys + "/f sys", "Port", "3", "Position", [0 0 30 14]);
     rowsO = {
+        [stg("f grid", 0), stg(">f_sys")]
+        [stg("@f_sys", 0), stg("f sys")]
         [stg("@V_im", 0), stg("v_im prev"), stg(">v_im")]
         [stg("@P_plant_pu", 0), stg("P_plant to SI"), stg(">P_plant")]
         [stg("@Q_plant_pu", 0), stg("Q_plant to SI"), stg(">Q_plant")]
         [stg("@I_re", 0), stg("i_re prev"), stg(">i_re")]
         [stg("@I_im", 0), stg("i_im prev"), stg(">i_im")]
         [stg("@V_re", 0), stg("v_re prev"), stg("network bus", 1, {2, "@v_im"; 3, "@P_plant"; 4, "@Q_plant"; ...
-         5, "@V_bus"; 6, "f grid"; 7, "@V_bus_re"; 8, "@V_bus_im"; 9, "@i_re"; 10, "@i_im"}), stg("network")]
+         5, "@V_bus"; 6, "@f_sys"; 7, "@V_bus_re"; 8, "@V_bus_im"; 9, "@i_re"; 10, "@i_im"}), stg("network")]
         [stg("@P_poc_pu", 0), stg("P_poc to SI"), stg(">P_poc")]
         [stg("@Q_poc_pu", 0), stg("Q_poc to SI"), stg(">Q_poc")]
         [stg("@P_poc", 0), stg("POC bus", 1, {2, "@Q_poc"; 3, "@V_poc"; 4, "@V_poc_re"; 5, "@V_poc_im"}), stg("POC meas")]};
@@ -1056,6 +1059,7 @@ function buildNetworkVariants(sys, p)
     add_block("simulink/Sources/In1", sys + "/theta", "Port", "5", "Position", [40 200 70 214]);
     add_block("simulink/Sinks/Out1", sys + "/network", "Port", "1", "Position", [520 60 550 74]);
     add_block("simulink/Sinks/Out1", sys + "/POC meas", "Port", "2", "Position", [520 120 550 134]);
+    add_block("simulink/Sinks/Out1", sys + "/f sys", "Port", "3", "Position", [520 180 550 194]);
     set_param(sys, "VariantActivationTime", "update diagram", "Description", ...
         "Network model, chosen per run: Nodal (HPP_network = 1, fast nodal solver) or Simscape " + ...
         "(HPP_network = 2, Simscape Electrical, phasor or EMT mode by HPP_simscape). See runCase, option Network.");
@@ -1083,7 +1087,8 @@ function buildNetworkBlock(sys, p)
     % impedance, so it belongs to the network.
     % In: 1-3 current injections per plant.
     % Out: 1 network bus (f = system frequency, for the plant meters),
-    % 2 POC bus, 3 system frequency f [pu].
+    % 2 POC bus, 3 system frequency f [pu] (from the network model: the
+    % grid machine's speed with the synchronous-machine grid source).
     newSubsystem(sys);
     tags = ["wpp", "spp", "bess"];
     buildNetworkVariants(sys + "/Network model", p);
@@ -1121,13 +1126,11 @@ function buildNetworkBlock(sys, p)
     f1 = addFrom(sys, "POC_fb", grey);  yg = portY(sys + "/Grid frequency", "in", 1);
     set_param(sys + "/" + f1, "Position", [120 - w1, yg - 11, 120, yg + 11]);
     ln(sys, f1 + "/1", "Grid frequency/1", "");
-    g2 = addGoto(sys, "f_sys", grey);  gp = get_param(sys + "/" + g2, "Position");  w2 = gp(3) - gp(1);
-    yf1 = portY(sys + "/Grid frequency", "out", 1);
-    set_param(sys + "/" + g2, "Position", [350, yf1 - 40, 350 + w2, yf1 - 18]);
-    ln(sys, "Grid frequency/1", g2 + "/1", "");
-    f2 = addFrom(sys, "f_sys", grey);
-    set_param(sys + "/" + f2, "Position", [720 - w2, yf - 11, 720, yf + 11]);
-    ln(sys, f2 + "/1", "f sys/1", "");
+    % f sys: the system frequency the network uses (Grid frequency, or the
+    % grid machine's speed in the Simscape network with HPP_gridSource 2)
+    yo3 = yo(3);
+    set_param(sys + "/f sys", "Position", [760, yo3 - 7, 790, yo3 + 7]);
+    ln(sys, "Network model/3", "f sys/1", "f");
     set_param(sys, "Description", "Grid and network: Grid frequency (imposed or swing equation, angle of " + ...
         "the grid source) and Network model (nodal or Simscape, chosen per run by HPP_network).");
 end
@@ -1179,6 +1182,33 @@ function buildGridFrequency(sys)
         "swing equation (p.grid.sys.swing = 1). See params/gridParameters.m.";
     mk.Display = "disp('grid frequency')";
     set_param(sys, "BackgroundColor", areaColor("interface"));
+    gridFrequencyLayouts(sys);
+end
+
+function gridFrequencyLayouts(sys)
+    % the user's hand layouts (captureLayout, 2026-12-01):
+    % models/layout/grid_frequency/<level>.json ("main" for sys itself);
+    % state.json for the three state blocks of the swing equation (w, xg,
+    % Pm: the same structure)
+    d = fullfile(currentProject().RootFolder, "models", "layout", "grid_frequency");
+    for f = string({dir(fullfile(d, "*.json")).name})
+        lv = extractBefore(f, ".json");
+        if lv == "main"
+            S = sys;
+        elseif lv == "state"
+            S = sys + "/swing equation/" + ["w state", "xg state", "Pm state"];
+        else
+            S = sys + "/" + replace(lv, " - ", "/");
+        end
+        for x = S
+            if getSimulinkBlockHandle(x) == -1, continue, end
+            r = applyLayout(x, fullfile(d, f));
+            if ~isempty(r.missing) || ~isempty(r.unplaced)
+                fprintf("  Grid frequency %s layout: not here: %s; placed by its neighbours: %s\n", lv, ...
+                    strjoin(r.missing, ", "), strjoin(r.unplaced, ", "));
+            end
+        end
+    end
 end
 
 function gfActivation(s)
@@ -1223,7 +1253,11 @@ function gfSwing(s)
     % row right to left, turbine row left to right back to the sum.
     yw = 80;  yd = 190;  yg = 300;  yt = 420;  ya = 520;
     portAt(s, "dPh", [20 yw-15]);  portAt(s, "dPd", [20 yw+5]);  portAt(s, "active", [20 ya]);  portAt(s, "w", [800 yw]);
-    pb(s, "sum", "Pm + dPh - dPd - D w", [140 yw], "Inputs", "++--");
+    % (dPh - dPd) + Pm - D w as three round sums (the user's layout)
+    for x = ["Sum", "Sum1", "Sum2"]
+        add_block("simulink/Math Operations/Sum", s + "/" + x, "IconShape", "round", "Position", [0 0 20 20]);
+    end
+    set_param(s + "/Sum", "Inputs", "|+-");  set_param(s + "/Sum1", "Inputs", "|++");  set_param(s + "/Sum2", "Inputs", "|+-");
     pb(s, "div", "÷ 2H", [230 yw+10]);  pk(s, "2 H", "2 * g.sys.H", [200 yw+70]);
     gfState(box(s, "w state", ["dx", "active"], ["x", "x_prev"], [330 yw-15 440 yw+45], "w = w[k-1] + Ts dw while active"));
     pb(s, "gain", "D", [320 yd], "Gain", "g.sys.D");  flip(s, "D");
@@ -1238,10 +1272,10 @@ function gfSwing(s)
     pb(s, "sum", "xg - Pm", [120 yt], "Inputs", "+-");
     pb(s, "div", "÷ Tt", [200 yt+10]);  pk(s, "Tt", "g.sys.Tt", [150 yt+60]);
     gfState(box(s, "Pm state", ["dx", "active"], ["x", "x_prev"], [290 yt-15 400 yt+45], "turbine output, forward Euler"));
-    ln(s, "Pm state/2", "Pm + dPh - dPd - D w/1", "Pm[k-1]");
-    ln(s, "dPh/1", "Pm + dPh - dPd - D w/2");  ln(s, "dPd/1", "Pm + dPh - dPd - D w/3");
-    ln(s, "D/1", "Pm + dPh - dPd - D w/4");
-    ln(s, "Pm + dPh - dPd - D w/1", "÷ 2H/1");  ln(s, "2 H/1", "÷ 2H/2");
+    ln(s, "dPh/1", "Sum/1");  ln(s, "dPd/1", "Sum/2");
+    ln(s, "Sum/1", "Sum1/1");  ln(s, "Pm state/2", "Sum1/2", "Pm[k-1]");
+    ln(s, "Sum1/1", "Sum2/1");  ln(s, "D/1", "Sum2/2");
+    ln(s, "Sum2/1", "÷ 2H/1");  ln(s, "2 H/1", "÷ 2H/2");
     ln(s, "÷ 2H/1", "w state/1", "dw");
     ln(s, "w state/1", "w/1", "w");  ln(s, "w state/2", "D/1", "w[k-1]");
     ln(s, "w state/2", "-1/1");  ln(s, "-1/1", "÷ R/1");  ln(s, "R/1", "÷ R/2");
@@ -1335,7 +1369,7 @@ function buildNetworkSimscape(sys, p)
     cm.meas = ["P_" + tags, "Q_" + tags, ...
                "vre_" + (1:nA), "vim_" + (1:nA), "ire_" + (1:nA), "iim_" + (1:nA), "v_re", "v_im", "i_re", "i_im", ...
                "P_plant", "Q_plant", "V_bus", "P_poc", "Q_poc", "V_poc", ...
-               "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im"];
+               "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im", "f_net", "f_grid_in"];
     hMid = [];
 
     % ================= inputs: the converters' modulation =================
@@ -1477,36 +1511,27 @@ function buildNetworkSimscape(sys, p)
     tp = get_param(H("HPP transformer").RConn(1), "Position");
     alignPhys(sys + "/POC meter", tp(1) + 60, tp(2));
     PL(H("HPP transformer").RConn(1), H("POC meter").LConn(1));
-    Zg = "(p.grid.Vpoc^2/(p.grid.SCR*p.grid.Pmax_poc))";
-    add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), sys + "/grid Zg", "component_structure", ...
-        "ee.enum.rlc.structure.SeriesRL", "R_conf", "runtime", "L_conf", "runtime", "R", Zg + "/sqrt(1+p.grid.XR^2)", ...
-        "L", Zg + "*p.grid.XR/sqrt(1+p.grid.XR^2)/(2*pi*" + f0 + ")", "Position", [0 0 60 40]);
+    % the grid: E behind Zg, or a synchronous machine with exciter and
+    % governor behind a line (gridSourceVariant, HPP_gridSource)
+    gridSourceVariant(sys + "/grid", lib);
     mp = get_param(H("POC meter").RConn(1), "Position");
-    alignPhys(sys + "/grid Zg", mp(1) + 180, mp(2));
-    PL(H("POC meter").RConn(1), H("grid Zg").LConn(1));
-    add_block(lib("Sources/Controlled Voltage Source (Three-Phase)"), sys + "/grid E", "input_option", ...
-        "ee.enum.inputType.singleFreqAC", "FRated", "HPP_f0", "Orientation", "left", "Position", [0 0 80 80]);
-    zp = get_param(H("grid Zg").RConn(1), "Position");
-    ep = get_param(sys + "/grid E", "Position");  er = get_param(H("grid E").RConn(1), "Position");
-    set_param(sys + "/grid E", "Position", ep + [zp(1) + 60 - ep(1), zp(2) - er(2), zp(1) + 60 - ep(1), zp(2) - er(2)]);
-    PL(H("grid Zg").RConn(1), H("grid E").RConn(1));
-    add_block(sprintf("ee_lib/Connectors &\nReferences/Electrical Reference"), sys + "/gE", "Position", [0 0 20 20]);
-    np = get_param(H("grid E").LConn(3), "Position");
-    set_param(sys + "/gE", "Position", [np(1) + 30, np(2) + 20, np(1) + 50, np(2) + 40]);
-    add_line(sys, H("grid E").LConn(3), H("gE").LConn(1), "autorouting", "on");
-    nm = ["E in", "E ph"];  un = ["V", "rad"];  tg = ["E_mag", "E_ph"];
-    for j = 1:2
-        add_block("nesl_utility/Simulink-PS Converter", sys + "/" + nm(j), "Unit", un(j), "Orientation", "left", ...
-            "Position", [0 0 20 20]);
-        pp = get_param(H("grid E").LConn(j), "Position");
-        set_param(sys + "/" + nm(j), "Position", [pp(1) + 40, pp(2) - 10, pp(1) + 60, pp(2) + 10]);
-        add_line(sys, H(nm(j)).RConn(1), H("grid E").LConn(j));
-        f = addFrom(sys, tg(j), tagColor(cm, tg(j)));
-        cp = get_param(sys + "/" + nm(j), "Position");  fpp = get_param(sys + "/" + f, "Position");
-        set_param(sys + "/" + f, "Position", round([cp(3) + 30, (cp(2)+cp(4))/2 - 11, cp(3) + 30 + fpp(3) - fpp(1), (cp(2)+cp(4))/2 + 11]));
-        add_line(sys, f + "/1", nm(j) + "/1");
-        blks = [blks, nm(j), f]; %#ok<AGROW>
+    alignPhys(sys + "/grid", mp(1) + 260, mp(2));
+    PL(H("POC meter").RConn(1), H("grid").LConn(1));
+    gi = ["E_mag", "E_ph", "f_grid_in"];
+    for j = 1:3
+        f = addFrom(sys, gi(j), tagColor(cm, gi(j)));
+        q = get_param(get_param(sys + "/grid", "PortHandles").Inport(j), "Position");
+        fpp = get_param(sys + "/" + f, "Position");  w = fpp(3) - fpp(1);
+        set_param(sys + "/" + f, "Position", round([q(1) - 30 - w, q(2) - 11, q(1) - 30, q(2) + 11]));
+        add_line(sys, f + "/1", "grid/" + j);
+        blks(end+1) = f; %#ok<AGROW>
     end
+    g = addGoto(sys, "f_net", tagColor(cm, "f_net"));
+    q = get_param(get_param(sys + "/grid", "PortHandles").Outport(1), "Position");
+    gp = get_param(sys + "/" + g, "Position");
+    set_param(sys + "/" + g, "Position", round([q(1) + 30, q(2) - 11, q(1) + 30 + gp(3) - gp(1), q(2) + 11]));
+    add_line(sys, "grid/1", g + "/1");
+    blks(end+1) = g;
     pq = ["P_poc", "Q_poc"];
     for j = 1:2
         g = addGoto(sys, pq(j), tagColor(cm, pq(j)));
@@ -1516,8 +1541,9 @@ function buildNetworkSimscape(sys, p)
         add_line(sys, "POC meter/" + j, g + "/1");
         blks(end+1) = g; %#ok<AGROW>
     end
-    blks = [blks, tapLabel(sys, "POC", H("POC meter").RConn(1)), "HPP transformer", "POC meter", "grid Zg", "grid E", "gE"];
-    hGrid = areaAround(sys, "HPP transformer 33-132 kV, POC meter and grid (E behind Zg)", blks, areaColor("interface"));
+    blks = [blks, tapLabel(sys, "POC", H("POC meter").RConn(1)), "HPP transformer", "POC meter", "grid"];
+    hGrid = areaAround(sys, "HPP transformer 33-132 kV, POC meter and grid (E behind Zg, or a synchronous machine)", ...
+        blks, areaColor("interface"));
 
     % (3) HPP bus and POC voltages, solver configuration
     gpos = get_param(hGrid, "Position");  yV = gpos(4) + 70;  blks = strings(0);
@@ -1544,7 +1570,6 @@ function buildNetworkSimscape(sys, p)
     solverVariant(sys + "/solver", [xH + 160, yV + 170, xH + 220, yV + 200]);
     blks = [blks, "solver", nodeLabel(sys, "HPP_bus", H("solver").RConn(1), "right")];
     hV = areaAround(sys, "Bus and POC voltages, solver configuration", blks, areaColor("interface"));
-    ep = get_param(sys + "/grid E", "Position");
 
     % ================= outputs =================
     gpos = get_param(hGrid, "Position");  xo = gpos(3) + 300;
@@ -1555,6 +1580,7 @@ function buildNetworkSimscape(sys, p)
     add_block("simulink/Signal Routing/Bus Creator", sys + "/POC bus", "Inputs", "5", "Position", [0 0 6 250]);
     add_block("simulink/Sinks/Out1", sys + "/network", "Port", "1", "Position", [0 0 30 14]);
     add_block("simulink/Sinks/Out1", sys + "/POC meas", "Port", "2", "Position", [0 0 30 14]);
+    add_block("simulink/Sinks/Out1", sys + "/f sys", "Port", "3", "Position", [0 0 30 14]);
     % the measurement for the assets' converter control (network step, one
     % step old in the converter models)
     mm = ["vre", "vim", "ire", "iim"];  mo = ["v_re", "v_im", "i_re", "i_im"];
@@ -1567,8 +1593,10 @@ function buildNetworkSimscape(sys, p)
     rows = [rowsM; {
         [stg("@P_wpp", 0), stg("P_plant all", 1, {2, "@P_spp"; 3, "@P_bess"}), stg(">P_plant")]
         [stg("@Q_wpp", 0), stg("Q_plant all", 1, {2, "@Q_spp"; 3, "@Q_bess"}), stg(">Q_plant")]
-        [stg("@v_re", 0), stg("network bus", 1, {2, "@v_im"; 3, "@P_plant"; 4, "@Q_plant"; 5, "@V_bus"; 6, "f grid"; ...
+        [stg("f grid", 0), stg(">f_grid_in")]
+        [stg("@v_re", 0), stg("network bus", 1, {2, "@v_im"; 3, "@P_plant"; 4, "@Q_plant"; 5, "@V_bus"; 6, "@f_net"; ...
          7, "@V_bus_re"; 8, "@V_bus_im"; 9, "@i_re"; 10, "@i_im"}), stg("network")]
+        [stg("@f_net", 0), stg("f sys")]
         [stg("@P_poc", 0), stg("POC bus", 1, {2, "@Q_poc"; 3, "@V_poc"; 4, "@V_poc_re"; 5, "@V_poc_im"}), stg("POC meas")]}];
     [~, hOut] = ctrlSection(sys, "Output buses (v, i one step old, powers in W and var)", rows, xo, 20, cm, areaColor("interface"));
     nameInputs(sys + "/network bus", netBusElements());
@@ -1578,6 +1606,334 @@ function buildNetworkSimscape(sys, p)
         "(buildNetworkSimscape). Same ports as the nodal network. Electrical nodes are joined by " + ...
         "Connection Labels (collector, tap, HPP bus, POC); signals by local Goto/From.");
     hideStructuralNames(sys);
+end
+
+function gridSourceVariant(vs, lib)
+    % The grid behind the POC meter, a Variant Subsystem chosen per run by
+    % HPP_gridSource (gridSourceCode, p.grid.source):
+    %   Ideal   (1): E behind Zg; E [V line rms] and its angle from the
+    %                inputs (Grid frequency, dips); f = f grid
+    %   Machine (2): an aggregated synchronous machine with exciter and
+    %                governor behind a line (gridMachineChoice); f = its speed
+    % In: 1 E_mag [V], 2 E_ph [rad], 3 f grid [pu]; out 1 f [pu] at p.sim.Ts;
+    % physical port ~ on the left.
+    add_block("simulink/Ports & Subsystems/Variant Subsystem", vs, "Position", [0 0 120 120]);
+    for b = string(find_system(vs, "SearchDepth", 1, "MatchFilter", @Simulink.match.allVariants, "Type", "Block"))'
+        if b ~= vs, delete_block(b); end
+    end
+    L = find_system(vs, "SearchDepth", 1, "FindAll", "on", "Type", "line");
+    if ~isempty(L), delete_line(L); end
+    gridPorts(vs);
+    c = vs + "/Ideal";
+    add_block("built-in/Subsystem", c, "Position", [200 40 320 140]);
+    gridPorts(c);
+    h = @(x) get_param(c + "/" + x, "PortHandles");
+    Zg = "(p.grid.Vpoc^2/(p.grid.SCR*p.grid.Pmax_poc))";
+    add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), c + "/grid Zg", "component_structure", ...
+        "ee.enum.rlc.structure.SeriesRL", "R_conf", "runtime", "L_conf", "runtime", "R", Zg + "/sqrt(1+p.grid.XR^2)", ...
+        "L", Zg + "*p.grid.XR/sqrt(1+p.grid.XR^2)/(2*pi*p.grid.f0)", "Position", [120 230 180 270]);
+    add_block(lib("Sources/Controlled Voltage Source (Three-Phase)"), c + "/grid E", "input_option", ...
+        "ee.enum.inputType.singleFreqAC", "FRated", "HPP_f0", "Orientation", "left", "Position", [260 210 340 290]);
+    add_block(sprintf("ee_lib/Connectors &\nReferences/Electrical Reference"), c + "/gE", "Position", [380 300 400 320]);
+    add_line(c, h("~").RConn(1), h("grid Zg").LConn(1));
+    add_line(c, h("grid Zg").RConn(1), h("grid E").RConn(1));
+    add_line(c, h("grid E").LConn(3), h("gE").LConn(1), "autorouting", "on");
+    nm = ["E in", "E ph"];  un = ["V", "rad"];  src = ["E_mag", "E_ph"];
+    for j = 1:2
+        pp = get_param(h("grid E").LConn(j), "Position");
+        add_block("nesl_utility/Simulink-PS Converter", c + "/" + nm(j), "Unit", un(j), "Orientation", "left", ...
+            "Position", [pp(1) + 40, pp(2) - 10, pp(1) + 60, pp(2) + 10]);
+        add_line(c, h(nm(j)).RConn(1), h("grid E").LConn(j));
+        set_param(c + "/" + src(j), "Position", [pp(1) + 120, pp(2) - 7, pp(1) + 150, pp(2) + 7], "Orientation", "left");
+        add_line(c, src(j) + "/1", nm(j) + "/1");
+    end
+    set_param(c + "/f grid", "Position", [40 50 70 64]);  set_param(c + "/f", "Position", [420 50 450 64]);
+    add_line(c, "f grid/1", "f/1");
+    set_param(c, "VariantControl", "HPP_gridSource == 1", "Description", ...
+        "Ideal grid: E (magnitude E_mag, angle E_ph from Grid frequency) behind Zg (SCR, X/R).");
+    c = vs + "/Machine";
+    add_block("built-in/Subsystem", c, "Position", [200 200 320 300]);
+    gridPorts(c);
+    gridMachineChoice(c, lib);
+    set_param(c, "VariantControl", "HPP_gridSource == 2");
+    set_param(vs, "VariantActivationTime", "update diagram", "Description", ...
+        "Grid source, chosen per run by HPP_gridSource (p.grid.source): Ideal (E behind Zg) or Machine " + ...
+        "(synchronous machine with ST1C exciter and droop governor behind a line; f = its speed).");
+end
+
+function gridPorts(c)
+    % the ports of the grid source and its choices
+    add_block("simulink/Sources/In1", c + "/E_mag", "Port", "1", "Position", [20 20 50 34]);
+    add_block("simulink/Sources/In1", c + "/E_ph", "Port", "2", "Position", [20 60 50 74]);
+    add_block("simulink/Sources/In1", c + "/f grid", "Port", "3", "Position", [20 100 50 114]);
+    add_block("simulink/Sinks/Out1", c + "/f", "Port", "1", "Position", [400 20 430 34]);
+    add_block("nesl_utility/Connection Port", c + "/~", "Side", "Left", "Position", [20 240 50 260]);
+end
+
+function gridMachineChoice(c, lib)
+    % The grid as an aggregated synchronous machine (p.grid.sm, p.grid.sys;
+    % gridParameters, deriveParameters/gridMachine). Physical part on this
+    % level, the controls in three sub-blocks:
+    %   ~ -- line (Rl, Ll) -- machine terminal: Synchronous Machine Round
+    %   Rotor (standard data, Ssys, Vpoc), load Pload, fault (the dip),
+    %   voltage sensor; field circuit (per unit) on the left; shaft below:
+    %   inertia 2 H Ssys / w0^2 at w0, damper D Ssys / w0^2 (load damping),
+    %   torque source, speed sensor
+    %   terminal voltage: |v| [pu] by Park at w0 t
+    %   exciter: ST1C, V_REF = Vref; |v| and Ifd one step (p.sim.Ts) old
+    %   (breaks the algebraic loop through the network)
+    %   governor: the swing equation's droop governor (R, Tg) and turbine
+    %   lag (Tt) (Simscape's governor block cannot start from a run-time
+    %   value); until tOn its states are held at the measured electrical
+    %   power Pe and Pm = Pe + (1 - w) / R (balanced at w = 1, as the swing
+    %   equation's P_hold); from tOn P_ref = Pe(tOn); - dist.dP from
+    %   dist.t0 (instant); torque = (Pm + D) Ssys / w0
+    % f = speed [pu] at p.sim.Ts. The inputs E_mag, E_ph, f grid are unused.
+    h = @(x) get_param(c + "/" + x, "PortHandles");
+    sm = "p.grid.sm";  w0 = "(2*pi*HPP_f0)";
+    for x = ["E_mag", "E_ph", "f grid"]
+        add_block("simulink/Sinks/Terminator", c + "/" + x + " unused");
+        q = get_param(c + "/" + x, "Position");
+        set_param(c + "/" + x + " unused", "Position", [q(3) + 30, q(2), q(3) + 45, q(4)]);
+        add_line(c, x + "/1", x + " unused/1");
+    end
+    % ---- network side: line, machine terminal (right half) ----
+    set_param(c + "/~", "Position", [1300 200 1330 220], "Orientation", "left");
+    add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), c + "/line", "component_structure", ...
+        "ee.enum.rlc.structure.SeriesRL", "R_conf", "runtime", "L_conf", "runtime", "R", sm + ".Rl", "L", sm + ".Ll", ...
+        "Orientation", "left", "Position", [1180 190 1240 230]);
+    L = "ee_lib/Electromechanical/Synchronous/";
+    add_block(L + sprintf("Synchronous Machine\nRound Rotor"), c + "/machine", "Position", [700 160 820 280], ...
+        "SRated", sm + ".S", "VRated", "p.grid.Vpoc", "FRated", "HPP_f0", "nPolePairs", "1", ...
+        "param_option", "ee.enum.sm.parameterization.standard", "Vmag0", "p.grid.Vpoc*" + sm + ".V0", "Vang0", "0", ...
+        "Pt0", sm + ".P0*" + sm + ".S", "Qt0", sm + ".Q0*" + sm + ".S");
+    md = ["Ra", "Xl", "Xd", "Xq", "Xdd", "Xqd", "Xddd", "Xqdd", "Td0d", "Tq0d", "Td0dd", "Tq0dd"];
+    for k = md, set_param(c + "/machine", k, sm + "." + k); end
+    add_block("ee_lib/Passive/RLC Assemblies/Wye-Connected Load", c + "/load", "Position", [960 300 1020 360], ...
+        "VRated", "p.grid.Vpoc", "FRated", "HPP_f0", "P", sm + ".Pload*" + sm + ".S", "Orientation", "down");
+    add_block("ee_lib/Utilities/Fault (Three-Phase)", c + "/fault", "Position", [1060 300 1120 360], ...
+        "fault_type_option", "ee.enum.fault_type_option.abcg", "R_pn_fault", sm + ".Rfault", ...
+        "enable_temporal_fault", "ee.enum.enable.yes", "fault_start_time", "p.grid.dip.t0", ...
+        "fault_duration", "p.grid.dip.dur");
+    add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), c + "/v sensor", ...
+        "Orientation", "down", "Position", [870 300 920 340]);
+    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/v gn", "Position", [880 400 910 415]);
+    for x = ["n gnd", "load gnd"]
+        add_block(sprintf("ee_lib/Connectors &\nReferences/Electrical Reference"), c + "/" + x);
+    end
+    set_param(c + "/n gnd", "Position", [860 280 880 300]);  set_param(c + "/load gnd", "Position", [980 410 1000 430]);
+    mt = h("machine");                 % LConn fd+ fd- R C; RConn pu ~ n
+    add_line(c, h("~").RConn(1), h("line").RConn(1));
+    % the machine's electrical power Pe (for the balance until tOn)
+    meterBlock(c, "Pe meter", [880 200 960 260], lib);
+    add_line(c, mt.RConn(2), h("Pe meter").LConn(1), "autorouting", "on");
+    add_line(c, h("Pe meter").RConn(1), h("line").LConn(1), "autorouting", "on");
+    add_block("simulink/Sinks/Terminator", c + "/Q unused", "Position", [1000 240 1015 255]);
+    add_line(c, "Pe meter/2", "Q unused/1");
+    add_line(c, mt.RConn(3), h("n gnd").LConn(1), "autorouting", "on");
+    for x = ["load", "fault", "v sensor"]
+        add_line(c, h("line").LConn(1), h(x).LConn(1), "autorouting", "on");
+    end
+    add_line(c, h("load").RConn(1), h("load gnd").LConn(1), "autorouting", "on");
+    add_line(c, h("v sensor").RConn(2), h("v gn").LConn(1), "autorouting", "on");
+    add_block("nesl_utility/PS-Simulink Converter", c + "/pu", "Position", [860 140 875 155]);
+    add_block("simulink/Sinks/Terminator", c + "/pu unused", "Position", [895 140 910 155]);
+    add_line(c, mt.RConn(1), h("pu").LConn(1), "autorouting", "on");  add_line(c, "pu/1", "pu unused/1");
+    % ---- terminal voltage ----
+    add_block("nesl_utility/PS-Simulink Converter", c + "/v", "Unit", "V", "Position", [885 470 905 490], ...
+        "Orientation", "down");
+    add_line(c, h("v sensor").RConn(1), h("v").LConn(1), "autorouting", "on");
+    tv = c + "/terminal voltage";
+    newSub(tv, [840 540 950 600], "v", "V_T");
+    add_block("simulink/Sources/Digital Clock", tv + "/clock", "SampleTime", "HPP_Tnet", "Position", [60 110 100 130]);
+    add_block("simulink/Math Operations/Gain", tv + "/w0 t", "Gain", w0, "Position", [130 105 170 135]);
+    add_line(tv, "clock/1", "w0 t/1");
+    add_block("ee_sl_lib/Mathematical Transforms/Park Transform", tv + "/Park v", "Position", [210 40 280 130]);
+    add_line(tv, "v/1", "Park v/1");  add_line(tv, "w0 t/1", "Park v/2");
+    add_block("simulink/Signal Routing/Demux", tv + "/v dq0", "Outputs", "3", "Position", [310 40 315 130]);
+    add_line(tv, "Park v/1", "v dq0/1");
+    add_block("simulink/Sinks/Terminator", tv + "/v 0 unused", "Position", [340 110 355 125]);
+    add_line(tv, "v dq0/3", "v 0 unused/1");
+    add_block("simulink/Math Operations/Math Function", tv + "/|v|", "Operator", "hypot", "Position", [370 45 410 85]);
+    add_line(tv, "v dq0/1", "|v|/1");  add_line(tv, "v dq0/2", "|v|/2");
+    add_block("simulink/Math Operations/Gain", tv + "/pu", "Gain", "sqrt(3/2)/p.grid.Vpoc", "Position", [440 50 490 80]);
+    add_line(tv, "|v|/1", "pu/1");  add_line(tv, "pu/1", "V_T/1");
+    set_param(tv, "Description", "Terminal voltage magnitude [pu of Vpoc]: Park transform at w0 t of the phase voltages.");
+    add_line(c, "v/1", "terminal voltage/1", "autorouting", "smart");
+    % ---- field: exciter -> field circuit -> machine (left of the machine) ----
+    ex = c + "/exciter";
+    newSub(ex, [250 160 380 240], ["V_T", "Ifd"], "Efd");
+    add_block("ee_sl_lib/SM Control/SM ST1C", ex + "/ST1C", "Position", [400 30 520 310], "E_FD0", sm + ".Efd0", "Ts", "HPP_Ts");
+    rt = ["V_T", "Ifd"];  rp = [3 10];
+    for k = 1:2
+        y = 120 + 170*(k > 1);
+        set_param(ex + "/" + rt(k), "Position", [20, y - 7, 50, y + 7]);
+        add_block("simulink/Signal Attributes/Rate Transition", ex + "/" + rt(k) + " to Ts", "OutPortSampleTime", "HPP_Ts", ...
+            "Position", [100, y - 12, 130, y + 12]);
+        add_block("simulink/Discrete/Unit Delay", ex + "/" + rt(k) + " old", "SampleTime", "HPP_Ts", ...
+            "InitialCondition", "1", "Position", [170, y - 15, 200, y + 15]);
+        add_line(ex, rt(k) + "/1", rt(k) + " to Ts/1");  add_line(ex, rt(k) + " to Ts/1", rt(k) + " old/1");
+        add_line(ex, rt(k) + " old/1", "ST1C/" + rp(k), "autorouting", "smart");
+    end
+    exIn = ["V_REF", "V_S", "I_T", "V_OEL", "V_UEL", "V_SCLsum", "V_SCLoel", "V_SCLuel"];  exPort = [1 2 4 5 6 7 8 9];
+    for k = 1:numel(exIn)
+        v = "0";  if exIn(k) == "V_REF", v = sm + ".Vref"; end
+        q = get_param(get_param(ex + "/ST1C", "PortHandles").Inport(exPort(k)), "Position");
+        add_block("simulink/Sources/Constant", ex + "/" + exIn(k), "Value", v, "ShowName", "off", ...
+            "Position", [q(1) - 90, q(2) - 8, q(1) - 40, q(2) + 8]);
+        add_line(ex, exIn(k) + "/1", "ST1C/" + exPort(k));
+    end
+    set_param(ex + "/Efd", "Position", [570 163 600 177]);
+    add_line(ex, "ST1C/1", "Efd/1");
+    set_param(ex, "Description", "ST1C static exciter (IEEE 421.5), V_REF = p.grid.sm.Vref; |v| and Ifd one step old.");
+    add_block(L + sprintf("Synchronous Machine\nField Circuit"), c + "/field", "Position", [500 160 590 260], ...
+        "unit_option", "ee.enum.unit.pu", "SRated", sm + ".S", "FRated", "HPP_f0", ...
+        "parameterization_option", "ee.enum.sm.parameterization.standard");
+    for k = ["Xl", "Xd", "Xdd", "Xddd", "Td0d", "Td0dd"], set_param(c + "/field", k, sm + "." + k); end
+    add_block("nesl_utility/Simulink-PS Converter", c + "/Efd in", "Position", [430 180 450 200]);
+    add_line(c, "exciter/1", "Efd in/1");
+    add_line(c, h("Efd in").RConn(1), h("field").LConn(1));
+    add_block("nesl_utility/PS-Simulink Converter", c + "/Ifd out", "Position", [430 230 450 250], "Orientation", "left");
+    add_line(c, h("field").LConn(2), h("Ifd out").LConn(1));
+    add_line(c, "Ifd out/1", "exciter/2", "autorouting", "smart");
+    add_line(c, "terminal voltage/1", "exciter/1", "autorouting", "smart");
+    add_line(c, h("field").RConn(1), mt.LConn(1));    % fd+
+    add_line(c, h("field").RConn(2), mt.LConn(2));    % fd-
+    % ---- shaft (below the machine) ----
+    add_block("fl_lib/Mechanical/Rotational Elements/Inertia", c + "/inertia", "inertia", ...
+        "2*p.grid.sys.H*" + sm + ".S/" + w0 + "^2", "w_specify", "on", "w_priority", "High", "w", w0, "w_unit", "rad/s", ...
+        "Position", [620 330 660 370]);
+    add_block("fl_lib/Mechanical/Rotational Elements/Rotational Damper", c + "/damping", "D", ...
+        "p.grid.sys.D*" + sm + ".S/" + w0 + "^2", "Position", [540 400 580 440]);
+    add_block("fl_lib/Mechanical/Mechanical Sources/Ideal Torque Source", c + "/torque", "Position", [440 470 480 510]);
+    add_block(sprintf("fl_lib/Mechanical/Mechanical Sensors/Ideal Rotational\nMotion Sensor"), c + "/speed sensor", ...
+        "Position", [640 470 680 510]);
+    add_block(sprintf("fl_lib/Mechanical/Rotational Elements/Mechanical\nRotational Reference"), c + "/case", ...
+        "Position", [560 580 600 610]);
+    ht = h("torque");  hs = h("speed sensor");
+    add_line(c, mt.LConn(3), h("inertia").LConn(1), "autorouting", "on");     % R
+    add_line(c, mt.LConn(4), h("case").LConn(1), "autorouting", "on");        % C
+    add_line(c, h("damping").LConn(1), mt.LConn(3), "autorouting", "on");
+    add_line(c, h("damping").RConn(1), h("case").LConn(1), "autorouting", "on");
+    add_line(c, ht.LConn(1), mt.LConn(3), "autorouting", "on");               % torque source: L1 R, R1 S, R2 C
+    add_line(c, ht.RConn(2), h("case").LConn(1), "autorouting", "on");
+    add_line(c, hs.LConn(1), mt.LConn(3), "autorouting", "on");               % sensor: L1 R, R1 C, R2 W, R3 A
+    add_line(c, hs.RConn(1), h("case").LConn(1), "autorouting", "on");
+    add_block("nesl_utility/PS-Simulink Converter", c + "/w", "Unit", "rad/s", "Position", [720 470 740 490]);
+    add_line(c, hs.RConn(2), h("w").LConn(1), "autorouting", "on");
+    add_block("nesl_utility/PS-Simulink Converter", c + "/angle", "Unit", "rad", "Position", [720 510 740 530]);
+    add_block("simulink/Sinks/Terminator", c + "/angle unused", "Position", [760 513 775 527]);
+    add_line(c, hs.RConn(3), h("angle").LConn(1), "autorouting", "on");  add_line(c, "angle/1", "angle unused/1");
+    add_block("simulink/Math Operations/Gain", c + "/speed pu", "Gain", "1/" + w0, "Position", [780 465 830 495]);
+    add_line(c, "w/1", "speed pu/1");
+    % ---- governor (left of the shaft): speed -> torque ----
+    gv = c + "/governor";
+    newSub(gv, [250 460 380 520], ["speed", "Pe"], "torque");
+    % governor and turbine as the swing equation (Grid frequency):
+    %   Tg dxg/dt = P_ref + (1 - w)/R - xg,  Tt dPt/dt = xg - Pt
+    % until tOn (on = 1) both states are held at Pe (one step old) and the
+    % mechanical power is Pe + (1 - w[k-1])/R (balanced at w = 1, as the
+    % swing equation's P_hold); P_ref = Pe(tOn) from tOn: a seamless
+    % handover. Pm = (that) + D - disturbance (instant, from dist.t0).
+    set_param(gv + "/Pe", "Position", [20 53 50 67]);  set_param(gv + "/speed", "Position", [20 253 50 267]);
+    add_block("simulink/Discrete/Unit Delay", gv + "/Pe[k-1]", "SampleTime", "HPP_Ts", "InitialCondition", ...
+        sm + ".P0*" + sm + ".S", "Position", [80 45 110 75]);
+    add_block("simulink/Math Operations/Gain", gv + "/pu", "Gain", "1/" + sm + ".S", "Position", [140 45 180 75]);
+    add_line(gv, "Pe/1", "Pe[k-1]/1");  add_line(gv, "Pe[k-1]/1", "pu/1");
+    add_block("simulink/Sources/Step", gv + "/on", "Time", "p.grid.sys.tOn", "Before", "1", "After", "0", ...
+        "SampleTime", "HPP_Ts", "Position", [140 120 170 150]);
+    add_block("simulink/Signal Routing/Switch", gv + "/P_ref hold", "Criteria", "u2 > Threshold", "Threshold", "0.5", ...
+        "Position", [230 40 260 150]);
+    add_block("simulink/Discrete/Unit Delay", gv + "/P_ref[k-1]", "SampleTime", "HPP_Ts", "InitialCondition", sm + ".P0", ...
+        "Orientation", "left", "Position", [230 170 260 200]);
+    add_line(gv, "pu/1", "P_ref hold/1");  add_line(gv, "on/1", "P_ref hold/2");
+    add_line(gv, "P_ref[k-1]/1", "P_ref hold/3", "autorouting", "smart");
+    add_line(gv, "P_ref hold/1", "P_ref[k-1]/1", "autorouting", "smart");
+    % droop term (1 - w) / R
+    add_block("simulink/Sources/Constant", gv + "/one", "Value", "1", "Position", [80 290 110 310]);
+    add_block("simulink/Math Operations/Sum", gv + "/1 - w", "Inputs", "|-+", "IconShape", "round", "ShowName", "off", ...
+        "Position", [140 250 160 270]);
+    add_line(gv, "speed/1", "1 - w/1");  add_line(gv, "one/1", "1 - w/2", "autorouting", "smart");
+    add_block("simulink/Math Operations/Gain", gv + "/÷ R", "Gain", "1/p.grid.sys.R", "Position", [190 245 230 275]);
+    add_line(gv, "1 - w/1", "÷ R/1");
+    % governor state xg
+    add_block("simulink/Math Operations/Sum", gv + "/dxg", "Inputs", "|++-", "IconShape", "round", "ShowName", "off", ...
+        "Position", [330 85 350 105]);
+    add_line(gv, "P_ref hold/1", "dxg/1");  add_line(gv, "÷ R/1", "dxg/2", "autorouting", "smart");
+    add_block("simulink/Math Operations/Gain", gv + "/÷ Tg", "Gain", "1/p.grid.sys.Tg", "Position", [380 80 420 110]);
+    add_line(gv, "dxg/1", "÷ Tg/1");
+    add_block("simulink/Continuous/Integrator", gv + "/xg", "ExternalReset", "level", "InitialConditionSource", "external", ...
+        "Position", [460 70 500 130]);
+    add_line(gv, "÷ Tg/1", "xg/1");  add_line(gv, "on/1", "xg/2", "autorouting", "smart");
+    add_line(gv, "pu/1", "xg/3", "autorouting", "smart");
+    add_line(gv, "xg/1", "dxg/3", "autorouting", "smart");
+    % turbine Pt
+    add_block("simulink/Math Operations/Sum", gv + "/dPt", "Inputs", "|+-", "IconShape", "round", "ShowName", "off", ...
+        "Position", [540 90 560 110]);
+    add_line(gv, "xg/1", "dPt/1");
+    add_block("simulink/Math Operations/Gain", gv + "/÷ Tt", "Gain", "1/p.grid.sys.Tt", "Position", [590 85 630 115]);
+    add_line(gv, "dPt/1", "÷ Tt/1");
+    add_block("simulink/Continuous/Integrator", gv + "/turbine", "ExternalReset", "level", "InitialConditionSource", "external", ...
+        "Position", [670 75 710 135]);
+    add_line(gv, "÷ Tt/1", "turbine/1");  add_line(gv, "on/1", "turbine/2", "autorouting", "smart");
+    add_line(gv, "pu/1", "turbine/3", "autorouting", "smart");
+    add_line(gv, "turbine/1", "dPt/2", "autorouting", "smart");
+    % balanced: Pe + (1 - w[k-1]) / R until tOn
+    add_block("simulink/Discrete/Unit Delay", gv + "/w[k-1]", "SampleTime", "HPP_Ts", "InitialCondition", "1", ...
+        "Position", [80 340 110 370]);
+    add_line(gv, "speed/1", "w[k-1]/1", "autorouting", "smart");
+    add_block("simulink/Math Operations/Sum", gv + "/1 - w[k-1]", "Inputs", "|-+", "IconShape", "round", "ShowName", "off", ...
+        "Position", [140 345 160 365]);
+    add_line(gv, "w[k-1]/1", "1 - w[k-1]/1");  add_line(gv, "one/1", "1 - w[k-1]/2", "autorouting", "smart");
+    add_block("simulink/Math Operations/Gain", gv + "/÷ R ", "Gain", "1/p.grid.sys.R", "Position", [190 340 230 370]);
+    add_line(gv, "1 - w[k-1]/1", "÷ R /1");
+    add_block("simulink/Math Operations/Sum", gv + "/Pe + droop", "Inputs", "|++", "IconShape", "round", "ShowName", "off", ...
+        "Position", [690 20 710 40]);
+    add_line(gv, "pu/1", "Pe + droop/1", "autorouting", "smart");  add_line(gv, "÷ R /1", "Pe + droop/2", "autorouting", "smart");
+    add_block("simulink/Signal Routing/Switch", gv + "/balanced?", "Criteria", "u2 > Threshold", "Threshold", "0.5", ...
+        "Position", [760 20 790 140]);
+    add_line(gv, "Pe + droop/1", "balanced?/1");  add_line(gv, "on/1", "balanced?/2", "autorouting", "smart");
+    add_line(gv, "turbine/1", "balanced?/3", "autorouting", "smart");
+    % + D (the shaft damper takes D w: net D (1 - w)); - the disturbance
+    add_block("simulink/Sources/Constant", gv + "/D", "Value", "p.grid.sys.D", "Position", [780 170 820 190]);
+    add_block("simulink/Sources/Step", gv + "/disturbance", "Time", "p.grid.sys.dist.t0", "Before", "0", ...
+        "After", "p.grid.sys.dist.dP", "SampleTime", "HPP_Ts", "Position", [780 210 810 240]);
+    add_block("simulink/Math Operations/Sum", gv + "/Pm", "Inputs", "|++-", "IconShape", "round", "ShowName", "off", ...
+        "Position", [850 70 870 90]);
+    add_line(gv, "balanced?/1", "Pm/1");
+    add_line(gv, "D/1", "Pm/2", "autorouting", "smart");  add_line(gv, "disturbance/1", "Pm/3", "autorouting", "smart");
+    add_block("simulink/Math Operations/Gain", gv + "/to Nm", "Gain", sm + ".S/" + w0, "Position", [900 65 950 95]);
+    add_line(gv, "Pm/1", "to Nm/1");
+    set_param(gv + "/torque", "Position", [990 73 1020 87]);
+    add_line(gv, "to Nm/1", "torque/1");
+    set_param(gv, "Description", "Governor and turbine as the swing equation (Tg dxg/dt = P_ref + (1 - w)/R - xg, " + ...
+        "Tt dPt/dt = xg - Pt); until tOn both held at the machine's electrical power Pe and Pm = Pe + (1 - w)/R " + ...
+        "(balanced at w = 1); P_ref = Pe(tOn). Pm = (that) + D - disturbance; torque [N m] at w0.");
+    add_line(c, "speed pu/1", "governor/1", "autorouting", "smart");
+    add_line(c, "Pe meter/1", "governor/2", "autorouting", "smart");
+    add_block("nesl_utility/Simulink-PS Converter", c + "/T in", "Unit", "N*m", "Position", [400 480 420 500]);
+    add_line(c, "governor/1", "T in/1");
+    add_line(c, h("T in").RConn(1), ht.RConn(1), "autorouting", "on");
+    % ---- f out ----
+    add_block("simulink/Signal Attributes/Rate Transition", c + "/f to Ts", "OutPortSampleTime", "HPP_Ts", ...
+        "Position", [870 465 900 495]);
+    add_line(c, "speed pu/1", "f to Ts/1");
+    set_param(c + "/f", "Position", [940 473 970 487]);
+    add_line(c, "f to Ts/1", "f/1");
+    set_param(c, "Description", "Grid as an aggregated synchronous machine (round rotor, p.grid.sm, inertia p.grid.sys.H " + ...
+        "on Ssys) with an ST1C exciter and a droop governor with turbine lag, a load at its terminal and a line to the " + ...
+        "POC (SCR unchanged); the dip is a three-phase fault at its terminal. f = its speed.");
+end
+
+function newSub(b, pos, ins, outs)
+    % empty subsystem with the named in- and outports
+    add_block("built-in/Subsystem", b, "Position", pos);
+    for k = 1:numel(ins)
+        add_block("simulink/Sources/In1", b + "/" + ins(k), "Port", num2str(k), "Position", [20 40*k 50 40*k + 14]);
+    end
+    for k = 1:numel(outs)
+        add_block("simulink/Sinks/Out1", b + "/" + outs(k), "Port", num2str(k), "Position", [600 40*k 630 40*k + 14]);
+    end
 end
 
 function solverVariant(vs, pos)

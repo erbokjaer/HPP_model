@@ -1,0 +1,211 @@
+{
+  "blocks": [
+    {
+      "name": "t",
+      "type": "Inport",
+      "pos": [
+        90,
+        23,
+        120,
+        37
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "dP",
+      "type": "Gain",
+      "pos": [
+        320,
+        25,
+        370,
+        55
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "dist t0",
+      "type": "Constant",
+      "pos": [
+        40,
+        88,
+        145,
+        112
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "on",
+      "type": "DataTypeConversion",
+      "pos": [
+        240,
+        25,
+        285,
+        55
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "t >= t0",
+      "type": "RelationalOperator",
+      "pos": [
+        180,
+        20,
+        215,
+        60
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "dPd",
+      "type": "Outport",
+      "pos": [
+        410,
+        33,
+        440,
+        47
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "dP",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            375,
+            40
+          ],
+          [
+            405,
+            40
+          ]
+        ],
+        "dst": "dPd",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "on",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            290,
+            40
+          ],
+          [
+            315,
+            40
+          ]
+        ],
+        "dst": "dP",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "t >= t0",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            220,
+            40
+          ],
+          [
+            235,
+            40
+          ]
+        ],
+        "dst": "on",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "dist t0",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            150,
+            100
+          ],
+          [
+            160,
+            100
+          ],
+          [
+            160,
+            50
+          ],
+          [
+            175,
+            50
+          ]
+        ],
+        "dst": "t >= t0",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "t",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            125,
+            30
+          ],
+          [
+            175,
+            30
+          ]
+        ],
+        "dst": "t >= t0",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "HPP/Network/Grid frequency/disturbance"
+}

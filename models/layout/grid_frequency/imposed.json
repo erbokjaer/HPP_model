@@ -1,0 +1,355 @@
+{
+  "blocks": [
+    {
+      "name": "t",
+      "type": "Inport",
+      "pos": [
+        -10,
+        -47,
+        20,
+        -33
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "+ profile",
+      "type": "Sum",
+      "pos": [
+        585,
+        -40,
+        605,
+        -20
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|++",
+      "tag": ""
+    },
+    {
+      "name": "1 +",
+      "type": "Bias",
+      "pos": [
+        480,
+        -45,
+        525,
+        -15
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "df",
+      "type": "Gain",
+      "pos": [
+        360,
+        -45,
+        410,
+        -15
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fev t0",
+      "type": "Constant",
+      "pos": [
+        60,
+        -32,
+        130,
+        -8
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "on",
+      "type": "DataTypeConversion",
+      "pos": [
+        230,
+        -45,
+        275,
+        -15
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "profile",
+      "type": "Lookup_n-D",
+      "pos": [
+        315,
+        35,
+        375,
+        75
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "t >= t0",
+      "type": "RelationalOperator",
+      "pos": [
+        150,
+        -50,
+        185,
+        -10
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f_imp",
+      "type": "Outport",
+      "pos": [
+        665,
+        -37,
+        695,
+        -23
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "+ profile",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            610,
+            -30
+          ],
+          [
+            660,
+            -30
+          ]
+        ],
+        "dst": "f_imp",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "profile",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            380,
+            55
+          ],
+          [
+            595,
+            55
+          ],
+          [
+            595,
+            -15
+          ]
+        ],
+        "dst": "+ profile",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "1 +",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            530,
+            -30
+          ],
+          [
+            580,
+            -30
+          ]
+        ],
+        "dst": "+ profile",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "df",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            415,
+            -30
+          ],
+          [
+            475,
+            -30
+          ]
+        ],
+        "dst": "1 +",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "on",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            280,
+            -30
+          ],
+          [
+            355,
+            -30
+          ]
+        ],
+        "dst": "df",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "t >= t0",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            190,
+            -30
+          ],
+          [
+            225,
+            -30
+          ]
+        ],
+        "dst": "on",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "fev t0",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            135,
+            -20
+          ],
+          [
+            145,
+            -20
+          ]
+        ],
+        "dst": "t >= t0",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "t",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              25,
+              -40
+            ],
+            [
+              39,
+              -40
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              39,
+              -40
+            ],
+            [
+              39,
+              55
+            ],
+            [
+              310,
+              55
+            ]
+          ],
+          "dst": "profile",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              39,
+              -40
+            ],
+            [
+              145,
+              -40
+            ]
+          ],
+          "dst": "t >= t0",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    }
+  ],
+  "system": "HPP/Network/Grid frequency/imposed"
+}

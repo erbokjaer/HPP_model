@@ -1,0 +1,25 @@
+function cases = grid_machine()
+%GRID_MACHINE  The synchronous-machine grid source (p.grid.source = 2,
+%   gridParameters) against the ideal source, Simscape network:
+%   - a 150 ms dip of 0.5 pu at 1 s (ideal: E reduced; machine: a
+%     three-phase fault at its terminal), 4 s runs;
+%   - a loss of generation of 3.5 % of the 2 GW system at 35 s (ideal:
+%     swing equation, sys.swing = 1; machine: its governor), AGC / balance
+%     until tOn = 30 s, 70 s runs.
+%   - the dips in EMT, 10 us trapezoidal (cases 5, 6).
+%   The machine dip cases hand over from the balance to the governor at
+%   tOn = 0.8 s, so the machine swings freely in the dip.
+%   Use with network = "simscape" (phasor or EMT).
+
+    T = {"sim.Tstop", 4};
+    dip = {"grid.dip.t0", 1, "grid.dip.depth", 0.5};
+    loss = {"sim.Tstop", 70, "grid.sys.tOn", 30, "grid.sys.dist.t0", 35, "grid.sys.dist.dP", 0.035};
+    cases = caseList({
+        "ideal, dip 0.5"            [T, dip]
+        "machine, dip 0.5"          [T, dip, {"grid.source", 2, "grid.sys.tOn", 0.8}]
+        "ideal swing, loss 3.5 %"   [loss, {"grid.sys.swing", 1}]
+        "machine, loss 3.5 %"       [loss, {"grid.source", 2}]
+        "machine, dip 0.5, 10 us trap"   [T, dip, {"grid.source", 2, "grid.sys.tOn", 0.8, "net.emtTs", 10e-6, "net.emtSolver", 2}]
+        "ideal, dip 0.5, 10 us trap"     [T, dip, {"net.emtTs", 10e-6, "net.emtSolver", 2}]
+    });
+end

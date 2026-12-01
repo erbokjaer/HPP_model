@@ -1,0 +1,283 @@
+{
+  "blocks": [
+    {
+      "name": "t",
+      "type": "Inport",
+      "pos": [
+        -25,
+        43,
+        5,
+        57
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "0.5",
+      "type": "Constant",
+      "pos": [
+        60,
+        128,
+        100,
+        152
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "and",
+      "type": "Logic",
+      "pos": [
+        300,
+        50,
+        335,
+        90
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "swing",
+      "type": "Constant",
+      "pos": [
+        -55,
+        108,
+        35,
+        132
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "swing > 0.5",
+      "type": "RelationalOperator",
+      "pos": [
+        140,
+        110,
+        175,
+        150
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "t >= tOn",
+      "type": "RelationalOperator",
+      "pos": [
+        140,
+        40,
+        175,
+        80
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "tOn",
+      "type": "Constant",
+      "pos": [
+        30,
+        58,
+        105,
+        82
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "active",
+      "type": "Outport",
+      "pos": [
+        400,
+        63,
+        430,
+        77
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "and",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            340,
+            70
+          ],
+          [
+            395,
+            70
+          ]
+        ],
+        "dst": "active",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "swing > 0.5",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            180,
+            130
+          ],
+          [
+            268,
+            130
+          ],
+          [
+            268,
+            80
+          ],
+          [
+            295,
+            80
+          ]
+        ],
+        "dst": "and",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "t >= tOn",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            180,
+            60
+          ],
+          [
+            295,
+            60
+          ]
+        ],
+        "dst": "and",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "0.5",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            105,
+            140
+          ],
+          [
+            135,
+            140
+          ]
+        ],
+        "dst": "swing > 0.5",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "swing",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            40,
+            120
+          ],
+          [
+            135,
+            120
+          ]
+        ],
+        "dst": "swing > 0.5",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "tOn",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            110,
+            70
+          ],
+          [
+            135,
+            70
+          ]
+        ],
+        "dst": "t >= tOn",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "t",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            10,
+            50
+          ],
+          [
+            135,
+            50
+          ]
+        ],
+        "dst": "t >= tOn",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "HPP/Network/Grid frequency/active"
+}

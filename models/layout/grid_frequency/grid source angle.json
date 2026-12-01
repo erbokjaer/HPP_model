@@ -1,0 +1,819 @@
+{
+  "blocks": [
+    {
+      "name": "f",
+      "type": "Inport",
+      "pos": [
+        20,
+        43,
+        50,
+        57
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "t",
+      "type": "Inport",
+      "pos": [
+        20,
+        193,
+        50,
+        207
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "+ pi",
+      "type": "Bias",
+      "pos": [
+        365,
+        35,
+        410,
+        65
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "+ pi 2",
+      "type": "Bias",
+      "pos": [
+        680,
+        45,
+        725,
+        75
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "- pi",
+      "type": "Bias",
+      "pos": [
+        520,
+        45,
+        565,
+        75
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "- pi 2",
+      "type": "Bias",
+      "pos": [
+        850,
+        55,
+        895,
+        85
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "2 pi",
+      "type": "Constant",
+      "pos": [
+        370,
+        88,
+        410,
+        112
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "2 pi 2",
+      "type": "Constant",
+      "pos": [
+        685,
+        98,
+        725,
+        122
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "2 pi f0",
+      "type": "Gain",
+      "pos": [
+        145,
+        35,
+        195,
+        65
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Ts",
+      "type": "Gain",
+      "pos": [
+        225,
+        35,
+        275,
+        65
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "dphi",
+      "type": "Gain",
+      "pos": [
+        240,
+        185,
+        290,
+        215
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f - 1",
+      "type": "Bias",
+      "pos": [
+        75,
+        35,
+        120,
+        65
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "jump t0",
+      "type": "Constant",
+      "pos": [
+        5,
+        238,
+        90,
+        262
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "mod 2 pi",
+      "type": "Math",
+      "pos": [
+        445,
+        40,
+        490,
+        75
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "mod 2 pi 2",
+      "type": "Math",
+      "pos": [
+        780,
+        50,
+        825,
+        85
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "on",
+      "type": "DataTypeConversion",
+      "pos": [
+        170,
+        185,
+        215,
+        215
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "t >= t0",
+      "type": "RelationalOperator",
+      "pos": [
+        110,
+        190,
+        145,
+        230
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "th + jump",
+      "type": "Sum",
+      "pos": [
+        630,
+        50,
+        650,
+        70
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|++",
+      "tag": ""
+    },
+    {
+      "name": "th[k-1]",
+      "type": "UnitDelay",
+      "pos": [
+        360,
+        135,
+        395,
+        165
+      ],
+      "orient": "left",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "th[k-1] +",
+      "type": "Sum",
+      "pos": [
+        305,
+        30,
+        335,
+        70
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|++",
+      "tag": ""
+    },
+    {
+      "name": "theta",
+      "type": "Outport",
+      "pos": [
+        920,
+        63,
+        950,
+        77
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "- pi 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            900,
+            70
+          ],
+          [
+            915,
+            70
+          ]
+        ],
+        "dst": "theta",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "mod 2 pi 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            830,
+            70
+          ],
+          [
+            845,
+            70
+          ]
+        ],
+        "dst": "- pi 2",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "2 pi 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            730,
+            110
+          ],
+          [
+            758,
+            110
+          ],
+          [
+            758,
+            75
+          ],
+          [
+            775,
+            75
+          ]
+        ],
+        "dst": "mod 2 pi 2",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "+ pi 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            730,
+            60
+          ],
+          [
+            775,
+            60
+          ]
+        ],
+        "dst": "mod 2 pi 2",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "th + jump",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            655,
+            60
+          ],
+          [
+            675,
+            60
+          ]
+        ],
+        "dst": "+ pi 2",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "dphi",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            295,
+            200
+          ],
+          [
+            640,
+            200
+          ],
+          [
+            640,
+            75
+          ]
+        ],
+        "dst": "th + jump",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "on",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            220,
+            200
+          ],
+          [
+            235,
+            200
+          ]
+        ],
+        "dst": "dphi",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "t >= t0",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            150,
+            210
+          ],
+          [
+            152,
+            210
+          ],
+          [
+            152,
+            200
+          ],
+          [
+            165,
+            200
+          ]
+        ],
+        "dst": "on",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "jump t0",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            95,
+            250
+          ],
+          [
+            95,
+            220
+          ],
+          [
+            105,
+            220
+          ]
+        ],
+        "dst": "t >= t0",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "t",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            200
+          ],
+          [
+            105,
+            200
+          ]
+        ],
+        "dst": "t >= t0",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "- pi",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              570,
+              60
+            ],
+            [
+              589,
+              60
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              589,
+              60
+            ],
+            [
+              625,
+              60
+            ]
+          ],
+          "dst": "th + jump",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              589,
+              60
+            ],
+            [
+              589,
+              150
+            ],
+            [
+              400,
+              150
+            ]
+          ],
+          "dst": "th[k-1]",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "mod 2 pi",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            495,
+            60
+          ],
+          [
+            515,
+            60
+          ]
+        ],
+        "dst": "- pi",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "2 pi",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            415,
+            100
+          ],
+          [
+            428,
+            100
+          ],
+          [
+            428,
+            65
+          ],
+          [
+            440,
+            65
+          ]
+        ],
+        "dst": "mod 2 pi",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "+ pi",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            415,
+            50
+          ],
+          [
+            440,
+            50
+          ]
+        ],
+        "dst": "mod 2 pi",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "th[k-1] +",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            340,
+            50
+          ],
+          [
+            360,
+            50
+          ]
+        ],
+        "dst": "+ pi",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Ts",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            280,
+            50
+          ],
+          [
+            300,
+            50
+          ]
+        ],
+        "dst": "th[k-1] +",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "th[k-1]",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            355,
+            150
+          ],
+          [
+            320,
+            150
+          ],
+          [
+            320,
+            75
+          ]
+        ],
+        "dst": "th[k-1] +",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "2 pi f0",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            200,
+            50
+          ],
+          [
+            220,
+            50
+          ]
+        ],
+        "dst": "Ts",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "f - 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            125,
+            50
+          ],
+          [
+            140,
+            50
+          ]
+        ],
+        "dst": "2 pi f0",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "f",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            50
+          ],
+          [
+            70,
+            50
+          ]
+        ],
+        "dst": "f - 1",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "HPP/Network/Grid frequency/grid source angle"
+}

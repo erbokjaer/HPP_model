@@ -19,6 +19,8 @@ function v = variantVars(p, delayCode)
 %                  fixed step of HPP.slx
 %     HPP_f0       p.grid.f0 (rated frequency of its sources, transformers
 %                  and power sensors)
+%     HPP_gridSource grid source of the Simscape network (gridSourceCode:
+%                  1 ideal, 2 synchronous machine)
 %   These are not taken from p: in Rapid Accelerator, a variable that sets
 %   any compile-time parameter is not tunable at all (Simulink ignores its
 %   new value), so the network's compile-time parameters must not use p.
@@ -27,8 +29,8 @@ function v = variantVars(p, delayCode)
 %   the values of the run there (syncModelVars).
 
     v = struct("name", {"HPP_network", "HPP_simscape", "HPP_emtSolver", "HPP_delays", "HPP_pll", "HPP_Ts", "HPP_Tnet", ...
-                        "HPP_f0", "HPP_Tconv"}, ...
+                        "HPP_f0", "HPP_Tconv", "HPP_gridSource"}, ...
                "value", {networkCode(p.net.solverType), simscapeMode(p), emtSolverCode(p), delayCode, p.pll.type, ...
-                         p.sim.Ts, netSolverStep(p), p.grid.f0, netSolverStep(p)}, ...
-               "where", {"HPP", "HPP", "HPP", "HPP", "global", "HPP", "HPP", "HPP", "global"});
+                         p.sim.Ts, netSolverStep(p), p.grid.f0, netSolverStep(p), gridSourceCode(p)}, ...
+               "where", {"HPP", "HPP", "HPP", "HPP", "global", "HPP", "HPP", "HPP", "global", "HPP"});
 end

@@ -89,8 +89,35 @@ function p = deriveParameters(p)
         "kSOC", p.ctrl.bess.Pbase / Eunit), ...        % [1/s] dSOC/dt per pu power
         p.bess.N, 1);
 
+    % Grid machine (p.grid.source = "machine", Simscape network): the line
+    % to the POC so that the short-circuit power at the POC (with the
+    % machine's subtransient reactance) stays SCR * Pmax_poc; initial
+    % values; the fault resistance for the dip depth
+    p.grid.sm = gridMachine(p.grid);
+
     % Network solver data (Z matrix etc.), depends on N and ratings
     p.net.solver = networkSolverData(p);
+end
+
+function sm = gridMachine(g)
+    sm = g.sm;
+    sm.S  = g.sys.Ssys;
+    Zb = g.Vpoc^2 / sm.S;                                % [ohm] machine base
+    Xs = sm.Xddd * Zb;                                   % subtransient reactance [ohm]
+    Zsc = g.Vpoc^2 / (g.SCR * g.Pmax_poc);
+    Zsc = Zsc * complex(1, g.XR) / sqrt(1 + g.XR^2);
+    Zl = Zsc - 1i * Xs;                                  % line: SCR at the POC unchanged
+    assert(real(Zl) > 0 && imag(Zl) > 0, "gridMachine: Xddd too large for the SCR");
+    sm.Rl = real(Zl);  sm.Ll = imag(Zl) / (2*pi*g.f0);   % [ohm], [H]
+    sm.P0 = sm.Pload;  sm.Q0 = 0;  sm.Vref = sm.V0;
+    sm.Efd0 = abs(sm.V0 + 1i * sm.Xd * sm.P0 / sm.V0);  % field voltage [pu], steady state (approx.)
+    % three-phase resistive fault at the terminal: |Rf / (Rf + j Xs)| = 1 - depth
+    d = g.dip.depth;
+    if d > 0
+        sm.Rfault = Xs * (1 - d) / sqrt(1 - (1 - d)^2);
+    else
+        sm.Rfault = 1e9;
+    end
 end
 
 function c = converterGains(c)

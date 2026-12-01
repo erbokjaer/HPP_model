@@ -1,0 +1,397 @@
+{
+  "blocks": [
+    {
+      "name": "P_poc",
+      "type": "Inport",
+      "pos": [
+        10,
+        -12,
+        40,
+        2
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "active",
+      "type": "Inport",
+      "pos": [
+        90,
+        138,
+        120,
+        152
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "P_hold[k-1]",
+      "type": "Delay",
+      "pos": [
+        110,
+        62,
+        155,
+        113
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "P_poc - P_hold",
+      "type": "Sum",
+      "pos": [
+        290,
+        -15,
+        320,
+        25
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "rectangular",
+      "inputs": "+-",
+      "tag": ""
+    },
+    {
+      "name": "Ssys",
+      "type": "Constant",
+      "pos": [
+        345,
+        13,
+        430,
+        37
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "hold?",
+      "type": "Switch",
+      "pos": [
+        170,
+        62,
+        210,
+        228
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "÷ Ssys",
+      "type": "Product",
+      "pos": [
+        455,
+        -5,
+        490,
+        35
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "dPh",
+      "type": "Outport",
+      "pos": [
+        555,
+        8,
+        585,
+        22
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "÷ Ssys",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            495,
+            15
+          ],
+          [
+            550,
+            15
+          ]
+        ],
+        "dst": "dPh",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Ssys",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            435,
+            25
+          ],
+          [
+            450,
+            25
+          ]
+        ],
+        "dst": "÷ Ssys",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "P_poc - P_hold",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            325,
+            5
+          ],
+          [
+            450,
+            5
+          ]
+        ],
+        "dst": "÷ Ssys",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "hold?",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              215,
+              145
+            ],
+            [
+              253,
+              145
+            ],
+            [
+              253,
+              15
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              253,
+              15
+            ],
+            [
+              285,
+              15
+            ]
+          ],
+          "dst": "P_poc - P_hold",
+          "dt": "inport",
+          "dp": 2
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              253,
+              15
+            ],
+            [
+              95,
+              15
+            ],
+            [
+              95,
+              75
+            ],
+            [
+              105,
+              75
+            ]
+          ],
+          "dst": "P_hold[k-1]",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "P_poc",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              45,
+              -5
+            ],
+            [
+              56,
+              -5
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              56,
+              -5
+            ],
+            [
+              56,
+              100
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 3,
+          "parent": 2,
+          "points": [
+            [
+              56,
+              100
+            ],
+            [
+              56,
+              200
+            ],
+            [
+              165,
+              200
+            ]
+          ],
+          "dst": "hold?",
+          "dt": "inport",
+          "dp": 3
+        },
+        {
+          "id": 4,
+          "parent": 2,
+          "points": [
+            [
+              56,
+              100
+            ],
+            [
+              105,
+              100
+            ]
+          ],
+          "dst": "P_hold[k-1]",
+          "dt": "inport",
+          "dp": 2
+        },
+        {
+          "id": 5,
+          "parent": 1,
+          "points": [
+            [
+              56,
+              -5
+            ],
+            [
+              285,
+              -5
+            ]
+          ],
+          "dst": "P_poc - P_hold",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "active",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            125,
+            145
+          ],
+          [
+            165,
+            145
+          ]
+        ],
+        "dst": "hold?",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "P_hold[k-1]",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            160,
+            90
+          ],
+          [
+            165,
+            90
+          ]
+        ],
+        "dst": "hold?",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "HPP/Network/Grid frequency/HPP change"
+}

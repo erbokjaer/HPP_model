@@ -1,0 +1,372 @@
+{
+  "blocks": [
+    {
+      "name": "dx",
+      "type": "Inport",
+      "pos": [
+        10,
+        43,
+        40,
+        57
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "active",
+      "type": "Inport",
+      "pos": [
+        205,
+        68,
+        235,
+        82
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Ts",
+      "type": "Gain",
+      "pos": [
+        75,
+        35,
+        125,
+        65
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "active?",
+      "type": "Switch",
+      "pos": [
+        270,
+        35,
+        310,
+        115
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "x[k-1]",
+      "type": "UnitDelay",
+      "pos": [
+        270,
+        140,
+        305,
+        170
+      ],
+      "orient": "left",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "x[k-1] + Ts dx",
+      "type": "Sum",
+      "pos": [
+        160,
+        40,
+        180,
+        60
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|++",
+      "tag": ""
+    },
+    {
+      "name": "x",
+      "type": "Outport",
+      "pos": [
+        420,
+        68,
+        450,
+        82
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "x_prev",
+      "type": "Outport",
+      "pos": [
+        420,
+        188,
+        450,
+        202
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "active?",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              315,
+              75
+            ],
+            [
+              369,
+              75
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              369,
+              75
+            ],
+            [
+              415,
+              75
+            ]
+          ],
+          "dst": "x",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              369,
+              75
+            ],
+            [
+              369,
+              155
+            ],
+            [
+              310,
+              155
+            ]
+          ],
+          "dst": "x[k-1]",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "active",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            240,
+            75
+          ],
+          [
+            265,
+            75
+          ]
+        ],
+        "dst": "active?",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "x[k-1] + Ts dx",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            185,
+            50
+          ],
+          [
+            265,
+            50
+          ]
+        ],
+        "dst": "active?",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Ts",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            130,
+            50
+          ],
+          [
+            155,
+            50
+          ]
+        ],
+        "dst": "x[k-1] + Ts dx",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "x[k-1]",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              265,
+              155
+            ],
+            [
+              225,
+              155
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              225,
+              155
+            ],
+            [
+              225,
+              100
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 3,
+          "parent": 2,
+          "points": [
+            [
+              225,
+              100
+            ],
+            [
+              265,
+              100
+            ]
+          ],
+          "dst": "active?",
+          "dt": "inport",
+          "dp": 3
+        },
+        {
+          "id": 4,
+          "parent": 2,
+          "points": [
+            [
+              225,
+              100
+            ],
+            [
+              170,
+              100
+            ],
+            [
+              170,
+              65
+            ]
+          ],
+          "dst": "x[k-1] + Ts dx",
+          "dt": "inport",
+          "dp": 2
+        },
+        {
+          "id": 5,
+          "parent": 1,
+          "points": [
+            [
+              225,
+              155
+            ],
+            [
+              225,
+              195
+            ],
+            [
+              415,
+              195
+            ]
+          ],
+          "dst": "x_prev",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "dx",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            45,
+            50
+          ],
+          [
+            70,
+            50
+          ]
+        ],
+        "dst": "Ts",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "HPP/Network/Grid frequency/swing equation/w state"
+}
