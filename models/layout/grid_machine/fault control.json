@@ -1,0 +1,939 @@
+{
+  "blocks": [
+    {
+      "name": "i",
+      "type": "Inport",
+      "pos": [
+        20,
+        203,
+        50,
+        217
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "EMT",
+      "type": "Constant",
+      "pos": [
+        220,
+        150,
+        270,
+        170
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "abc",
+      "type": "Demux",
+      "pos": [
+        560,
+        70,
+        565,
+        160
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "after",
+      "type": "SubSystem",
+      "pos": [
+        220,
+        100,
+        270,
+        130
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f",
+      "type": "Logic",
+      "pos": [
+        420,
+        52,
+        450,
+        183
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f bool",
+      "type": "DataTypeConversion",
+      "pos": [
+        300,
+        300,
+        340,
+        330
+      ],
+      "orient": "left",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f[k-1]",
+      "type": "UnitDelay",
+      "pos": [
+        380,
+        300,
+        410,
+        330
+      ],
+      "orient": "left",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "hold",
+      "type": "Logic",
+      "pos": [
+        340,
+        110,
+        370,
+        270
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "i[k-1]",
+      "type": "UnitDelay",
+      "pos": [
+        80,
+        195,
+        110,
+        225
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "i[k-2]",
+      "type": "UnitDelay",
+      "pos": [
+        140,
+        240,
+        170,
+        270
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "in window",
+      "type": "SubSystem",
+      "pos": [
+        220,
+        40,
+        270,
+        70
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "off",
+      "type": "Step",
+      "pos": [
+        100,
+        100,
+        130,
+        130
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "on",
+      "type": "Step",
+      "pos": [
+        100,
+        40,
+        130,
+        70
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "same sign",
+      "type": "RelationalOperator",
+      "pos": [
+        260,
+        200,
+        290,
+        260
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "sign 1",
+      "type": "Signum",
+      "pos": [
+        200,
+        195,
+        230,
+        225
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "sign 2",
+      "type": "Signum",
+      "pos": [
+        200,
+        240,
+        230,
+        270
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "to double",
+      "type": "DataTypeConversion",
+      "pos": [
+        480,
+        100,
+        520,
+        130
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "window",
+      "type": "Sum",
+      "pos": [
+        170,
+        45,
+        190,
+        65
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "f_a",
+      "type": "Outport",
+      "pos": [
+        610,
+        73,
+        640,
+        87
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f_b",
+      "type": "Outport",
+      "pos": [
+        610,
+        103,
+        640,
+        117
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f_c",
+      "type": "Outport",
+      "pos": [
+        610,
+        133,
+        640,
+        147
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "abc",
+      "sp": 3,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            570,
+            145
+          ],
+          [
+            595,
+            140
+          ],
+          [
+            605,
+            140
+          ]
+        ],
+        "dst": "f_c",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "abc",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            570,
+            115
+          ],
+          [
+            595,
+            110
+          ],
+          [
+            605,
+            110
+          ]
+        ],
+        "dst": "f_b",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "abc",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            570,
+            85
+          ],
+          [
+            595,
+            80
+          ],
+          [
+            605,
+            80
+          ]
+        ],
+        "dst": "f_a",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "f[k-1]",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            375,
+            315
+          ],
+          [
+            345,
+            315
+          ]
+        ],
+        "dst": "f bool",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "to double",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              525,
+              115
+            ],
+            [
+              544,
+              115
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              544,
+              115
+            ],
+            [
+              555,
+              115
+            ]
+          ],
+          "dst": "abc",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              544,
+              115
+            ],
+            [
+              544,
+              315
+            ],
+            [
+              415,
+              315
+            ]
+          ],
+          "dst": "f[k-1]",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "f",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            455,
+            120
+          ],
+          [
+            465,
+            115
+          ],
+          [
+            475,
+            115
+          ]
+        ],
+        "dst": "to double",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "hold",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            375,
+            190
+          ],
+          [
+            395,
+            190
+          ],
+          [
+            395,
+            150
+          ],
+          [
+            415,
+            150
+          ]
+        ],
+        "dst": "f",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "in window",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            275,
+            55
+          ],
+          [
+            345,
+            55
+          ],
+          [
+            345,
+            85
+          ],
+          [
+            415,
+            85
+          ]
+        ],
+        "dst": "f",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "same sign",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            295,
+            230
+          ],
+          [
+            304,
+            230
+          ],
+          [
+            304,
+            250
+          ],
+          [
+            335,
+            250
+          ]
+        ],
+        "dst": "hold",
+        "dt": "inport",
+        "dp": 4
+      }
+    },
+    {
+      "src": "f bool",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            295,
+            315
+          ],
+          [
+            276,
+            315
+          ],
+          [
+            276,
+            286
+          ],
+          [
+            317,
+            286
+          ],
+          [
+            317,
+            210
+          ],
+          [
+            335,
+            210
+          ]
+        ],
+        "dst": "hold",
+        "dt": "inport",
+        "dp": 3
+      }
+    },
+    {
+      "src": "EMT",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            275,
+            160
+          ],
+          [
+            305,
+            160
+          ],
+          [
+            305,
+            170
+          ],
+          [
+            335,
+            170
+          ]
+        ],
+        "dst": "hold",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "after",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            275,
+            115
+          ],
+          [
+            305,
+            115
+          ],
+          [
+            305,
+            130
+          ],
+          [
+            335,
+            130
+          ]
+        ],
+        "dst": "hold",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "sign 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            235,
+            255
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            255,
+            245
+          ]
+        ],
+        "dst": "same sign",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "sign 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            235,
+            210
+          ],
+          [
+            245,
+            215
+          ],
+          [
+            255,
+            215
+          ]
+        ],
+        "dst": "same sign",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i[k-2]",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            175,
+            255
+          ],
+          [
+            195,
+            255
+          ]
+        ],
+        "dst": "sign 2",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i[k-1]",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              115,
+              210
+            ],
+            [
+              125,
+              210
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              125,
+              210
+            ],
+            [
+              195,
+              210
+            ]
+          ],
+          "dst": "sign 1",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              125,
+              210
+            ],
+            [
+              125,
+              255
+            ],
+            [
+              135,
+              255
+            ]
+          ],
+          "dst": "i[k-2]",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "i",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            210
+          ],
+          [
+            75,
+            210
+          ]
+        ],
+        "dst": "i[k-1]",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "window",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            195,
+            55
+          ],
+          [
+            215,
+            55
+          ]
+        ],
+        "dst": "in window",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "off",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              135,
+              115
+            ],
+            [
+              180,
+              115
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              180,
+              115
+            ],
+            [
+              215,
+              115
+            ]
+          ],
+          "dst": "after",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              180,
+              115
+            ],
+            [
+              180,
+              70
+            ]
+          ],
+          "dst": "window",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "src": "on",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            135,
+            55
+          ],
+          [
+            165,
+            55
+          ]
+        ],
+        "dst": "window",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "HPP/Network/Network model/Simscape/grid/Machine/fault control"
+}

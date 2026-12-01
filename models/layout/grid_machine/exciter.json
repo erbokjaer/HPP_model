@@ -1,0 +1,579 @@
+{
+  "blocks": [
+    {
+      "name": "V_T",
+      "type": "Inport",
+      "pos": [
+        20,
+        113,
+        50,
+        127
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Ifd",
+      "type": "Inport",
+      "pos": [
+        20,
+        283,
+        50,
+        297
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "I_T",
+      "type": "Constant",
+      "pos": [
+        305,
+        117,
+        355,
+        133
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Ifd old",
+      "type": "UnitDelay",
+      "pos": [
+        170,
+        275,
+        200,
+        305
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Ifd to Ts",
+      "type": "RateTransition",
+      "pos": [
+        100,
+        278,
+        130,
+        302
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "ST1C",
+      "type": "SubSystem",
+      "pos": [
+        400,
+        30,
+        520,
+        310
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_OEL",
+      "type": "Constant",
+      "pos": [
+        305,
+        147,
+        355,
+        163
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_REF",
+      "type": "Constant",
+      "pos": [
+        305,
+        27,
+        355,
+        43
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_S",
+      "type": "Constant",
+      "pos": [
+        305,
+        57,
+        355,
+        73
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_SCLoel",
+      "type": "Constant",
+      "pos": [
+        305,
+        237,
+        355,
+        253
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_SCLsum",
+      "type": "Constant",
+      "pos": [
+        305,
+        207,
+        355,
+        223
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_SCLuel",
+      "type": "Constant",
+      "pos": [
+        305,
+        267,
+        355,
+        283
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_T old",
+      "type": "UnitDelay",
+      "pos": [
+        170,
+        105,
+        200,
+        135
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_T to Ts",
+      "type": "RateTransition",
+      "pos": [
+        100,
+        108,
+        130,
+        132
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_UEL",
+      "type": "Constant",
+      "pos": [
+        305,
+        177,
+        355,
+        193
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Efd",
+      "type": "Outport",
+      "pos": [
+        570,
+        163,
+        600,
+        177
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "ST1C",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            525,
+            170
+          ],
+          [
+            565,
+            170
+          ]
+        ],
+        "dst": "Efd",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "V_SCLuel",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            360,
+            275
+          ],
+          [
+            395,
+            275
+          ]
+        ],
+        "dst": "ST1C",
+        "dt": "inport",
+        "dp": 9
+      }
+    },
+    {
+      "src": "V_SCLoel",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            360,
+            245
+          ],
+          [
+            395,
+            245
+          ]
+        ],
+        "dst": "ST1C",
+        "dt": "inport",
+        "dp": 8
+      }
+    },
+    {
+      "src": "V_SCLsum",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            360,
+            215
+          ],
+          [
+            395,
+            215
+          ]
+        ],
+        "dst": "ST1C",
+        "dt": "inport",
+        "dp": 7
+      }
+    },
+    {
+      "src": "V_UEL",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            360,
+            185
+          ],
+          [
+            395,
+            185
+          ]
+        ],
+        "dst": "ST1C",
+        "dt": "inport",
+        "dp": 6
+      }
+    },
+    {
+      "src": "V_OEL",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            360,
+            155
+          ],
+          [
+            395,
+            155
+          ]
+        ],
+        "dst": "ST1C",
+        "dt": "inport",
+        "dp": 5
+      }
+    },
+    {
+      "src": "I_T",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            360,
+            125
+          ],
+          [
+            395,
+            125
+          ]
+        ],
+        "dst": "ST1C",
+        "dt": "inport",
+        "dp": 4
+      }
+    },
+    {
+      "src": "V_S",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            360,
+            65
+          ],
+          [
+            395,
+            65
+          ]
+        ],
+        "dst": "ST1C",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "V_REF",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            360,
+            35
+          ],
+          [
+            395,
+            35
+          ]
+        ],
+        "dst": "ST1C",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Ifd old",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            205,
+            290
+          ],
+          [
+            300,
+            290
+          ],
+          [
+            300,
+            305
+          ],
+          [
+            395,
+            305
+          ]
+        ],
+        "dst": "ST1C",
+        "dt": "inport",
+        "dp": 10
+      }
+    },
+    {
+      "src": "Ifd to Ts",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            135,
+            290
+          ],
+          [
+            165,
+            290
+          ]
+        ],
+        "dst": "Ifd old",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Ifd",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            290
+          ],
+          [
+            95,
+            290
+          ]
+        ],
+        "dst": "Ifd to Ts",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "V_T old",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            205,
+            120
+          ],
+          [
+            295,
+            120
+          ],
+          [
+            295,
+            95
+          ],
+          [
+            395,
+            95
+          ]
+        ],
+        "dst": "ST1C",
+        "dt": "inport",
+        "dp": 3
+      }
+    },
+    {
+      "src": "V_T to Ts",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            135,
+            120
+          ],
+          [
+            165,
+            120
+          ]
+        ],
+        "dst": "V_T old",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "V_T",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            120
+          ],
+          [
+            95,
+            120
+          ]
+        ],
+        "dst": "V_T to Ts",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "HPP/Network/Network model/Simscape/grid/Machine/exciter"
+}

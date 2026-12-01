@@ -139,127 +139,43 @@
   "areas": [],
   "trees": [
     {
-      "src": "pu",
+      "src": "clock",
       "sp": 1,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
-            490,
-            55
+            105,
+            90
           ],
           [
-            595,
-            55
+            125,
+            90
           ]
         ],
-        "dst": "V_T",
+        "dst": "w0 t",
         "dt": "inport",
         "dp": 1
       }
     },
     {
-      "src": "|v|",
+      "src": "v",
       "sp": 1,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
-            410,
-            55
+            55,
+            45
           ],
           [
-            430,
-            55
+            195,
+            45
           ]
         ],
-        "dst": "pu",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "v dq0",
-      "sp": 2,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            310,
-            70
-          ],
-          [
-            365,
-            70
-          ]
-        ],
-        "dst": "|v|",
-        "dt": "inport",
-        "dp": 2
-      }
-    },
-    {
-      "src": "v dq0",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            310,
-            40
-          ],
-          [
-            365,
-            40
-          ]
-        ],
-        "dst": "|v|",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "v dq0",
-      "sp": 3,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            310,
-            100
-          ],
-          [
-            330,
-            100
-          ]
-        ],
-        "dst": "v 0 unused",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "Park v",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            275,
-            70
-          ],
-          [
-            295,
-            70
-          ]
-        ],
-        "dst": "v dq0",
+        "dst": "Park v",
         "dt": "inport",
         "dp": 1
       }
@@ -286,43 +202,127 @@
       }
     },
     {
-      "src": "v",
+      "src": "Park v",
       "sp": 1,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
-            55,
-            45
+            275,
+            70
           ],
           [
-            195,
-            45
+            295,
+            70
           ]
         ],
-        "dst": "Park v",
+        "dst": "v dq0",
         "dt": "inport",
         "dp": 1
       }
     },
     {
-      "src": "clock",
+      "src": "v dq0",
+      "sp": 3,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            310,
+            100
+          ],
+          [
+            330,
+            100
+          ]
+        ],
+        "dst": "v 0 unused",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v dq0",
       "sp": 1,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
-            105,
-            90
+            310,
+            40
           ],
           [
-            125,
-            90
+            365,
+            40
           ]
         ],
-        "dst": "w0 t",
+        "dst": "|v|",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v dq0",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            310,
+            70
+          ],
+          [
+            365,
+            70
+          ]
+        ],
+        "dst": "|v|",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "|v|",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            410,
+            55
+          ],
+          [
+            430,
+            55
+          ]
+        ],
+        "dst": "pu",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "pu",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            490,
+            55
+          ],
+          [
+            595,
+            55
+          ]
+        ],
+        "dst": "V_T",
         "dt": "inport",
         "dp": 1
       }

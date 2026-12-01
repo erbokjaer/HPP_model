@@ -256,13 +256,193 @@
       "tag": ""
     },
     {
-      "name": "fault",
+      "name": "fault Z",
       "type": "SimscapeBlock",
       "pos": [
-        1270,
-        260,
-        1330,
-        320
+        1475,
+        810,
+        1525,
+        860
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault a",
+      "type": "SimscapeBlock",
+      "pos": [
+        1515,
+        655,
+        1535,
+        695
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault b",
+      "type": "SimscapeBlock",
+      "pos": [
+        1485,
+        655,
+        1505,
+        695
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault c",
+      "type": "SimscapeBlock",
+      "pos": [
+        1455,
+        655,
+        1475,
+        695
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault control",
+      "type": "SubSystem",
+      "pos": [
+        1535,
+        435,
+        1635,
+        525
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault gn",
+      "type": "SimscapeBlock",
+      "pos": [
+        1485,
+        890,
+        1515,
+        905
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault i",
+      "type": "SubSystem",
+      "pos": [
+        1510,
+        360,
+        1530,
+        380
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault i sensor",
+      "type": "SimscapeBlock",
+      "pos": [
+        1490,
+        270,
+        1530,
+        310
+      ],
+      "orient": "down",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault in a",
+      "type": "SubSystem",
+      "pos": [
+        1695,
+        442,
+        1710,
+        458
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault in b",
+      "type": "SubSystem",
+      "pos": [
+        1695,
+        472,
+        1710,
+        488
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault in c",
+      "type": "SubSystem",
+      "pos": [
+        1700,
+        502,
+        1715,
+        518
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault join",
+      "type": "SimscapeBlock",
+      "pos": [
+        1452,
+        740,
+        1548,
+        795
+      ],
+      "orient": "up",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "fault split",
+      "type": "SimscapeBlock",
+      "pos": [
+        1456,
+        530,
+        1544,
+        580
       ],
       "orient": "down",
       "showName": "on",
@@ -621,21 +801,21 @@
     },
     {
       "src": "Pe meter",
-      "sp": 2,
+      "sp": 1,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
             975,
-            265
+            235
           ],
           [
-            1007,
-            265
+            990,
+            235
           ],
           [
-            1007,
+            990,
             600
           ],
           [
@@ -695,7 +875,11 @@
               480
             ],
             [
-              835,
+              783,
+              480
+            ],
+            [
+              783,
               570
             ],
             [
@@ -763,11 +947,11 @@
             695
           ],
           [
-            197,
+            251,
             695
           ],
           [
-            197,
+            251,
             155
           ],
           [
@@ -792,11 +976,11 @@
             240
           ],
           [
-            203,
+            271,
             240
           ],
           [
-            203,
+            271,
             195
           ],
           [
@@ -877,8 +1061,96 @@
       }
     },
     {
-      "src": "Pe meter",
+      "src": "fault control",
+      "sp": 3,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1640,
+            510
+          ],
+          [
+            1695,
+            510
+          ]
+        ],
+        "dst": "fault in c",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "fault control",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1640,
+            480
+          ],
+          [
+            1690,
+            480
+          ]
+        ],
+        "dst": "fault in b",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "fault control",
       "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1640,
+            450
+          ],
+          [
+            1690,
+            450
+          ]
+        ],
+        "dst": "fault in a",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "fault i",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1520,
+            385
+          ],
+          [
+            1520,
+            480
+          ],
+          [
+            1530,
+            480
+          ]
+        ],
+        "dst": "fault control",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Pe meter",
+      "sp": 2,
       "segs": {
         "id": 1,
         "parent": 0,

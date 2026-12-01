@@ -2044,30 +2044,19 @@ function faultControl(b, pos)
 end
 
 function gridMachineLayouts(c)
-    % the user's hand layouts (captureLayout, 2026-12-01),
-    % models/layout/grid_machine: governor and terminal voltage in full
+    % the user's hand layouts (captureLayout, 2026-12-01; recaptured with
+    % the fault blocks), models/layout/grid_machine: the sub-blocks
+    % (governor, terminal voltage, exciter, fault control) in full
     % (applyLayout); this level (physical lines) block positions only, then
-    % the lines routed by Simulink. The fault sits at the POC side of the
-    % line, below it.
+    % the lines routed by Simulink. Blocks without a captured place (e.g.
+    % new ones): the coded places below, the fault group below the POC end
+    % of the line.
     d = fullfile(currentProject().RootFolder, "models", "layout", "grid_machine");
-    for lv = ["governor", "terminal voltage"]
+    for lv = ["governor", "terminal voltage", "exciter", "fault control"]
         f = fullfile(d, lv + ".json");
-        if isfile(f), applyLayout(c + "/" + lv, f); end
+        if isfile(f) && getSimulinkBlockHandle(c + "/" + lv) ~= -1, applyLayout(c + "/" + lv, f); end
     end
-    f = fullfile(d, "main.json");
-    if ~isfile(f), return, end
-    S = jsondecode(fileread(f, "Encoding", "UTF-8"));
-    B = S.blocks;  if iscell(B), B = [B{:}]; end
-    for b = B(:)'
-        if any(string(b.type) == ["Goto", "From"]), continue, end
-        n = string(b.name);
-        if n == "fault", continue, end               % now at the POC side, below
-        full = c + "/" + n;
-        if getSimulinkBlockHandle(full) == -1, continue, end
-        set_param(full, "Orientation", b.orient, "Position", b.pos(:)');
-    end
-    % the fault below the POC end of the line: current sensor, split, the
-    % three faults, join, R-L, ground in a row; fault control below
+    % coded places of the fault group (overridden by captured ones)
     p = get_param(c + "/line", "Position");  x = p(3) + 40;  y = p(4) + 40;
     set_param(c + "/fault i sensor", "Position", [x + 10, y + 80, x + 50, y + 120]);
     set_param(c + "/fault i", "Position", [x + 70, y + 80, x + 90, y + 100]);
@@ -2081,6 +2070,18 @@ function gridMachineLayouts(c)
     set_param(c + "/fault Z", "Orientation", "down", "Position", [x + 220, y + 155, x + 270, y + 205]);
     set_param(c + "/fault gn", "Position", [x + 230, y + 240, x + 260, y + 255]);
     set_param(c + "/fault control", "Position", [x - 120, y + 230, x - 20, y + 320]);
+    % the captured places
+    f = fullfile(d, "main.json");
+    if isfile(f)
+        S = jsondecode(fileread(f, "Encoding", "UTF-8"));
+        B = S.blocks;  if iscell(B), B = [B{:}]; end
+        for b = B(:)'
+            if any(string(b.type) == ["Goto", "From"]), continue, end
+            full = c + "/" + string(b.name);
+            if getSimulinkBlockHandle(full) == -1, continue, end
+            set_param(full, "Orientation", b.orient, "Position", b.pos(:)');
+        end
+    end
     L = find_system(c, "SearchDepth", 1, "FindAll", "on", "Type", "line");
     try
         Simulink.BlockDiagram.routeLine(L);
