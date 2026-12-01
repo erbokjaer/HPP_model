@@ -1914,63 +1914,100 @@ function vscChoice(c, Ib, Vn, Sa, lib, input)
 end
 
 function layoutConverter(c, input)
-    % the user's hand layout of the Converter choice (2026-11-30): DC link
+    % the user's hand layout of the Converter choices (2026-12-01): DC link
     % on the left with the converter facing left, the LCL filter as a
     % straight line to the right with Cf and the voltage sensor hanging
     % down, the measurements routed around the outside to their converters
     % on the left; below: the measurement chain (one step old, Park at
     % w0 t, pu) to the outputs, and the modulation input
     % name: position, rotation [deg], mirrored, side of the name
-    P = {
-        "m_abc",        [700 83 730 97],      0,   "off", "normal"
-        "i_mag",        [380 268 410 282],    0,   "off", "normal"
-        "i_ang",        [380 293 410 307],    0,   "off", "normal"
-        "i_mag unused", [440 265 455 285],    0,   "off", "normal"
-        "i_ang unused", [440 290 455 310],    0,   "off", "normal"
-        "m_abc unused", [760 80 775 100],     0,   "off", "normal"
-        "m in",         [765 80 785 100],     0,   "off", "normal"
-        "to A",         [440 -115 490 -95],   0,   "off", "normal"
-        "mag in",       [520 -115 540 -95],   0,   "off", "normal"
-        "ang in",       [520 -80 540 -60],    0,   "off", "normal"
-        "I source",     [600 -115 660 -55],   0,   "off", "normal"
-        "n",            [640 -20 660 0],      0,   "off", "normal"
-        "VSC",          [585 -105 665 -25],   180, "off", "alternate"
-        "Vdc+",         [525 -60 555 -30],    0,   "on",  "normal"
-        "Vdc-",         [525 -100 555 -70],   180, "on",  "alternate"
-        "mid",          [445 -75 465 -55],    0,   "on",  "normal"
-        "i1 sensor",    [720 -105 760 -65],   0,   "off", "normal"
-        "L1",           [840 -95 890 -55],    0,   "off", "normal"
-        "vn sensor",    [933 -20 977 30],     270, "on",  "normal"
-        "vn gn",        [950 135 980 150],    270, "on",  "normal"
-        "Cf",           [1075 -20 1115 30],   90,  "off", "alternate"
-        "Cf gn",        [1080 135 1110 150],  270, "on",  "normal"
-        "L2",           [1130 -95 1180 -55],  0,   "off", "normal"
-        "~",            [1230 -85 1260 -65],  0,   "on",  "alternate"
-        "i1",           [420 65 440 85],      0,   "off", "normal"
-        "vn",           [410 90 430 110],     0,   "off", "normal"
-        "i1 re old",    [960 112 975 128],    0,   "off", "normal"
-        "i1 im old",    [960 142 975 158],    0,   "off", "normal"
-        "vn re old",    [960 182 975 198],    0,   "off", "normal"
-        "vn im old",    [960 212 975 228],    0,   "off", "normal"
-        "clock",        [430 205 470 225],    0,   "off", "normal"
-        "w0 t",         [490 200 530 230],    0,   "off", "normal"
-        "Park i1",      [570 55 640 115],     0,   "off", "normal"
-        "Park vn",      [570 140 640 200],    0,   "off", "normal"
-        "i1 dq0",       [660 60 665 110],     0,   "off", "normal"
-        "vn dq0",       [660 145 665 195],    0,   "off", "normal"
-        "i1 0 unused",  [690 100 705 115],    0,   "off", "normal"
-        "vn 0 unused",  [690 185 705 200],    0,   "off", "normal"
-        "i1 pu re",     [900 110 950 130],    0,   "off", "normal"
-        "i1 pu im",     [900 140 950 160],    0,   "off", "normal"
-        "vn pu re",     [900 180 950 200],    0,   "off", "normal"
-        "vn pu im",     [900 210 950 230],    0,   "off", "normal"
-        "i_re",         [1030 113 1060 127],  0,   "off", "normal"
-        "i_im",         [1030 143 1060 157],  0,   "off", "normal"
-        "v_re",         [1030 183 1060 197],  0,   "off", "normal"
-        "v_im",         [1030 213 1060 227],  0,   "off", "normal"};
-    if input == "Current"                                       % the source's inputs on its left
-        P(strcmp(string(P(:, 1)), "i_mag"), 2) = {[380 -112 410 -98]};
-        P(strcmp(string(P(:, 1)), "i_ang"), 2) = {[380 -77 410 -63]};
+    if input == "Current"
+        % phasor: the current source with its inputs on the left, the
+        % filter as a straight line to the right with the voltage sensor and
+        % Cf hanging down; the measurement chain below
+        P = {
+        "m_abc",         [485 -147 515 -133],     0, "off", "normal"
+        "i_mag",         [485 -112 515 -98],      0, "off", "normal"
+        "i_ang",         [485 -77 515 -63],       0, "off", "normal"
+        "Cf",            [1075 -55 1115 -5],     90, "off", "alternate"
+        "Cf gn",         [1080 25 1110 40],     270, "on", "normal"
+        "I source",      [705 -115 765 -55],      0, "off", "normal"
+        "L2",            [1140 -95 1190 -55],     0, "off", "normal"
+        "Park i1",       [570 55 640 115],        0, "off", "normal"
+        "Park vn",       [570 140 640 200],       0, "off", "normal"
+        "ang in",        [625 -80 645 -60],       0, "off", "normal"
+        "clock",         [410 90 450 110],        0, "off", "normal"
+        "i1",            [420 60 440 80],         0, "off", "normal"
+        "i1 0 unused",   [695 102 710 118],       0, "off", "normal"
+        "i1 dq0",        [670 49 675 121],        0, "off", "normal"
+        "i1 im old",     [820 77 835 93],         0, "off", "normal"
+        "i1 pu im",      [730 75 780 95],         0, "off", "normal"
+        "i1 pu re",      [730 50 780 70],         0, "off", "normal"
+        "i1 re old",     [820 52 835 68],         0, "off", "normal"
+        "i1 sensor",     [825 -105 865 -65],      0, "off", "normal"
+        "m_abc unused",  [575 -150 590 -130],     0, "off", "normal"
+        "mag in",        [625 -115 645 -95],      0, "off", "normal"
+        "n",             [745 -20 765 0],         0, "off", "normal"
+        "to A",          [545 -115 595 -95],      0, "off", "normal"
+        "vn",            [420 145 440 165],       0, "off", "normal"
+        "vn 0 unused",   [695 177 710 193],       0, "off", "normal"
+        "vn dq0",        [670 145 675 195],       0, "off", "normal"
+        "vn gn",         [950 25 980 40],       270, "on", "normal"
+        "vn im old",     [820 162 835 178],       0, "off", "normal"
+        "vn pu im",      [730 160 780 180],       0, "off", "normal"
+        "vn pu re",      [730 145 780 165],       0, "off", "normal"
+        "vn re old",     [820 147 835 163],       0, "off", "normal"
+        "vn sensor",     [933 -55 977 -5],      270, "on", "normal"
+        "w0 t",          [475 85 515 115],        0, "off", "normal"
+        "~",             [1230 -85 1260 -65],     0, "on", "alternate"
+        "v_re",          [870 148 900 162],       0, "off", "normal"
+        "v_im",          [870 163 900 177],       0, "off", "normal"
+        "i_re",          [870 53 900 67],         0, "off", "normal"
+        "i_im",          [870 78 900 92],         0, "off", "normal"};
+    else
+        % EMT: DC link on the left with the converter facing left, the LCL
+        % filter to the right; the measurement chain below
+        P = {
+        "m_abc",         [415 -17 445 -3],        0, "off", "normal"
+        "i_mag",         [415 13 445 27],         0, "off", "normal"
+        "i_ang",         [415 38 445 52],         0, "off", "normal"
+        "Cf",            [1110 -50 1150 0],      90, "off", "alternate"
+        "Cf gn",         [1115 25 1145 40],     270, "on", "normal"
+        "L1",            [925 -95 975 -55],       0, "off", "normal"
+        "L2",            [1175 -95 1225 -55],     0, "off", "normal"
+        "Park i1",       [570 80 640 140],        0, "off", "normal"
+        "Park vn",       [570 165 640 225],       0, "off", "normal"
+        "VSC",           [585 -105 665 -25],    180, "off", "alternate"
+        "Vdc+",          [525 -60 555 -30],       0, "on", "normal"
+        "Vdc-",          [525 -100 555 -70],    180, "on", "alternate"
+        "clock",         [420 115 460 135],       0, "off", "normal"
+        "i1",            [420 85 440 105],        0, "off", "normal"
+        "i1 0 unused",   [690 127 705 143],       0, "off", "normal"
+        "i1 dq0",        [660 70 665 150],        0, "off", "normal"
+        "i1 im old",     [865 102 880 118],       0, "off", "normal"
+        "i1 pu im",      [805 100 855 120],       0, "off", "normal"
+        "i1 pu re",      [805 75 855 95],         0, "off", "normal"
+        "i1 re old",     [865 77 880 93],         0, "off", "normal"
+        "i1 sensor",     [775 -105 815 -65],      0, "off", "normal"
+        "i_ang unused",  [475 35 490 55],         0, "off", "normal"
+        "i_mag unused",  [475 10 490 30],         0, "off", "normal"
+        "m in",          [660 -20 680 0],         0, "off", "normal"
+        "mid",           [445 -75 465 -55],       0, "on", "normal"
+        "vn",            [420 170 440 190],       0, "off", "normal"
+        "vn 0 unused",   [690 212 705 228],       0, "off", "normal"
+        "vn dq0",        [660 155 665 235],       0, "off", "normal"
+        "vn gn",         [1005 25 1035 40],     270, "on", "normal"
+        "vn im old",     [865 187 880 203],       0, "off", "normal"
+        "vn pu im",      [805 185 855 205],       0, "off", "normal"
+        "vn pu re",      [805 160 855 180],       0, "off", "normal"
+        "vn re old",     [865 162 880 178],       0, "off", "normal"
+        "vn sensor",     [988 -50 1032 0],      270, "on", "normal"
+        "w0 t",          [490 110 530 140],       0, "off", "normal"
+        "~",             [1255 -85 1285 -65],     0, "on", "alternate"
+        "v_re",          [935 163 965 177],       0, "off", "normal"
+        "v_im",          [935 188 965 202],       0, "off", "normal"
+        "i_re",          [935 78 965 92],         0, "off", "normal"
+        "i_im",          [935 103 965 117],       0, "off", "normal"};
     end
     for k = 1:height(P)
         b = c + "/" + P{k, 1};
@@ -1991,10 +2028,14 @@ function layoutConverter(c, input)
     for s = sm'
         add_line(c, s(1) + "/1", s(2), "autorouting", "smart");
     end
-    for s = ["i1", "Park i1/1"; "vn", "Park vn/1"; "clock", "w0 t/1"; "w0 t", "Park i1/2"; "w0 t", "Park vn/2"
+    for s = ["i1", "Park i1/1"; "vn", "Park vn/1"; "clock", "w0 t/1"; "w0 t", "Park i1/2"
              "Park i1", "i1 dq0/1"; "Park vn", "vn dq0/1"]'
         add_line(c, s(1) + "/1", s(2), "autorouting", "smart");
     end
+    % w0 t down to Park vn on its own run, branching off at x = 535
+    a = at("w0 t", "Outport", 1);  q = at("Park vn", "Inport", 2);
+    l = add_line(c, "w0 t/1", "Park vn/2");
+    set_param(l, "Points", [a; 535, a(2); 535, q(2); q]);
     for x = ["i1", "vn"]
         add_line(c, x + " dq0/3", x + " 0 unused/1", "autorouting", "smart");
         add_line(c, x + " dq0/1", x + " pu re/1", "autorouting", "smart");
@@ -2008,9 +2049,13 @@ function layoutConverter(c, input)
     if input == "Current"
         % current source -> i1 sensor -> (Cf, vn) -> L2 -> ~
         s = h("I source");
-        add_line(c, h("mag in").RConn(1), s.LConn(1), "autorouting", "smart");
-        add_line(c, h("ang in").RConn(1), s.LConn(2), "autorouting", "smart");
-        add_line(c, s.LConn(3), h("n").LConn(1), "autorouting", "smart");
+        add_line(c, h("mag in").RConn(1), s.LConn(1));
+        a = at("ang in", "RConn", 1);  q = get_param(s.LConn(2), "Position");
+        l = add_line(c, h("ang in").RConn(1), s.LConn(2));
+        set_param(l, "Points", [a; 676, a(2); 676, q(2); q]);
+        a = get_param(s.LConn(3), "Position");  q = at("n", "LConn", 1);
+        l = add_line(c, s.LConn(3), h("n").LConn(1));
+        set_param(l, "Points", [a; 681, a(2); 681, q(2); q]);
         add_line(c, s.RConn(1), h("i1 sensor").LConn(1), "autorouting", "smart");
         add_line(c, h("i1 sensor").RConn(2), h("L2").LConn(1));
         yF = at("L2", "LConn", 1);  yF = yF(2);              % the filter line
@@ -2038,14 +2083,22 @@ function layoutConverter(c, input)
         add_line(c, [q; x, q(2); x, g(2)]);
         % modulation: up into the converter
         m = at("m in", "RConn", 1);  vm = get_param(v.LConn(1), "Position");
-        xm = m(1) + 8;                            % Simulink draws these runs 11 px further left
-        add_line(c, [m; xm, m(2); xm, vm(2); vm]);
+        l = add_line(c, h("m in").RConn(1), v.LConn(1));
+        set_param(l, "Points", [m; 704, m(2); 704, vm(2); vm]);
     end
     % measurements: around the outside to their converters on the left
+    % (out to the right first: a vertical run straight from a physical port
+    % is drawn shifted, slanted)
     a = at("i1 sensor", "RConn", 1);  b = at("i1", "LConn", 1);
-    add_line(c, [a; a(1) + 35, a(2); a(1) + 35, -184; 351, -184; 351, b(2); b]);
+    xr = a(1) + 24;
+    if input == "Current", ytop = -174; else, ytop = -184; end
+    l = add_line(c, h("i1 sensor").RConn(1), h("i1").LConn(1));
+    set_param(l, "Points", unique([a; xr, a(2); xr, ytop; 396 + 2*(input == "Current"), ytop; ...
+        396 + 2*(input == "Current"), b(2); b], "rows", "stable"));
     a = at("vn sensor", "RConn", 1);  b = at("vn", "LConn", 1);
-    add_line(c, [a; a(1), 254; 358, 254; 358, b(2); b]);
+    ybot = 256 + 8*(input ~= "Current");
+    l = add_line(c, h("vn sensor").RConn(1), h("vn").LConn(1));
+    set_param(l, "Points", [a; a(1), ybot; 396, ybot; 396, b(2); b]);
 end
 
 function seriesRL(blk, R, L, x, lib)
@@ -2058,27 +2111,12 @@ end
 function currentPhasorBlock(b)
     % I_re + j I_im = (ip - j iq) e^(j th_pll) for the vectors of all assets
     % of a plant (asset pu): I_re = ip cos + iq sin, I_im = ip sin - iq cos
+    % (productSums: inputs to labels, aligned product rows, no crossings)
     add_block("built-in/Subsystem", b, "Position", [0 0 120 130]);
-    ins = ["ip", "iq", "th_pll"];
-    for k = 1:3
-        add_block("simulink/Sources/In1", b + "/" + ins(k), "Port", num2str(k), "Position", [20, 40*k, 50, 40*k + 14]);
-    end
-    add_block("simulink/Math Operations/Trigonometric Function", b + "/cos", "Operator", "cos", "Position", [100 110 130 130]);
-    add_block("simulink/Math Operations/Trigonometric Function", b + "/sin", "Operator", "sin", "Position", [100 150 130 170]);
-    nm = ["ip c", "iq s", "ip s", "iq c"];  src = ["ip", "iq", "ip", "iq"];  tr = ["cos", "sin", "sin", "cos"];
-    for k = 1:4
-        add_block("simulink/Math Operations/Product", b + "/" + nm(k), "Position", [200, 30 + 45*(k-1), 230, 60 + 45*(k-1)]);
-        add_line(b, src(k) + "/1", nm(k) + "/1", "autorouting", "smart");
-        add_line(b, tr(k) + "/1", nm(k) + "/2", "autorouting", "smart");
-    end
-    add_block("simulink/Math Operations/Sum", b + "/I_re sum", "Inputs", "|++", "IconShape", "round", "Position", [280 40 300 60]);
-    add_block("simulink/Math Operations/Sum", b + "/I_im sum", "Inputs", "|+-", "IconShape", "round", "Position", [280 130 300 150]);
-    add_line(b, "ip c/1", "I_re sum/1", "autorouting", "smart");  add_line(b, "iq s/1", "I_re sum/2", "autorouting", "smart");
-    add_line(b, "ip s/1", "I_im sum/1", "autorouting", "smart");  add_line(b, "iq c/1", "I_im sum/2", "autorouting", "smart");
-    add_line(b, "th_pll/1", "cos/1", "autorouting", "smart");  add_line(b, "th_pll/1", "sin/1", "autorouting", "smart");
-    add_block("simulink/Sinks/Out1", b + "/I_re", "Port", "1", "Position", [350 43 380 57]);
-    add_block("simulink/Sinks/Out1", b + "/I_im", "Port", "2", "Position", [350 133 380 147]);
-    add_line(b, "I_re sum/1", "I_re/1");  add_line(b, "I_im sum/1", "I_im/1");
+    o = struct("name", {"I_re", "I_im"}, "sum", {"I_re sum", "I_im sum"}, "signs", {"|++", "|+-"}, ...
+        "t1", {["ip", "c"], ["ip", "s"]}, "t2", {["iq", "s"], ["iq", "c"]});
+    productSums(b, ["ip", "iq", "th_pll"], o, Angle="th_pll", ...
+        Colors=struct("ref", ["ip", "iq"], "meas", ["c", "s"]));
     set_param(b, "BackgroundColor", areaColor("interface"), "Description", ...
         "Current phasor of each asset: I = (ip - j iq) e^(j th_pll) [asset pu], for the network.");
 end

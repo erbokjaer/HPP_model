@@ -1,0 +1,928 @@
+{
+  "blocks": [
+    {
+      "name": "id*",
+      "type": "Inport",
+      "pos": [
+        185,
+        108,
+        215,
+        122
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "iq*",
+      "type": "Inport",
+      "pos": [
+        185,
+        213,
+        215,
+        227
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "vd",
+      "type": "Inport",
+      "pos": [
+        30,
+        108,
+        60,
+        122
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "vq",
+      "type": "Inport",
+      "pos": [
+        30,
+        148,
+        60,
+        162
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "id",
+      "type": "Inport",
+      "pos": [
+        30,
+        193,
+        60,
+        207
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "iq",
+      "type": "Inport",
+      "pos": [
+        30,
+        233,
+        60,
+        247
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "L1 id",
+      "type": "Gain",
+      "pos": [
+        90,
+        385,
+        140,
+        405
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "L1 iq",
+      "type": "Gain",
+      "pos": [
+        90,
+        335,
+        140,
+        355
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "L1id from 1",
+      "type": "From",
+      "pos": [
+        460,
+        229,
+        505,
+        251
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "L1id"
+    },
+    {
+      "name": "L1id goto",
+      "type": "Goto",
+      "pos": [
+        175,
+        384,
+        220,
+        406
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "L1id"
+    },
+    {
+      "name": "L1iq from 1",
+      "type": "From",
+      "pos": [
+        460,
+        124,
+        505,
+        146
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "L1iq"
+    },
+    {
+      "name": "L1iq goto",
+      "type": "Goto",
+      "pos": [
+        175,
+        334,
+        220,
+        356
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "L1iq"
+    },
+    {
+      "name": "PI d",
+      "type": "SubSystem",
+      "pos": [
+        360,
+        100,
+        430,
+        130
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "PI q",
+      "type": "SubSystem",
+      "pos": [
+        360,
+        205,
+        430,
+        235
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "ed",
+      "type": "Sum",
+      "pos": [
+        305,
+        105,
+        325,
+        125
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "eq",
+      "type": "Sum",
+      "pos": [
+        305,
+        210,
+        325,
+        230
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "i_d from 1",
+      "type": "From",
+      "pos": [
+        20,
+        384,
+        55,
+        406
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i_d"
+    },
+    {
+      "name": "i_d from 2",
+      "type": "From",
+      "pos": [
+        255,
+        159,
+        290,
+        181
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i_d"
+    },
+    {
+      "name": "i_d goto",
+      "type": "Goto",
+      "pos": [
+        95,
+        189,
+        130,
+        211
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i_d"
+    },
+    {
+      "name": "i_q from 1",
+      "type": "From",
+      "pos": [
+        20,
+        334,
+        55,
+        356
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i_q"
+    },
+    {
+      "name": "i_q from 2",
+      "type": "From",
+      "pos": [
+        255,
+        264,
+        290,
+        286
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i_q"
+    },
+    {
+      "name": "i_q goto",
+      "type": "Goto",
+      "pos": [
+        95,
+        229,
+        130,
+        251
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i_q"
+    },
+    {
+      "name": "v_d from 1",
+      "type": "From",
+      "pos": [
+        470,
+        144,
+        505,
+        166
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_d"
+    },
+    {
+      "name": "v_d goto",
+      "type": "Goto",
+      "pos": [
+        95,
+        104,
+        130,
+        126
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_d"
+    },
+    {
+      "name": "v_q from 1",
+      "type": "From",
+      "pos": [
+        470,
+        249,
+        505,
+        271
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_q"
+    },
+    {
+      "name": "v_q goto",
+      "type": "Goto",
+      "pos": [
+        95,
+        144,
+        130,
+        166
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_q"
+    },
+    {
+      "name": "vcd sum",
+      "type": "Sum",
+      "pos": [
+        525,
+        105,
+        545,
+        165
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "rectangular",
+      "inputs": "+-+",
+      "tag": ""
+    },
+    {
+      "name": "vcq sum",
+      "type": "Sum",
+      "pos": [
+        525,
+        210,
+        545,
+        270
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "rectangular",
+      "inputs": "+++",
+      "tag": ""
+    },
+    {
+      "name": "vcd",
+      "type": "Outport",
+      "pos": [
+        580,
+        128,
+        610,
+        142
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "vcq",
+      "type": "Outport",
+      "pos": [
+        580,
+        233,
+        610,
+        247
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "i_q from 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            295,
+            275
+          ],
+          [
+            315,
+            275
+          ],
+          [
+            315,
+            235
+          ]
+        ],
+        "dst": "eq",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "i_d from 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            295,
+            170
+          ],
+          [
+            315,
+            170
+          ],
+          [
+            315,
+            130
+          ]
+        ],
+        "dst": "ed",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "vcq sum",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            550,
+            240
+          ],
+          [
+            575,
+            240
+          ]
+        ],
+        "dst": "vcq",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_q from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            510,
+            260
+          ],
+          [
+            520,
+            260
+          ]
+        ],
+        "dst": "vcq sum",
+        "dt": "inport",
+        "dp": 3
+      }
+    },
+    {
+      "src": "L1id from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            510,
+            240
+          ],
+          [
+            520,
+            240
+          ]
+        ],
+        "dst": "vcq sum",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "PI q",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            435,
+            220
+          ],
+          [
+            520,
+            220
+          ]
+        ],
+        "dst": "vcq sum",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "eq",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            330,
+            220
+          ],
+          [
+            355,
+            220
+          ]
+        ],
+        "dst": "PI q",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "iq*",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            220,
+            220
+          ],
+          [
+            300,
+            220
+          ]
+        ],
+        "dst": "eq",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "vcd sum",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            550,
+            135
+          ],
+          [
+            575,
+            135
+          ]
+        ],
+        "dst": "vcd",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_d from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            510,
+            155
+          ],
+          [
+            520,
+            155
+          ]
+        ],
+        "dst": "vcd sum",
+        "dt": "inport",
+        "dp": 3
+      }
+    },
+    {
+      "src": "L1iq from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            510,
+            135
+          ],
+          [
+            520,
+            135
+          ]
+        ],
+        "dst": "vcd sum",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "PI d",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            435,
+            115
+          ],
+          [
+            520,
+            115
+          ]
+        ],
+        "dst": "vcd sum",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "ed",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            330,
+            115
+          ],
+          [
+            355,
+            115
+          ]
+        ],
+        "dst": "PI d",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "id*",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            220,
+            115
+          ],
+          [
+            300,
+            115
+          ]
+        ],
+        "dst": "ed",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "L1 id",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            145,
+            395
+          ],
+          [
+            170,
+            395
+          ]
+        ],
+        "dst": "L1id goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i_d from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            60,
+            395
+          ],
+          [
+            85,
+            395
+          ]
+        ],
+        "dst": "L1 id",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "L1 iq",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            145,
+            345
+          ],
+          [
+            170,
+            345
+          ]
+        ],
+        "dst": "L1iq goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i_q from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            60,
+            345
+          ],
+          [
+            85,
+            345
+          ]
+        ],
+        "dst": "L1 iq",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "iq",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            65,
+            240
+          ],
+          [
+            90,
+            240
+          ]
+        ],
+        "dst": "i_q goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "id",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            65,
+            200
+          ],
+          [
+            90,
+            200
+          ]
+        ],
+        "dst": "i_d goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "vq",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            65,
+            155
+          ],
+          [
+            90,
+            155
+          ]
+        ],
+        "dst": "v_q goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "vd",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            65,
+            115
+          ],
+          [
+            90,
+            115
+          ]
+        ],
+        "dst": "v_d goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "WT_asset/Converter control/current loop/converter voltage/PI loop"
+}

@@ -1,0 +1,463 @@
+{
+  "blocks": [
+    {
+      "name": "ip",
+      "type": "Inport",
+      "pos": [
+        20,
+        38,
+        50,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "iq",
+      "type": "Inport",
+      "pos": [
+        20,
+        78,
+        50,
+        92
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "vd",
+      "type": "Inport",
+      "pos": [
+        20,
+        118,
+        50,
+        132
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "vq",
+      "type": "Inport",
+      "pos": [
+        20,
+        158,
+        50,
+        172
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Cf vd",
+      "type": "Gain",
+      "pos": [
+        120,
+        90,
+        170,
+        110
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Cf vq",
+      "type": "Gain",
+      "pos": [
+        120,
+        130,
+        170,
+        150
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "current limit",
+      "type": "SubSystem",
+      "pos": [
+        300,
+        30,
+        400,
+        110
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "d",
+      "type": "Sum",
+      "pos": [
+        220,
+        30,
+        240,
+        50
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "q",
+      "type": "Sum",
+      "pos": [
+        220,
+        70,
+        240,
+        90
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "round",
+      "inputs": "|-+",
+      "tag": ""
+    },
+    {
+      "name": "id*",
+      "type": "Outport",
+      "pos": [
+        900,
+        38,
+        930,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "iq*",
+      "type": "Outport",
+      "pos": [
+        900,
+        78,
+        930,
+        92
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "current limit",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            405,
+            90
+          ],
+          [
+            650,
+            90
+          ],
+          [
+            650,
+            85
+          ],
+          [
+            895,
+            85
+          ]
+        ],
+        "dst": "iq*",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "current limit",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            405,
+            50
+          ],
+          [
+            645,
+            50
+          ],
+          [
+            645,
+            45
+          ],
+          [
+            895,
+            45
+          ]
+        ],
+        "dst": "id*",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "q",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            245,
+            80
+          ],
+          [
+            270,
+            80
+          ],
+          [
+            270,
+            90
+          ],
+          [
+            295,
+            90
+          ]
+        ],
+        "dst": "current limit",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "d",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            245,
+            40
+          ],
+          [
+            265,
+            40
+          ],
+          [
+            265,
+            50
+          ],
+          [
+            295,
+            50
+          ]
+        ],
+        "dst": "current limit",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Cf vd",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            175,
+            100
+          ],
+          [
+            200,
+            100
+          ],
+          [
+            200,
+            120
+          ],
+          [
+            230,
+            120
+          ],
+          [
+            230,
+            95
+          ]
+        ],
+        "dst": "q",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "iq",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            85
+          ],
+          [
+            130,
+            85
+          ],
+          [
+            130,
+            80
+          ],
+          [
+            215,
+            80
+          ]
+        ],
+        "dst": "q",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Cf vq",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            175,
+            140
+          ],
+          [
+            230,
+            140
+          ],
+          [
+            230,
+            55
+          ]
+        ],
+        "dst": "d",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "ip",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            45
+          ],
+          [
+            130,
+            45
+          ],
+          [
+            130,
+            40
+          ],
+          [
+            215,
+            40
+          ]
+        ],
+        "dst": "d",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "vd",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            125
+          ],
+          [
+            85,
+            125
+          ],
+          [
+            85,
+            100
+          ],
+          [
+            115,
+            100
+          ]
+        ],
+        "dst": "Cf vd",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "vq",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            165
+          ],
+          [
+            80,
+            165
+          ],
+          [
+            80,
+            140
+          ],
+          [
+            115,
+            140
+          ]
+        ],
+        "dst": "Cf vq",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "WT_asset/Converter control/current loop/reference"
+}

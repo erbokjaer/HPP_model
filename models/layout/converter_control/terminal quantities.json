@@ -1,0 +1,1407 @@
+{
+  "blocks": [
+    {
+      "name": "v_re",
+      "type": "Inport",
+      "pos": [
+        30,
+        23,
+        60,
+        37
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "v_im",
+      "type": "Inport",
+      "pos": [
+        30,
+        68,
+        60,
+        82
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "i_re",
+      "type": "Inport",
+      "pos": [
+        30,
+        108,
+        60,
+        122
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "i_im",
+      "type": "Inport",
+      "pos": [
+        30,
+        148,
+        60,
+        162
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Cf v_im",
+      "type": "Gain",
+      "pos": [
+        280,
+        105,
+        340,
+        125
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Cf v_re",
+      "type": "Gain",
+      "pos": [
+        280,
+        165,
+        340,
+        185
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Cfv_im from 1",
+      "type": "From",
+      "pos": [
+        280,
+        279,
+        340,
+        301
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "Cfv_im"
+    },
+    {
+      "name": "Cfv_im goto",
+      "type": "Goto",
+      "pos": [
+        375,
+        104,
+        435,
+        126
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "Cfv_im"
+    },
+    {
+      "name": "Cfv_re from 1",
+      "type": "From",
+      "pos": [
+        280,
+        359,
+        340,
+        381
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "Cfv_re"
+    },
+    {
+      "name": "Cfv_re goto",
+      "type": "Goto",
+      "pos": [
+        375,
+        164,
+        435,
+        186
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "Cfv_re"
+    },
+    {
+      "name": "P sum",
+      "type": "Sum",
+      "pos": [
+        455,
+        475,
+        475,
+        495
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "|++",
+      "tag": ""
+    },
+    {
+      "name": "P2 from 1",
+      "type": "From",
+      "pos": [
+        410,
+        529,
+        440,
+        551
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "P2"
+    },
+    {
+      "name": "P2 goto",
+      "type": "Goto",
+      "pos": [
+        410,
+        389,
+        440,
+        411
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "P2"
+    },
+    {
+      "name": "Q sum",
+      "type": "Sum",
+      "pos": [
+        455,
+        640,
+        475,
+        660
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "Q2 from 1",
+      "type": "From",
+      "pos": [
+        410,
+        694,
+        440,
+        716
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "Q2"
+    },
+    {
+      "name": "Q2 goto",
+      "type": "Goto",
+      "pos": [
+        410,
+        559,
+        440,
+        581
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "Q2"
+    },
+    {
+      "name": "i2_im",
+      "type": "Sum",
+      "pos": [
+        355,
+        305,
+        375,
+        325
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "|+-",
+      "tag": ""
+    },
+    {
+      "name": "i2_im from 1",
+      "type": "From",
+      "pos": [
+        275,
+        399,
+        325,
+        421
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i2_im"
+    },
+    {
+      "name": "i2_im from 2",
+      "type": "From",
+      "pos": [
+        275,
+        569,
+        325,
+        591
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i2_im"
+    },
+    {
+      "name": "i2_im goto",
+      "type": "Goto",
+      "pos": [
+        410,
+        304,
+        460,
+        326
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i2_im"
+    },
+    {
+      "name": "i2_re",
+      "type": "Sum",
+      "pos": [
+        355,
+        225,
+        375,
+        245
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "round",
+      "inputs": "|++",
+      "tag": ""
+    },
+    {
+      "name": "i2_re from 1",
+      "type": "From",
+      "pos": [
+        275,
+        484,
+        325,
+        506
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i2_re"
+    },
+    {
+      "name": "i2_re from 2",
+      "type": "From",
+      "pos": [
+        275,
+        649,
+        325,
+        671
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i2_re"
+    },
+    {
+      "name": "i2_re goto",
+      "type": "Goto",
+      "pos": [
+        410,
+        224,
+        460,
+        246
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i2_re"
+    },
+    {
+      "name": "i_im from 1",
+      "type": "From",
+      "pos": [
+        200,
+        304,
+        245,
+        326
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i_im"
+    },
+    {
+      "name": "i_im goto",
+      "type": "Goto",
+      "pos": [
+        95,
+        144,
+        140,
+        166
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i_im"
+    },
+    {
+      "name": "i_re from 1",
+      "type": "From",
+      "pos": [
+        200,
+        224,
+        245,
+        246
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i_re"
+    },
+    {
+      "name": "i_re goto",
+      "type": "Goto",
+      "pos": [
+        95,
+        104,
+        140,
+        126
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "i_re"
+    },
+    {
+      "name": "v_im from 1",
+      "type": "From",
+      "pos": [
+        275,
+        39,
+        320,
+        61
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_im"
+    },
+    {
+      "name": "v_im from 2",
+      "type": "From",
+      "pos": [
+        200,
+        104,
+        245,
+        126
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_im"
+    },
+    {
+      "name": "v_im from 3",
+      "type": "From",
+      "pos": [
+        200,
+        379,
+        245,
+        401
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_im"
+    },
+    {
+      "name": "v_im from 4",
+      "type": "From",
+      "pos": [
+        200,
+        629,
+        245,
+        651
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_im"
+    },
+    {
+      "name": "v_im goto",
+      "type": "Goto",
+      "pos": [
+        95,
+        64,
+        140,
+        86
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_im"
+    },
+    {
+      "name": "v_im i2_im",
+      "type": "Product",
+      "pos": [
+        345,
+        380,
+        375,
+        420
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "v_im i2_re",
+      "type": "Product",
+      "pos": [
+        345,
+        630,
+        375,
+        670
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "v_re from 1",
+      "type": "From",
+      "pos": [
+        200,
+        19,
+        245,
+        41
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_re"
+    },
+    {
+      "name": "v_re from 2",
+      "type": "From",
+      "pos": [
+        200,
+        164,
+        245,
+        186
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_re"
+    },
+    {
+      "name": "v_re from 3",
+      "type": "From",
+      "pos": [
+        200,
+        464,
+        245,
+        486
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_re"
+    },
+    {
+      "name": "v_re from 4",
+      "type": "From",
+      "pos": [
+        200,
+        549,
+        245,
+        571
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_re"
+    },
+    {
+      "name": "v_re goto",
+      "type": "Goto",
+      "pos": [
+        95,
+        19,
+        140,
+        41
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_re"
+    },
+    {
+      "name": "v_re i2_im",
+      "type": "Product",
+      "pos": [
+        345,
+        550,
+        375,
+        590
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "v_re i2_re",
+      "type": "Product",
+      "pos": [
+        345,
+        465,
+        375,
+        505
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "|v|",
+      "type": "Math",
+      "pos": [
+        340,
+        20,
+        380,
+        60
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "V_term",
+      "type": "Outport",
+      "pos": [
+        415,
+        33,
+        445,
+        47
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "P",
+      "type": "Outport",
+      "pos": [
+        510,
+        478,
+        540,
+        492
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Q",
+      "type": "Outport",
+      "pos": [
+        510,
+        643,
+        540,
+        657
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "Cfv_im from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            345,
+            290
+          ],
+          [
+            365,
+            290
+          ],
+          [
+            365,
+            250
+          ]
+        ],
+        "dst": "i2_re",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "Cfv_re from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            345,
+            370
+          ],
+          [
+            365,
+            370
+          ],
+          [
+            365,
+            330
+          ]
+        ],
+        "dst": "i2_im",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "Q2 from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            445,
+            705
+          ],
+          [
+            465,
+            705
+          ],
+          [
+            465,
+            665
+          ]
+        ],
+        "dst": "Q sum",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "P2 from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            445,
+            540
+          ],
+          [
+            465,
+            540
+          ],
+          [
+            465,
+            500
+          ]
+        ],
+        "dst": "P sum",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "Q sum",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            480,
+            650
+          ],
+          [
+            505,
+            650
+          ]
+        ],
+        "dst": "Q",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_im i2_re",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            380,
+            650
+          ],
+          [
+            450,
+            650
+          ]
+        ],
+        "dst": "Q sum",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i2_re from 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            330,
+            660
+          ],
+          [
+            340,
+            660
+          ]
+        ],
+        "dst": "v_im i2_re",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "v_im from 4",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            250,
+            640
+          ],
+          [
+            340,
+            640
+          ]
+        ],
+        "dst": "v_im i2_re",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_re i2_im",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            380,
+            570
+          ],
+          [
+            405,
+            570
+          ]
+        ],
+        "dst": "Q2 goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i2_im from 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            330,
+            580
+          ],
+          [
+            340,
+            580
+          ]
+        ],
+        "dst": "v_re i2_im",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "v_re from 4",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            250,
+            560
+          ],
+          [
+            340,
+            560
+          ]
+        ],
+        "dst": "v_re i2_im",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "P sum",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            480,
+            485
+          ],
+          [
+            505,
+            485
+          ]
+        ],
+        "dst": "P",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_re i2_re",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            380,
+            485
+          ],
+          [
+            450,
+            485
+          ]
+        ],
+        "dst": "P sum",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i2_re from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            330,
+            495
+          ],
+          [
+            340,
+            495
+          ]
+        ],
+        "dst": "v_re i2_re",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "v_re from 3",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            250,
+            475
+          ],
+          [
+            340,
+            475
+          ]
+        ],
+        "dst": "v_re i2_re",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_im i2_im",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            380,
+            400
+          ],
+          [
+            405,
+            400
+          ]
+        ],
+        "dst": "P2 goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i2_im from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            330,
+            410
+          ],
+          [
+            340,
+            410
+          ]
+        ],
+        "dst": "v_im i2_im",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "v_im from 3",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            250,
+            390
+          ],
+          [
+            340,
+            390
+          ]
+        ],
+        "dst": "v_im i2_im",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i2_im",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            380,
+            315
+          ],
+          [
+            405,
+            315
+          ]
+        ],
+        "dst": "i2_im goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i_im from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            250,
+            315
+          ],
+          [
+            350,
+            315
+          ]
+        ],
+        "dst": "i2_im",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i2_re",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            380,
+            235
+          ],
+          [
+            405,
+            235
+          ]
+        ],
+        "dst": "i2_re goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i_re from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            250,
+            235
+          ],
+          [
+            350,
+            235
+          ]
+        ],
+        "dst": "i2_re",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Cf v_re",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            345,
+            175
+          ],
+          [
+            370,
+            175
+          ]
+        ],
+        "dst": "Cfv_re goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_re from 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            250,
+            175
+          ],
+          [
+            275,
+            175
+          ]
+        ],
+        "dst": "Cf v_re",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Cf v_im",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            345,
+            115
+          ],
+          [
+            370,
+            115
+          ]
+        ],
+        "dst": "Cfv_im goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_im from 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            250,
+            115
+          ],
+          [
+            275,
+            115
+          ]
+        ],
+        "dst": "Cf v_im",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "|v|",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            385,
+            40
+          ],
+          [
+            410,
+            40
+          ]
+        ],
+        "dst": "V_term",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_im from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            325,
+            50
+          ],
+          [
+            335,
+            50
+          ]
+        ],
+        "dst": "|v|",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "v_re from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            250,
+            30
+          ],
+          [
+            335,
+            30
+          ]
+        ],
+        "dst": "|v|",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i_im",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            65,
+            155
+          ],
+          [
+            90,
+            155
+          ]
+        ],
+        "dst": "i_im goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i_re",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            65,
+            115
+          ],
+          [
+            90,
+            115
+          ]
+        ],
+        "dst": "i_re goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_im",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            65,
+            75
+          ],
+          [
+            90,
+            75
+          ]
+        ],
+        "dst": "v_im goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_re",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            65,
+            30
+          ],
+          [
+            90,
+            30
+          ]
+        ],
+        "dst": "v_re goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "WT_asset/Converter control/terminal quantities"
+}

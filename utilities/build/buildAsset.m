@@ -167,8 +167,9 @@ function buildAsset(type, folder)
             r = applyLayout(mdl, f);
         else
             m = ["Generator system", "Converter"; "P_wind_avail", src
-                 "Generator system (IEC 61400-27-1 Type 4)", gTitle];
-            if src == "", m = m([1 3], :); end
+                 "Generator system (IEC 61400-27-1 Type 4)", gTitle
+                 "Asset controller (WT_ctrl)", "Asset controller (" + ctrl + ")"];
+            if src == "", m = m([1 3 4], :); end
             tg = dictionary(string.empty, string.empty);  pl = cell(0, 3);
             if isB
                 % battery energy at the bottom of the converter area; SOC out

@@ -1,0 +1,642 @@
+{
+  "blocks": [
+    {
+      "name": "x",
+      "type": "Inport",
+      "pos": [
+        20,
+        38,
+        50,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "y",
+      "type": "Inport",
+      "pos": [
+        20,
+        118,
+        50,
+        132
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "1",
+      "type": "Constant",
+      "pos": [
+        250,
+        100,
+        280,
+        120
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "eps",
+      "type": "Constant",
+      "pos": [
+        100,
+        120,
+        130,
+        140
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "k",
+      "type": "MinMax",
+      "pos": [
+        310,
+        40,
+        340,
+        80
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "k x",
+      "type": "Product",
+      "pos": [
+        380,
+        32,
+        410,
+        63
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "k y",
+      "type": "Product",
+      "pos": [
+        380,
+        112,
+        410,
+        143
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "max",
+      "type": "Constant",
+      "pos": [
+        170,
+        20,
+        230,
+        40
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "max over |.|",
+      "type": "Product",
+      "pos": [
+        250,
+        30,
+        280,
+        90
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "no zero",
+      "type": "MinMax",
+      "pos": [
+        170,
+        72,
+        200,
+        103
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "|.|",
+      "type": "Math",
+      "pos": [
+        100,
+        72,
+        140,
+        103
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "x lim",
+      "type": "Outport",
+      "pos": [
+        450,
+        38,
+        480,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "y lim",
+      "type": "Outport",
+      "pos": [
+        450,
+        118,
+        480,
+        132
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "k y",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            415,
+            130
+          ],
+          [
+            435,
+            125
+          ],
+          [
+            445,
+            125
+          ]
+        ],
+        "dst": "y lim",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "k x",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            415,
+            50
+          ],
+          [
+            435,
+            45
+          ],
+          [
+            445,
+            45
+          ]
+        ],
+        "dst": "x lim",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "k",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              345,
+              60
+            ],
+            [
+              345,
+              60
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              345,
+              60
+            ],
+            [
+              345,
+              120
+            ],
+            [
+              375,
+              120
+            ]
+          ],
+          "dst": "k y",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              345,
+              60
+            ],
+            [
+              355,
+              60
+            ],
+            [
+              355,
+              40
+            ],
+            [
+              375,
+              40
+            ]
+          ],
+          "dst": "k x",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "src": "1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            285,
+            110
+          ],
+          [
+            295,
+            110
+          ],
+          [
+            295,
+            70
+          ],
+          [
+            305,
+            70
+          ]
+        ],
+        "dst": "k",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "max over |.|",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            285,
+            60
+          ],
+          [
+            295,
+            60
+          ],
+          [
+            295,
+            50
+          ],
+          [
+            305,
+            50
+          ]
+        ],
+        "dst": "k",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "no zero",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            205,
+            90
+          ],
+          [
+            221,
+            90
+          ],
+          [
+            221,
+            75
+          ],
+          [
+            245,
+            75
+          ]
+        ],
+        "dst": "max over |.|",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "max",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            235,
+            30
+          ],
+          [
+            235,
+            45
+          ],
+          [
+            245,
+            45
+          ]
+        ],
+        "dst": "max over |.|",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "eps",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            135,
+            130
+          ],
+          [
+            155,
+            130
+          ],
+          [
+            155,
+            95
+          ],
+          [
+            165,
+            95
+          ]
+        ],
+        "dst": "no zero",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "|.|",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            145,
+            90
+          ],
+          [
+            155,
+            80
+          ],
+          [
+            165,
+            80
+          ]
+        ],
+        "dst": "no zero",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "y",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              55,
+              125
+            ],
+            [
+              55,
+              125
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              125
+            ],
+            [
+              55,
+              176
+            ],
+            [
+              322,
+              176
+            ],
+            [
+              322,
+              135
+            ],
+            [
+              375,
+              135
+            ]
+          ],
+          "dst": "k y",
+          "dt": "inport",
+          "dp": 2
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              125
+            ],
+            [
+              75,
+              125
+            ],
+            [
+              75,
+              95
+            ],
+            [
+              95,
+              95
+            ]
+          ],
+          "dst": "|.|",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "src": "x",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              55,
+              45
+            ],
+            [
+              55,
+              45
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              45
+            ],
+            [
+              55,
+              -4
+            ],
+            [
+              348,
+              -4
+            ],
+            [
+              348,
+              55
+            ],
+            [
+              375,
+              55
+            ]
+          ],
+          "dst": "k x",
+          "dt": "inport",
+          "dp": 2
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              45
+            ],
+            [
+              70,
+              45
+            ],
+            [
+              70,
+              80
+            ],
+            [
+              95,
+              80
+            ]
+          ],
+          "dst": "|.|",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    }
+  ],
+  "system": "WT_asset/Converter control/current loop/reference/current limit"
+}

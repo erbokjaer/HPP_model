@@ -1,0 +1,175 @@
+{
+  "blocks": [
+    {
+      "name": "v_re",
+      "type": "Inport",
+      "pos": [
+        20,
+        38,
+        50,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "v_im",
+      "type": "Inport",
+      "pos": [
+        20,
+        78,
+        50,
+        92
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "PLL_asset",
+      "type": "ModelReference",
+      "pos": [
+        120,
+        32,
+        240,
+        103
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "th",
+      "type": "Outport",
+      "pos": [
+        900,
+        38,
+        930,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "f",
+      "type": "Outport",
+      "pos": [
+        900,
+        78,
+        930,
+        92
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "PLL_asset",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            245,
+            85
+          ],
+          [
+            895,
+            85
+          ]
+        ],
+        "dst": "f",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "PLL_asset",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            245,
+            50
+          ],
+          [
+            885,
+            45
+          ],
+          [
+            895,
+            45
+          ]
+        ],
+        "dst": "th",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_im",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            85
+          ],
+          [
+            115,
+            85
+          ]
+        ],
+        "dst": "PLL_asset",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "v_re",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            55,
+            45
+          ],
+          [
+            105,
+            50
+          ],
+          [
+            115,
+            50
+          ]
+        ],
+        "dst": "PLL_asset",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "WT_asset/Converter control/PLL"
+}

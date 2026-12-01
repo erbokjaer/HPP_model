@@ -1,0 +1,368 @@
+{
+  "blocks": [
+    {
+      "name": "id*",
+      "type": "Inport",
+      "pos": [
+        -10,
+        13,
+        20,
+        27
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "iq*",
+      "type": "Inport",
+      "pos": [
+        -10,
+        43,
+        20,
+        57
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "vd",
+      "type": "Inport",
+      "pos": [
+        -10,
+        73,
+        20,
+        87
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "vq",
+      "type": "Inport",
+      "pos": [
+        -10,
+        103,
+        20,
+        117
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "id",
+      "type": "Inport",
+      "pos": [
+        -10,
+        133,
+        20,
+        147
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "iq",
+      "type": "Inport",
+      "pos": [
+        -10,
+        163,
+        20,
+        177
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "PI loop",
+      "type": "SubSystem",
+      "pos": [
+        55,
+        -1,
+        175,
+        191
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "voltage limit",
+      "type": "SubSystem",
+      "pos": [
+        220,
+        4,
+        335,
+        191
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "vcd",
+      "type": "Outport",
+      "pos": [
+        370,
+        43,
+        400,
+        57
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "vcq",
+      "type": "Outport",
+      "pos": [
+        370,
+        138,
+        400,
+        152
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "voltage limit",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            340,
+            145
+          ],
+          [
+            365,
+            145
+          ]
+        ],
+        "dst": "vcq",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "voltage limit",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            340,
+            50
+          ],
+          [
+            365,
+            50
+          ]
+        ],
+        "dst": "vcd",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "PI loop",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            180,
+            145
+          ],
+          [
+            215,
+            145
+          ]
+        ],
+        "dst": "voltage limit",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "PI loop",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            180,
+            50
+          ],
+          [
+            215,
+            50
+          ]
+        ],
+        "dst": "voltage limit",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "iq",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            25,
+            170
+          ],
+          [
+            50,
+            170
+          ]
+        ],
+        "dst": "PI loop",
+        "dt": "inport",
+        "dp": 6
+      }
+    },
+    {
+      "src": "id",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            25,
+            140
+          ],
+          [
+            50,
+            140
+          ]
+        ],
+        "dst": "PI loop",
+        "dt": "inport",
+        "dp": 5
+      }
+    },
+    {
+      "src": "iq*",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            25,
+            50
+          ],
+          [
+            50,
+            50
+          ]
+        ],
+        "dst": "PI loop",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "id*",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            25,
+            20
+          ],
+          [
+            50,
+            20
+          ]
+        ],
+        "dst": "PI loop",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "vq",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            25,
+            110
+          ],
+          [
+            50,
+            110
+          ]
+        ],
+        "dst": "PI loop",
+        "dt": "inport",
+        "dp": 4
+      }
+    },
+    {
+      "src": "vd",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            25,
+            80
+          ],
+          [
+            50,
+            80
+          ]
+        ],
+        "dst": "PI loop",
+        "dt": "inport",
+        "dp": 3
+      }
+    }
+  ],
+  "system": "WT_asset/Converter control/current loop/converter voltage"
+}

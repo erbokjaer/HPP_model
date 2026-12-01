@@ -31,7 +31,7 @@
       "tag": ""
     },
     {
-      "name": "V_re",
+      "name": "v_re",
       "type": "Inport",
       "pos": [
         305,
@@ -46,7 +46,7 @@
       "tag": ""
     },
     {
-      "name": "V_im",
+      "name": "v_im",
       "type": "Inport",
       "pos": [
         305,
@@ -76,13 +76,43 @@
       "tag": ""
     },
     {
-      "name": "Current injection",
+      "name": "i_re",
+      "type": "Inport",
+      "pos": [
+        1195,
+        308,
+        1225,
+        322
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "i_im",
+      "type": "Inport",
+      "pos": [
+        1195,
+        358,
+        1225,
+        372
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Converter control",
       "type": "SubSystem",
       "pos": [
-        1145,
-        69,
-        1270,
-        291
+        1330,
+        82,
+        1465,
+        398
       ],
       "orient": "right",
       "showName": "on",
@@ -95,9 +125,9 @@
       "type": "From",
       "pos": [
         525,
-        219,
+        269,
         545,
-        241
+        291
       ],
       "orient": "right",
       "showName": "off",
@@ -110,9 +140,9 @@
       "type": "From",
       "pos": [
         525,
-        264,
+        334,
         545,
-        286
+        356
       ],
       "orient": "right",
       "showName": "off",
@@ -125,9 +155,9 @@
       "type": "SubSystem",
       "pos": [
         980,
-        68,
-        1110,
-        217
+        73,
+        1090,
+        317
       ],
       "orient": "right",
       "showName": "on",
@@ -136,72 +166,12 @@
       "tag": ""
     },
     {
-      "name": "I_im from 2",
-      "type": "From",
-      "pos": [
-        1605,
-        284,
-        1650,
-        306
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "I_im"
-    },
-    {
-      "name": "I_im goto",
-      "type": "Goto",
-      "pos": [
-        1290,
-        204,
-        1335,
-        226
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "I_im"
-    },
-    {
-      "name": "I_re from 1",
-      "type": "From",
-      "pos": [
-        1605,
-        229,
-        1650,
-        251
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "I_re"
-    },
-    {
-      "name": "I_re goto",
-      "type": "Goto",
-      "pos": [
-        1315,
-        94,
-        1360,
-        116
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "I_re"
-    },
-    {
       "name": "P from 2",
       "type": "From",
       "pos": [
-        1605,
+        1600,
         59,
-        1625,
+        1620,
         81
       ],
       "orient": "right",
@@ -214,10 +184,10 @@
       "name": "P goto",
       "type": "Goto",
       "pos": [
-        1520,
-        159,
-        1540,
-        181
+        1490,
+        209,
+        1510,
+        231
       ],
       "orient": "right",
       "showName": "off",
@@ -230,24 +200,9 @@
       "type": "Memory",
       "pos": [
         570,
-        215,
+        265,
         600,
-        245
-      ],
-      "orient": "right",
-      "showName": "on",
-      "shape": "",
-      "inputs": "",
-      "tag": ""
-    },
-    {
-      "name": "PQ measurement",
-      "type": "SubSystem",
-      "pos": [
-        1405,
-        83,
-        1490,
-        422
+        295
       ],
       "orient": "right",
       "showName": "on",
@@ -259,9 +214,9 @@
       "name": "P_avail from 1",
       "type": "From",
       "pos": [
-        1605,
+        1600,
         174,
-        1675,
+        1670,
         196
       ],
       "orient": "right",
@@ -275,9 +230,9 @@
       "type": "Goto",
       "pos": [
         850,
-        319,
+        364,
         920,
-        341
+        386
       ],
       "orient": "right",
       "showName": "off",
@@ -319,10 +274,10 @@
       "name": "P_wind_avail from 1",
       "type": "From",
       "pos": [
-        555,
-        309,
-        665,
-        331
+        515,
+        394,
+        625,
+        416
       ],
       "orient": "right",
       "showName": "off",
@@ -349,9 +304,9 @@
       "name": "Q from 2",
       "type": "From",
       "pos": [
-        1605,
+        1600,
         114,
-        1625,
+        1620,
         136
       ],
       "orient": "right",
@@ -364,10 +319,10 @@
       "name": "Q goto",
       "type": "Goto",
       "pos": [
-        1520,
-        329,
-        1540,
-        351
+        1490,
+        249,
+        1510,
+        271
       ],
       "orient": "right",
       "showName": "off",
@@ -380,9 +335,9 @@
       "type": "Memory",
       "pos": [
         570,
-        260,
+        330,
         600,
-        290
+        360
       ],
       "orient": "right",
       "showName": "on",
@@ -421,133 +376,13 @@
       "tag": "Q_set"
     },
     {
-      "name": "V_im from 1",
-      "type": "From",
-      "pos": [
-        515,
-        184,
-        560,
-        206
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "V_im"
-    },
-    {
-      "name": "V_im from 2",
-      "type": "From",
-      "pos": [
-        620,
-        399,
-        665,
-        421
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "V_im"
-    },
-    {
-      "name": "V_im from 3",
-      "type": "From",
-      "pos": [
-        1340,
-        369,
-        1385,
-        391
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "V_im"
-    },
-    {
-      "name": "V_im goto",
-      "type": "Goto",
-      "pos": [
-        370,
-        229,
-        415,
-        251
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "V_im"
-    },
-    {
-      "name": "V_re from 1",
-      "type": "From",
-      "pos": [
-        515,
-        159,
-        560,
-        181
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "V_re"
-    },
-    {
-      "name": "V_re from 2",
-      "type": "From",
-      "pos": [
-        620,
-        354,
-        665,
-        376
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "V_re"
-    },
-    {
-      "name": "V_re from 3",
-      "type": "From",
-      "pos": [
-        1340,
-        284,
-        1385,
-        306
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "V_re"
-    },
-    {
-      "name": "V_re goto",
-      "type": "Goto",
-      "pos": [
-        370,
-        174,
-        415,
-        196
-      ],
-      "orient": "right",
-      "showName": "off",
-      "shape": "",
-      "inputs": "",
-      "tag": "V_re"
-    },
-    {
       "name": "ctrl",
       "type": "ModelReference",
       "pos": [
         685,
-        69,
+        71,
         820,
-        436
+        439
       ],
       "orient": "right",
       "showName": "on",
@@ -559,10 +394,10 @@
       "name": "f_pll goto",
       "type": "Goto",
       "pos": [
-        850,
-        394,
-        900,
-        416
+        1490,
+        129,
+        1540,
+        151
       ],
       "orient": "right",
       "showName": "off",
@@ -571,27 +406,192 @@
       "tag": "f_pll"
     },
     {
-      "name": "|V|",
-      "type": "Math",
+      "name": "ip from 1",
+      "type": "From",
       "pos": [
-        615,
-        157,
-        655,
-        208
+        1600,
+        229,
+        1645,
+        251
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "ip"
+    },
+    {
+      "name": "ip goto",
+      "type": "Goto",
+      "pos": [
+        1130,
+        124,
+        1175,
+        146
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "ip"
+    },
+    {
+      "name": "ip to converter control",
+      "type": "From",
+      "pos": [
+        1200,
+        104,
+        1260,
+        126
       ],
       "orient": "right",
       "showName": "on",
       "shape": "",
       "inputs": "",
-      "tag": ""
+      "tag": "ip"
+    },
+    {
+      "name": "iq from 2",
+      "type": "From",
+      "pos": [
+        1600,
+        284,
+        1645,
+        306
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "iq"
+    },
+    {
+      "name": "iq goto",
+      "type": "Goto",
+      "pos": [
+        1130,
+        244,
+        1175,
+        266
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "iq"
+    },
+    {
+      "name": "iq to converter control",
+      "type": "From",
+      "pos": [
+        1200,
+        154,
+        1260,
+        176
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "iq"
+    },
+    {
+      "name": "th_pll from 1",
+      "type": "From",
+      "pos": [
+        1600,
+        334,
+        1645,
+        356
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "th_pll"
+    },
+    {
+      "name": "th_pll goto",
+      "type": "Goto",
+      "pos": [
+        1485,
+        89,
+        1545,
+        111
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "th_pll"
+    },
+    {
+      "name": "v_im goto",
+      "type": "Goto",
+      "pos": [
+        370,
+        229,
+        415,
+        251
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_im"
+    },
+    {
+      "name": "v_im to converter control",
+      "type": "From",
+      "pos": [
+        1195,
+        255,
+        1265,
+        275
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_im"
+    },
+    {
+      "name": "v_re goto",
+      "type": "Goto",
+      "pos": [
+        370,
+        174,
+        415,
+        196
+      ],
+      "orient": "right",
+      "showName": "off",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_re"
+    },
+    {
+      "name": "v_re to converter control",
+      "type": "From",
+      "pos": [
+        1195,
+        205,
+        1265,
+        225
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": "v_re"
     },
     {
       "name": "P",
       "type": "Outport",
       "pos": [
-        1660,
+        1655,
         63,
-        1690,
+        1685,
         77
       ],
       "orient": "right",
@@ -604,9 +604,9 @@
       "name": "Q",
       "type": "Outport",
       "pos": [
-        1660,
+        1655,
         118,
-        1690,
+        1685,
         132
       ],
       "orient": "right",
@@ -619,9 +619,9 @@
       "name": "P_avail",
       "type": "Outport",
       "pos": [
-        1685,
+        1680,
         178,
-        1715,
+        1710,
         192
       ],
       "orient": "right",
@@ -631,12 +631,12 @@
       "tag": ""
     },
     {
-      "name": "I_re",
+      "name": "ip",
       "type": "Outport",
       "pos": [
-        1685,
+        1680,
         233,
-        1715,
+        1710,
         247
       ],
       "orient": "right",
@@ -646,13 +646,73 @@
       "tag": ""
     },
     {
-      "name": "I_im",
+      "name": "iq",
       "type": "Outport",
       "pos": [
-        1685,
+        1680,
         288,
-        1715,
+        1710,
         302
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "th_pll",
+      "type": "Outport",
+      "pos": [
+        1680,
+        338,
+        1710,
+        352
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "m_abc",
+      "type": "Outport",
+      "pos": [
+        1680,
+        393,
+        1710,
+        407
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "i_mag",
+      "type": "Outport",
+      "pos": [
+        1680,
+        433,
+        1710,
+        447
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "i_ang",
+      "type": "Outport",
+      "pos": [
+        1680,
+        473,
+        1710,
+        487
       ],
       "orient": "right",
       "showName": "on",
@@ -663,24 +723,14 @@
   ],
   "areas": [
     {
-      "title": "Outputs",
+      "title": "Inputs",
       "pos": [
-        1577,
-        23,
-        1734,
-        467
+        290,
+        27,
+        491,
+        466
       ],
       "color": "[0.950000, 0.950000, 0.950000]"
-    },
-    {
-      "title": "Generator system (IEC 61400-27-1 Type 4)",
-      "pos": [
-        959,
-        27,
-        1559,
-        463
-      ],
-      "color": "[0.878000, 0.965000, 0.925000]"
     },
     {
       "title": "Asset controller (WT_ctrl)",
@@ -693,665 +743,128 @@
       "color": "[0.894000, 0.906000, 0.988000]"
     },
     {
-      "title": "Inputs",
+      "title": "Generator system (IEC 61400-27-1 Type 4)",
       "pos": [
-        290,
+        959,
         27,
-        491,
-        466
+        1559,
+        463
+      ],
+      "color": "[0.878000, 0.965000, 0.925000]"
+    },
+    {
+      "title": "Outputs",
+      "pos": [
+        1572,
+        23,
+        1736,
+        567
       ],
       "color": "[0.950000, 0.950000, 0.950000]"
     }
   ],
   "trees": [
     {
-      "src": "From1",
-      "sp": 1,
+      "src": "Converter control",
+      "sp": 8,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
-            550,
-            275
-          ],
-          [
-            565,
-            275
-          ]
-        ],
-        "dst": "Q meas",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "From",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            550,
-            230
-          ],
-          [
-            565,
-            230
-          ]
-        ],
-        "dst": "P meas",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "I_im from 2",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            1655,
-            295
-          ],
-          [
-            1680,
-            295
-          ]
-        ],
-        "dst": "I_im",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "I_re from 1",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            1655,
-            240
-          ],
-          [
-            1680,
-            240
-          ]
-        ],
-        "dst": "I_re",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "P_avail from 1",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            1680,
-            185
-          ],
-          [
-            1680,
-            185
-          ]
-        ],
-        "dst": "P_avail",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "Q from 2",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            1630,
-            125
-          ],
-          [
-            1655,
-            125
-          ]
-        ],
-        "dst": "Q",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "P from 2",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            1630,
-            70
-          ],
-          [
-            1655,
-            70
-          ]
-        ],
-        "dst": "P",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "V_im from 3",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            1390,
+            1470,
             380
           ],
           [
-            1400,
+            1501,
             380
+          ],
+          [
+            1501,
+            480
+          ],
+          [
+            1675,
+            480
           ]
         ],
-        "dst": "PQ measurement",
-        "dt": "inport",
-        "dp": 4
-      }
-    },
-    {
-      "src": "V_re from 3",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            1390,
-            295
-          ],
-          [
-            1400,
-            295
-          ]
-        ],
-        "dst": "PQ measurement",
-        "dt": "inport",
-        "dp": 3
-      }
-    },
-    {
-      "src": "Current injection",
-      "sp": 2,
-      "segs": [
-        {
-          "id": 1,
-          "parent": 0,
-          "points": [
-            [
-              1275,
-              235
-            ],
-            [
-              1275,
-              235
-            ]
-          ],
-          "dst": "",
-          "dt": "",
-          "dp": 0
-        },
-        {
-          "id": 2,
-          "parent": 1,
-          "points": [
-            [
-              1275,
-              235
-            ],
-            [
-              1275,
-              215
-            ],
-            [
-              1285,
-              215
-            ]
-          ],
-          "dst": "I_im goto",
-          "dt": "inport",
-          "dp": 1
-        },
-        {
-          "id": 3,
-          "parent": 1,
-          "points": [
-            [
-              1275,
-              235
-            ],
-            [
-              1363,
-              235
-            ],
-            [
-              1363,
-              210
-            ],
-            [
-              1400,
-              210
-            ]
-          ],
-          "dst": "PQ measurement",
-          "dt": "inport",
-          "dp": 2
-        }
-      ]
-    },
-    {
-      "src": "Current injection",
-      "sp": 1,
-      "segs": [
-        {
-          "id": 1,
-          "parent": 0,
-          "points": [
-            [
-              1275,
-              125
-            ],
-            [
-              1301,
-              125
-            ]
-          ],
-          "dst": "",
-          "dt": "",
-          "dp": 0
-        },
-        {
-          "id": 2,
-          "parent": 1,
-          "points": [
-            [
-              1301,
-              125
-            ],
-            [
-              1301,
-              105
-            ],
-            [
-              1310,
-              105
-            ]
-          ],
-          "dst": "I_re goto",
-          "dt": "inport",
-          "dp": 1
-        },
-        {
-          "id": 3,
-          "parent": 1,
-          "points": [
-            [
-              1301,
-              125
-            ],
-            [
-              1400,
-              125
-            ]
-          ],
-          "dst": "PQ measurement",
-          "dt": "inport",
-          "dp": 1
-        }
-      ]
-    },
-    {
-      "src": "ctrl",
-      "sp": 4,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            825,
-            255
-          ],
-          [
-            1140,
-            255
-          ]
-        ],
-        "dst": "Current injection",
-        "dt": "inport",
-        "dp": 3
-      }
-    },
-    {
-      "src": "Generator system",
-      "sp": 2,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            1115,
-            180
-          ],
-          [
-            1140,
-            180
-          ]
-        ],
-        "dst": "Current injection",
-        "dt": "inport",
-        "dp": 2
-      }
-    },
-    {
-      "src": "Generator system",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            1115,
-            105
-          ],
-          [
-            1140,
-            105
-          ]
-        ],
-        "dst": "Current injection",
+        "dst": "i_ang",
         "dt": "inport",
         "dp": 1
       }
     },
     {
-      "src": "ctrl",
-      "sp": 2,
+      "src": "Converter control",
+      "sp": 7,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
-            825,
-            180
+            1470,
+            340
           ],
           [
-            975,
-            180
-          ]
-        ],
-        "dst": "Generator system",
-        "dt": "inport",
-        "dp": 2
-      }
-    },
-    {
-      "src": "ctrl",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            825,
-            105
+            1532,
+            340
           ],
           [
-            975,
-            105
+            1532,
+            440
+          ],
+          [
+            1675,
+            440
           ]
         ],
-        "dst": "Generator system",
+        "dst": "i_mag",
         "dt": "inport",
         "dp": 1
       }
     },
     {
-      "src": "ctrl",
+      "src": "Converter control",
+      "sp": 6,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1470,
+            300
+          ],
+          [
+            1562,
+            300
+          ],
+          [
+            1562,
+            400
+          ],
+          [
+            1675,
+            400
+          ]
+        ],
+        "dst": "m_abc",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Converter control",
       "sp": 5,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
-            825,
-            405
+            1470,
+            260
           ],
           [
-            845,
-            405
-          ]
-        ],
-        "dst": "f_pll goto",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "ctrl",
-      "sp": 3,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            825,
-            330
-          ],
-          [
-            845,
-            330
-          ]
-        ],
-        "dst": "P_avail goto",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "V_im from 2",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            670,
-            410
-          ],
-          [
-            680,
-            410
-          ]
-        ],
-        "dst": "ctrl",
-        "dt": "inport",
-        "dp": 8
-      }
-    },
-    {
-      "src": "V_re from 2",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            670,
-            365
-          ],
-          [
-            680,
-            365
-          ]
-        ],
-        "dst": "ctrl",
-        "dt": "inport",
-        "dp": 7
-      }
-    },
-    {
-      "src": "P_wind_avail from 1",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            670,
-            320
-          ],
-          [
-            680,
-            320
-          ]
-        ],
-        "dst": "ctrl",
-        "dt": "inport",
-        "dp": 6
-      }
-    },
-    {
-      "src": "Q meas",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            605,
-            275
-          ],
-          [
-            680,
-            275
-          ]
-        ],
-        "dst": "ctrl",
-        "dt": "inport",
-        "dp": 5
-      }
-    },
-    {
-      "src": "P meas",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            605,
-            230
-          ],
-          [
-            680,
-            230
-          ]
-        ],
-        "dst": "ctrl",
-        "dt": "inport",
-        "dp": 4
-      }
-    },
-    {
-      "src": "|V|",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            660,
-            185
-          ],
-          [
-            680,
-            185
-          ]
-        ],
-        "dst": "ctrl",
-        "dt": "inport",
-        "dp": 3
-      }
-    },
-    {
-      "src": "Q_set from 1",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            670,
-            140
-          ],
-          [
-            680,
-            140
-          ]
-        ],
-        "dst": "ctrl",
-        "dt": "inport",
-        "dp": 2
-      }
-    },
-    {
-      "src": "P_set from 1",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            670,
-            95
-          ],
-          [
-            680,
-            95
-          ]
-        ],
-        "dst": "ctrl",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "PQ measurement",
-      "sp": 2,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            1495,
-            340
-          ],
-          [
-            1515,
-            340
+            1485,
+            260
           ]
         ],
         "dst": "Q goto",
@@ -1360,19 +873,19 @@
       }
     },
     {
-      "src": "PQ measurement",
-      "sp": 1,
+      "src": "Converter control",
+      "sp": 4,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
-            1495,
-            170
+            1470,
+            220
           ],
           [
-            1515,
-            170
+            1485,
+            220
           ]
         ],
         "dst": "P goto",
@@ -1381,49 +894,275 @@
       }
     },
     {
-      "src": "V_im from 1",
+      "src": "Converter control",
+      "sp": 3,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1470,
+            180
+          ],
+          [
+            1554,
+            180
+          ],
+          [
+            1554,
+            47
+          ],
+          [
+            608,
+            47
+          ],
+          [
+            608,
+            225
+          ],
+          [
+            680,
+            225
+          ]
+        ],
+        "dst": "ctrl",
+        "dt": "inport",
+        "dp": 3
+      }
+    },
+    {
+      "src": "Converter control",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1470,
+            140
+          ],
+          [
+            1485,
+            140
+          ]
+        ],
+        "dst": "f_pll goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Converter control",
       "sp": 1,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
-            565,
-            195
+            1470,
+            100
           ],
           [
-            610,
-            195
+            1480,
+            100
           ]
         ],
-        "dst": "|V|",
+        "dst": "th_pll goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "i_im",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1230,
+            365
+          ],
+          [
+            1325,
+            365
+          ]
+        ],
+        "dst": "Converter control",
+        "dt": "inport",
+        "dp": 6
+      }
+    },
+    {
+      "src": "i_re",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1230,
+            315
+          ],
+          [
+            1325,
+            315
+          ]
+        ],
+        "dst": "Converter control",
+        "dt": "inport",
+        "dp": 5
+      }
+    },
+    {
+      "src": "v_im to converter control",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1270,
+            265
+          ],
+          [
+            1325,
+            265
+          ]
+        ],
+        "dst": "Converter control",
+        "dt": "inport",
+        "dp": 4
+      }
+    },
+    {
+      "src": "v_re to converter control",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1270,
+            215
+          ],
+          [
+            1325,
+            215
+          ]
+        ],
+        "dst": "Converter control",
+        "dt": "inport",
+        "dp": 3
+      }
+    },
+    {
+      "src": "iq to converter control",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1265,
+            165
+          ],
+          [
+            1325,
+            165
+          ]
+        ],
+        "dst": "Converter control",
         "dt": "inport",
         "dp": 2
       }
     },
     {
-      "src": "V_re from 1",
+      "src": "ip to converter control",
       "sp": 1,
       "segs": {
         "id": 1,
         "parent": 0,
         "points": [
           [
-            565,
-            170
+            1265,
+            115
           ],
           [
-            610,
-            170
+            1325,
+            115
           ]
         ],
-        "dst": "|V|",
+        "dst": "Converter control",
         "dt": "inport",
         "dp": 1
       }
     },
     {
-      "src": "P_wind_avail",
+      "src": "Generator system",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1095,
+            255
+          ],
+          [
+            1125,
+            255
+          ]
+        ],
+        "dst": "iq goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Generator system",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1095,
+            135
+          ],
+          [
+            1125,
+            135
+          ]
+        ],
+        "dst": "ip goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "th_pll from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1650,
+            345
+          ],
+          [
+            1675,
+            345
+          ]
+        ],
+        "dst": "th_pll",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "P_set",
       "sp": 1,
       "segs": {
         "id": 1,
@@ -1431,56 +1170,14 @@
         "points": [
           [
             340,
-            420
+            70
           ],
           [
             365,
-            420
+            70
           ]
         ],
-        "dst": "P_wind_avail goto",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "V_im",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            340,
-            240
-          ],
-          [
-            365,
-            240
-          ]
-        ],
-        "dst": "V_im goto",
-        "dt": "inport",
-        "dp": 1
-      }
-    },
-    {
-      "src": "V_re",
-      "sp": 1,
-      "segs": {
-        "id": 1,
-        "parent": 0,
-        "points": [
-          [
-            340,
-            185
-          ],
-          [
-            365,
-            185
-          ]
-        ],
-        "dst": "V_re goto",
+        "dst": "P_set goto",
         "dt": "inport",
         "dp": 1
       }
@@ -1507,7 +1204,7 @@
       }
     },
     {
-      "src": "P_set",
+      "src": "v_re",
       "sp": 1,
       "segs": {
         "id": 1,
@@ -1515,14 +1212,387 @@
         "points": [
           [
             340,
-            70
+            185
           ],
           [
             365,
+            185
+          ]
+        ],
+        "dst": "v_re goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "v_im",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            340,
+            240
+          ],
+          [
+            365,
+            240
+          ]
+        ],
+        "dst": "v_im goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "P_wind_avail",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            340,
+            420
+          ],
+          [
+            365,
+            420
+          ]
+        ],
+        "dst": "P_wind_avail goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "P_set from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            670,
+            95
+          ],
+          [
+            670,
+            105
+          ],
+          [
+            680,
+            105
+          ]
+        ],
+        "dst": "ctrl",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Q_set from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            670,
+            140
+          ],
+          [
+            670,
+            165
+          ],
+          [
+            680,
+            165
+          ]
+        ],
+        "dst": "ctrl",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "P meas",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            605,
+            280
+          ],
+          [
+            643,
+            280
+          ],
+          [
+            643,
+            285
+          ],
+          [
+            680,
+            285
+          ]
+        ],
+        "dst": "ctrl",
+        "dt": "inport",
+        "dp": 4
+      }
+    },
+    {
+      "src": "Q meas",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            605,
+            345
+          ],
+          [
+            680,
+            345
+          ]
+        ],
+        "dst": "ctrl",
+        "dt": "inport",
+        "dp": 5
+      }
+    },
+    {
+      "src": "P_wind_avail from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            630,
+            405
+          ],
+          [
+            680,
+            405
+          ]
+        ],
+        "dst": "ctrl",
+        "dt": "inport",
+        "dp": 6
+      }
+    },
+    {
+      "src": "ctrl",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            825,
+            135
+          ],
+          [
+            975,
+            135
+          ]
+        ],
+        "dst": "Generator system",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "ctrl",
+      "sp": 2,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            825,
+            255
+          ],
+          [
+            975,
+            255
+          ]
+        ],
+        "dst": "Generator system",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "ctrl",
+      "sp": 3,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            825,
+            375
+          ],
+          [
+            845,
+            375
+          ]
+        ],
+        "dst": "P_avail goto",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "P from 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1625,
+            70
+          ],
+          [
+            1650,
             70
           ]
         ],
-        "dst": "P_set goto",
+        "dst": "P",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "Q from 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1625,
+            125
+          ],
+          [
+            1650,
+            125
+          ]
+        ],
+        "dst": "Q",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "P_avail from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1675,
+            185
+          ],
+          [
+            1675,
+            185
+          ]
+        ],
+        "dst": "P_avail",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "ip from 1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1650,
+            240
+          ],
+          [
+            1675,
+            240
+          ]
+        ],
+        "dst": "ip",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "iq from 2",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            1650,
+            295
+          ],
+          [
+            1675,
+            295
+          ]
+        ],
+        "dst": "iq",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "From",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            550,
+            280
+          ],
+          [
+            565,
+            280
+          ]
+        ],
+        "dst": "P meas",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "From1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            550,
+            345
+          ],
+          [
+            565,
+            345
+          ]
+        ],
+        "dst": "Q meas",
         "dt": "inport",
         "dp": 1
       }

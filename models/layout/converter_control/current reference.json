@@ -1,0 +1,298 @@
+{
+  "blocks": [
+    {
+      "name": "ic_re",
+      "type": "Inport",
+      "pos": [
+        20,
+        38,
+        50,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "ic_im",
+      "type": "Inport",
+      "pos": [
+        20,
+        78,
+        50,
+        92
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "angle",
+      "type": "Trigonometry",
+      "pos": [
+        120,
+        82,
+        160,
+        113
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "|i*|",
+      "type": "Math",
+      "pos": [
+        120,
+        32,
+        160,
+        63
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "i_mag",
+      "type": "Outport",
+      "pos": [
+        900,
+        38,
+        930,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "i_ang",
+      "type": "Outport",
+      "pos": [
+        900,
+        78,
+        930,
+        92
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "angle",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            165,
+            100
+          ],
+          [
+            530,
+            100
+          ],
+          [
+            530,
+            85
+          ],
+          [
+            895,
+            85
+          ]
+        ],
+        "dst": "i_ang",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "|i*|",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            165,
+            50
+          ],
+          [
+            525,
+            50
+          ],
+          [
+            525,
+            45
+          ],
+          [
+            895,
+            45
+          ]
+        ],
+        "dst": "i_mag",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "ic_im",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              55,
+              85
+            ],
+            [
+              55,
+              85
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              85
+            ],
+            [
+              55,
+              90
+            ],
+            [
+              115,
+              90
+            ]
+          ],
+          "dst": "angle",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              85
+            ],
+            [
+              85,
+              85
+            ],
+            [
+              85,
+              55
+            ],
+            [
+              115,
+              55
+            ]
+          ],
+          "dst": "|i*|",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "src": "ic_re",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              55,
+              45
+            ],
+            [
+              55,
+              45
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              45
+            ],
+            [
+              103,
+              45
+            ],
+            [
+              103,
+              105
+            ],
+            [
+              115,
+              105
+            ]
+          ],
+          "dst": "angle",
+          "dt": "inport",
+          "dp": 2
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              45
+            ],
+            [
+              80,
+              45
+            ],
+            [
+              80,
+              40
+            ],
+            [
+              115,
+              40
+            ]
+          ],
+          "dst": "|i*|",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    }
+  ],
+  "system": "WT_asset/Converter control/current reference"
+}

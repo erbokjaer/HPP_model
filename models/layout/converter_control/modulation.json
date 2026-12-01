@@ -1,0 +1,355 @@
+{
+  "blocks": [
+    {
+      "name": "vc_re",
+      "type": "Inport",
+      "pos": [
+        30,
+        38,
+        60,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "vc_im",
+      "type": "Inport",
+      "pos": [
+        30,
+        73,
+        60,
+        87
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "0",
+      "type": "Constant",
+      "pos": [
+        105,
+        105,
+        135,
+        125
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "Inverse Park",
+      "type": "SubSystem",
+      "pos": [
+        260,
+        60,
+        330,
+        140
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "clock",
+      "type": "DigitalClock",
+      "pos": [
+        100,
+        160,
+        140,
+        180
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "dq0",
+      "type": "Mux",
+      "pos": [
+        190,
+        25,
+        195,
+        135
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "im per Vdc",
+      "type": "Gain",
+      "pos": [
+        100,
+        70,
+        150,
+        90
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "re per Vdc",
+      "type": "Gain",
+      "pos": [
+        100,
+        35,
+        150,
+        55
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "w0 t",
+      "type": "Gain",
+      "pos": [
+        170,
+        155,
+        220,
+        185
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "m_abc",
+      "type": "Outport",
+      "pos": [
+        380,
+        93,
+        410,
+        107
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "Inverse Park",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            335,
+            100
+          ],
+          [
+            375,
+            100
+          ]
+        ],
+        "dst": "m_abc",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "w0 t",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            225,
+            170
+          ],
+          [
+            238,
+            170
+          ],
+          [
+            238,
+            120
+          ],
+          [
+            255,
+            120
+          ]
+        ],
+        "dst": "Inverse Park",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "dq0",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            200,
+            80
+          ],
+          [
+            255,
+            80
+          ]
+        ],
+        "dst": "Inverse Park",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "clock",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            145,
+            170
+          ],
+          [
+            165,
+            170
+          ]
+        ],
+        "dst": "w0 t",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "0",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            140,
+            115
+          ],
+          [
+            185,
+            115
+          ]
+        ],
+        "dst": "dq0",
+        "dt": "inport",
+        "dp": 3
+      }
+    },
+    {
+      "src": "im per Vdc",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            155,
+            80
+          ],
+          [
+            185,
+            80
+          ]
+        ],
+        "dst": "dq0",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "re per Vdc",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            155,
+            45
+          ],
+          [
+            185,
+            45
+          ]
+        ],
+        "dst": "dq0",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "vc_im",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            65,
+            80
+          ],
+          [
+            95,
+            80
+          ]
+        ],
+        "dst": "im per Vdc",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "vc_re",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            65,
+            45
+          ],
+          [
+            95,
+            45
+          ]
+        ],
+        "dst": "re per Vdc",
+        "dt": "inport",
+        "dp": 1
+      }
+    }
+  ],
+  "system": "WT_asset/Converter control/modulation"
+}

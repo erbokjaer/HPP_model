@@ -1,0 +1,590 @@
+{
+  "blocks": [
+    {
+      "name": "x",
+      "type": "Inport",
+      "pos": [
+        20,
+        38,
+        50,
+        52
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "y",
+      "type": "Inport",
+      "pos": [
+        20,
+        118,
+        50,
+        132
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "1",
+      "type": "Constant",
+      "pos": [
+        250,
+        130,
+        280,
+        150
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "eps",
+      "type": "Constant",
+      "pos": [
+        100,
+        120,
+        130,
+        140
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "k",
+      "type": "MinMax",
+      "pos": [
+        310,
+        65,
+        340,
+        105
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "k x",
+      "type": "Product",
+      "pos": [
+        380,
+        -13,
+        410,
+        18
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "k y",
+      "type": "Product",
+      "pos": [
+        380,
+        142,
+        410,
+        173
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "max",
+      "type": "Constant",
+      "pos": [
+        155,
+        35,
+        215,
+        55
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "max over |.|",
+      "type": "Product",
+      "pos": [
+        250,
+        45,
+        280,
+        105
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "no zero",
+      "type": "MinMax",
+      "pos": [
+        170,
+        72,
+        200,
+        103
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "|.|",
+      "type": "Math",
+      "pos": [
+        95,
+        62,
+        135,
+        93
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "x lim",
+      "type": "Outport",
+      "pos": [
+        450,
+        -2,
+        480,
+        12
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    },
+    {
+      "name": "y lim",
+      "type": "Outport",
+      "pos": [
+        450,
+        153,
+        480,
+        167
+      ],
+      "orient": "right",
+      "showName": "on",
+      "shape": "",
+      "inputs": "",
+      "tag": ""
+    }
+  ],
+  "areas": [],
+  "trees": [
+    {
+      "src": "k y",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            415,
+            160
+          ],
+          [
+            445,
+            160
+          ]
+        ],
+        "dst": "y lim",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "k x",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            415,
+            5
+          ],
+          [
+            445,
+            5
+          ]
+        ],
+        "dst": "x lim",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "k",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              345,
+              85
+            ],
+            [
+              345,
+              85
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              345,
+              85
+            ],
+            [
+              345,
+              150
+            ],
+            [
+              375,
+              150
+            ]
+          ],
+          "dst": "k y",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              345,
+              85
+            ],
+            [
+              345,
+              10
+            ],
+            [
+              375,
+              10
+            ]
+          ],
+          "dst": "k x",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "src": "1",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            285,
+            140
+          ],
+          [
+            295,
+            140
+          ],
+          [
+            295,
+            95
+          ],
+          [
+            305,
+            95
+          ]
+        ],
+        "dst": "k",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "max over |.|",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            285,
+            75
+          ],
+          [
+            305,
+            75
+          ]
+        ],
+        "dst": "k",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "no zero",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            205,
+            90
+          ],
+          [
+            245,
+            90
+          ]
+        ],
+        "dst": "max over |.|",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "max",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            220,
+            45
+          ],
+          [
+            233,
+            45
+          ],
+          [
+            233,
+            60
+          ],
+          [
+            245,
+            60
+          ]
+        ],
+        "dst": "max over |.|",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "eps",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            135,
+            130
+          ],
+          [
+            150,
+            130
+          ],
+          [
+            150,
+            95
+          ],
+          [
+            165,
+            95
+          ]
+        ],
+        "dst": "no zero",
+        "dt": "inport",
+        "dp": 2
+      }
+    },
+    {
+      "src": "|.|",
+      "sp": 1,
+      "segs": {
+        "id": 1,
+        "parent": 0,
+        "points": [
+          [
+            140,
+            80
+          ],
+          [
+            165,
+            80
+          ]
+        ],
+        "dst": "no zero",
+        "dt": "inport",
+        "dp": 1
+      }
+    },
+    {
+      "src": "y",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              55,
+              125
+            ],
+            [
+              55,
+              125
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              125
+            ],
+            [
+              55,
+              165
+            ],
+            [
+              375,
+              165
+            ]
+          ],
+          "dst": "k y",
+          "dt": "inport",
+          "dp": 2
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              125
+            ],
+            [
+              55,
+              85
+            ],
+            [
+              90,
+              85
+            ]
+          ],
+          "dst": "|.|",
+          "dt": "inport",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "src": "x",
+      "sp": 1,
+      "segs": [
+        {
+          "id": 1,
+          "parent": 0,
+          "points": [
+            [
+              55,
+              45
+            ],
+            [
+              55,
+              45
+            ]
+          ],
+          "dst": "",
+          "dt": "",
+          "dp": 0
+        },
+        {
+          "id": 2,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              45
+            ],
+            [
+              55,
+              70
+            ],
+            [
+              90,
+              70
+            ]
+          ],
+          "dst": "|.|",
+          "dt": "inport",
+          "dp": 1
+        },
+        {
+          "id": 3,
+          "parent": 1,
+          "points": [
+            [
+              55,
+              45
+            ],
+            [
+              55,
+              -5
+            ],
+            [
+              375,
+              -5
+            ]
+          ],
+          "dst": "k x",
+          "dt": "inport",
+          "dp": 1
+        }
+      ]
+    }
+  ],
+  "system": "WT_asset/Converter control/current loop/converter voltage/voltage limit"
+}

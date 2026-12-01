@@ -81,6 +81,26 @@ function converterControl(cc)
         "reference (phasor network) at HPP_Tconv " + ...
         "from the network's measurement of the filter voltage and converter current; the measurement " + ...
         "filtered to p.sim.Ts for the asset controller (V_term, P, Q).");
+    capturedLayouts(cc);
+end
+
+function capturedLayouts(cc)
+    % the user's hand layouts (captureLayout from WT_asset, 2026-12-01):
+    % models/layout/converter_control/<level>.json, level path with " - "
+    % for "/", "main" for cc itself; the frame rotations keep the layout of
+    % productSums
+    d = fullfile(currentProject().RootFolder, "models", "layout", "converter_control");
+    for f = string({dir(fullfile(d, "*.json")).name})
+        lv = replace(extractBefore(f, ".json"), " - ", "/");
+        if lv == "main", sys = cc; else, sys = cc + "/" + lv; end
+        if getSimulinkBlockHandle(sys) == -1, continue, end
+        r = applyLayout(sys, fullfile(d, f));
+        if ~isempty(r.missing) || ~isempty(r.unplaced)
+            fprintf("  %s layout: not here: %s; placed by its neighbours: %s
+", lv, ...
+                strjoin(r.missing, ", "), strjoin(r.unplaced, ", "));
+        end
+    end
 end
 
 %% ------------------------------------------------------------- blocks
@@ -341,37 +361,20 @@ function rotateBlock(b, pos, back)
     % rotation by the PLL angle (c = cos th, s = sin th) of (x, y):
     %   into the PLL frame (back = false): d = x c + y s, q = y c - x s
     %   back to the network frame (back = true): re = x c - y s, im = x s + y c
-    % in 1 x 2 y 3 c 4 s; out 1, 2
+    % in 1 x 2 y 3 c 4 s; out 1, 2 (productSums: labels, aligned rows)
     add_block("built-in/Subsystem", b, "Position", pos);
-    n = ["x", "y", "c", "s"];
-    for k = 1:4
-        add_block("simulink/Sources/In1", b + "/" + n(k), "Port", num2str(k), "Position", [20 30*k 50 30*k + 14]);
-    end
-    prods = ["x c", "x", "c"; "y s", "y", "s"; "y c", "y", "c"; "x s", "x", "s"];
-    for k = 1:4
-        add_block("simulink/Math Operations/Product", b + "/" + prods(k, 1), "Position", [120 20+40*(k-1) 150 50+40*(k-1)]);
-        add_line(b, prods(k, 2) + "/1", prods(k, 1) + "/1", "autorouting", "smart");
-        add_line(b, prods(k, 3) + "/1", prods(k, 1) + "/2", "autorouting", "smart");
-    end
     if back
-        add_block("simulink/Math Operations/Sum", b + "/out 1", "Inputs", "|+-", "IconShape", "round", "Position", [200 40 220 60]);  % x c - y s
-        add_block("simulink/Math Operations/Sum", b + "/out 2", "Inputs", "|++", "IconShape", "round", "Position", [200 120 220 140]); % x s + y c
-        add_line(b, "x c/1", "out 1/1");  add_line(b, "y s/1", "out 1/2");
-        add_line(b, "x s/1", "out 2/1");  add_line(b, "y c/1", "out 2/2");
-    else
-        add_block("simulink/Math Operations/Sum", b + "/out 1", "Inputs", "|++", "IconShape", "round", "Position", [200 40 220 60]);  % x c + y s
-        add_block("simulink/Math Operations/Sum", b + "/out 2", "Inputs", "|+-", "IconShape", "round", "Position", [200 120 220 140]); % y c - x s
-        add_line(b, "x c/1", "out 1/1");  add_line(b, "y s/1", "out 1/2");
-        add_line(b, "y c/1", "out 2/1");  add_line(b, "x s/1", "out 2/2");
-    end
-    add_block("simulink/Sinks/Out1", b + "/1", "Port", "1", "Position", [260 43 290 57]);
-    add_block("simulink/Sinks/Out1", b + "/2", "Port", "2", "Position", [260 123 290 137]);
-    add_line(b, "out 1/1", "1/1");  add_line(b, "out 2/1", "2/1");
-    if back
+        o = struct("name", {"1", "2"}, "sum", {"out 1", "out 2"}, "signs", {"|+-", "|++"}, ...
+            "t1", {["x", "c"], ["x", "s"]}, "t2", {["y", "s"], ["y", "c"]});
+        cm = struct("ref", ["x", "y"], "meas", ["c", "s"]);
         set_param(b, "Description", "Back to the network frame: re = x cos th - y sin th, im = x sin th + y cos th.");
     else
+        o = struct("name", {"1", "2"}, "sum", {"out 1", "out 2"}, "signs", {"|++", "|+-"}, ...
+            "t1", {["x", "c"], ["y", "c"]}, "t2", {["y", "s"], ["x", "s"]});
+        cm = struct("ref", string.empty, "meas", ["x", "y", "c", "s"]);
         set_param(b, "Description", "Into the PLL frame: d = x cos th + y sin th, q = y cos th - x sin th.");
     end
+    productSums(b, ["x", "y", "c", "s"], o, Colors=cm);
 end
 
 function limitBlock(b, pos, maxExpr)
