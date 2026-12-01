@@ -96,8 +96,7 @@ function capturedLayouts(cc)
         if getSimulinkBlockHandle(sys) == -1, continue, end
         r = applyLayout(sys, fullfile(d, f));
         if ~isempty(r.missing) || ~isempty(r.unplaced)
-            fprintf("  %s layout: not here: %s; placed by its neighbours: %s
-", lv, ...
+            fprintf("  %s layout: not here: %s; placed by its neighbours: %s\n", lv, ...
                 strjoin(r.missing, ", "), strjoin(r.unplaced, ", "));
         end
     end
