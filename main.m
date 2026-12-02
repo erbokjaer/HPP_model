@@ -4,9 +4,9 @@
 %  the cases in a set with their numbers and names.
 tic
 % Settings
-setName  = "grid_machine";                % case set in scripts/+caseSets, or "all": every set
+setName  = "nominal";                % case set in scripts/+caseSets, or "all": every set
                                       % (runSweep per set, then plotAllResults below)
-caseIds  = [12, 13 , 14, 15];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
+caseIds  = [];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
                                       % emt_test 3, 4: EMT step 50 us and 10 us (backward Euler);
                                       % 5, 6: the same with the trapezoidal rule
 rerun    = true;                      % false = reuse saved results where they exist
