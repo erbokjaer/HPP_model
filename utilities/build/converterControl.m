@@ -56,7 +56,7 @@ function converterControl(cc)
     terminalBlock(cc + "/terminal quantities", [0 0 140 160]);
     for k = 1:2
         add_block("simulink/Signal Attributes/Rate Transition", cc + "/" + outs(k) + " to Tsim", ...
-            "OutPortSampleTime", "Tsim", "Position", [0 0 30 24]);
+            "OutPortSampleTime", "HPP_Ts", "Position", [0 0 30 24]);
     end
     cm.ref = ["vc_im", "ic_re", "ic_im", "i_ang"];
     cm.meas = ["v_re", "v_im", "i_re", "i_im", "th", "f", "v_re_f", "v_im_f", "i_re_f", "i_im_f", "P", "Q"];
@@ -263,7 +263,7 @@ function filterBlock(b, pos, T)
     add_line(b, "u/1", "u - y/1");  add_line(b, "u - y/1", "a/1");  add_line(b, "a/1", "y/1");
     add_line(b, "y/1", "y[k-1]/1", "autorouting", "smart");  add_line(b, "y[k-1]/1", "y/2", "autorouting", "smart");
     add_line(b, "y[k-1]/1", "u - y/2", "autorouting", "smart");
-    add_block("simulink/Signal Attributes/Rate Transition", b + "/to Tsim", "OutPortSampleTime", "Tsim", "Position", [350 85 380 115]);
+    add_block("simulink/Signal Attributes/Rate Transition", b + "/to Tsim", "OutPortSampleTime", "HPP_Ts", "Position", [350 85 380 115]);
     add_line(b, "y/1", "to Tsim/1");
     add_block("simulink/Signal Routing/Demux", b + "/y demux", "Outputs", "4", "Position", [420 20 425 180]);
     add_line(b, "to Tsim/1", "y demux/1");

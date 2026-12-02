@@ -3,7 +3,7 @@ function pllModelHeader(mdl, arg, src, desc)
     % default from HPP_parameters (p.<src>)
     closeIfLoaded(mdl);
     new_system(mdl);
-    set_param(mdl, "SolverType", "Fixed-step", "Solver", "FixedStepDiscrete", "FixedStep", "Ts", ...
+    set_param(mdl, "SolverType", "Fixed-step", "Solver", "FixedStepDiscrete", "FixedStep", "HPP_Ts", ...   % the run's step
         "StopTime", "inf", "Description", desc);
     ws = get_param(mdl, "ModelWorkspace");
     ws.DataSource = "MATLAB Code";

@@ -74,6 +74,19 @@ function p = deriveParameters(p)
     % the LCL filter (Simscape network): the grid current is i - j Cf v
     p.conv.lcl = double(isSimscape);
 
+    % the asset controllers run at the simulation step: set here, after a
+    % case may have changed sim.Ts (controllerParameters uses the default);
+    % every controller rate must be a multiple of sim.Ts
+    for t = ["wt", "pv", "bess"]
+        p.ctrl.(t).Ts = p.sim.Ts;
+    end
+    for c = string(fieldnames(p.ctrl))'
+        if ~isstruct(p.ctrl.(c)) || ~isfield(p.ctrl.(c), "Ts"), continue, end
+        r = p.ctrl.(c).Ts / p.sim.Ts;
+        assert(abs(r - round(r)) < 1e-9, "deriveParameters:rate", ...
+            "ctrl.%s.Ts (%g s) must be an integer multiple of sim.Ts (%g s)", c, p.ctrl.(c).Ts, p.sim.Ts);
+    end
+
     % Asset model arguments, one per instance (identical for now)
     % (conv: the converter control of the asset, converterControl)
     p.wt.ap = repmat(struct("ctrl", p.ctrl.wt.par, "gen", p.wt.iec.gen, "pll", pllA.wt, "conv", p.conv), p.wt.N, 1);

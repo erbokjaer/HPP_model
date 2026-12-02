@@ -4,16 +4,16 @@
 %  the cases in a set with their numbers and names.
 tic
 % Settings
-setName  = "emt_test";                % case set in scripts/+caseSets, or "all": every set
+setName  = "grid_machine";                % case set in scripts/+caseSets, or "all": every set
                                       % (runSweep per set, then plotAllResults below)
-caseIds  = [5];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
+caseIds  = [12, 13 , 14, 15];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
                                       % emt_test 3, 4: EMT step 50 us and 10 us (backward Euler);
                                       % 5, 6: the same with the trapezoidal rule
 rerun    = true;                      % false = reuse saved results where they exist
-mode     = "rapid";                   % "rapid": compiled once, ~1.5-2 s per 60 s case (fastest);
+mode     = "normal";                   % "rapid": compiled once, ~1.5-2 s per 60 s case (fastest);
                                       % "normal": for debugging with scopes inside the models
 fastRestart = true;                   % normal mode only: keep the model compiled between runs
-network  = "nodal";                % "nodal" (RMS, fastest) or "simscape" (Simscape Electrical)
+network  = "simscape";                % "nodal" (RMS, fastest) or "simscape" (Simscape Electrical)
 simscapeMode = "phasor";                 % Simscape network only: "phasor" or "emt" (time domain,
                                       % 50 us step, the first build takes several minutes)
 window   = [];                        % [] = run from t = 0; [pre post] = event window: start pre s

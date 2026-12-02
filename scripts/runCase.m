@@ -38,6 +38,14 @@ function out = runCase(setName, caseId, opts)
 %                                             the case set changes a delay);
 %                                             default p.comm.delays ("auto"),
 %                                             see commParameters
+%   runCase(..., RefMode="accelerator")      referenced models (assets,
+%                                             controllers) as cached
+%                                             Accelerator targets instead of
+%                                             compiled with HPP each start:
+%                                             ~25 % faster simulation, a few
+%                                             minutes of target build after
+%                                             an edit of such a model; default
+%                                             p.sim.refMode ("normal")
 %   runCase(..., FastRestart=true)            keep the model compiled between
 %                                             runs in this MATLAB session: a
 %                                             rerun skips the compile (about
@@ -97,6 +105,7 @@ function out = runCase(setName, caseId, opts)
         opts.Window double {mustBeWindow} = []
         opts.SimscapeMode (1,1) string {mustBeMember(opts.SimscapeMode, ["", "phasor", "emt"])} = ""
         opts.LogFast (1,1) logical = false
+        opts.RefMode (1,1) string {mustBeMember(opts.RefMode, ["", "normal", "accelerator"])} = ""
     end
     persistent lastSignature     % compile-time values of the model kept compiled
 
@@ -110,6 +119,7 @@ function out = runCase(setName, caseId, opts)
     p = HPP_parameters();
     if opts.Network ~= "", p.net.solverType = opts.Network; end
     if opts.SimscapeMode ~= "", p.net.simscapeMode = opts.SimscapeMode; end
+    if opts.RefMode ~= "", p.sim.refMode = opts.RefMode; end
     p = deriveParameters(applyCase(p, cases(k, :)));
     [p, delayCode] = delayMode(p, cases, opts.Delays);
     checkModelBuild(p);

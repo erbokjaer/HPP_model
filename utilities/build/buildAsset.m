@@ -17,7 +17,6 @@ function buildAsset(type, folder)
         "% Defaults for standalone use. In HPP.slx each instance k gets p." + t + ".ap(k)."
         "pDefault = HPP_parameters();"
         "ap   = pDefault." + t + ".ap(1);   % asset arguments (incl. controller par)"
-        "Tsim = pDefault.sim.Ts;"
         "clear pDefault"], newline));
     reload(ws);
     set_param(mdl, "ParameterArgumentNames", "ap");

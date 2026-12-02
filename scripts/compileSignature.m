@@ -13,5 +13,5 @@ function sig = compileSignature(p)
     [mode, Tsolver] = simscapeMode(p);                % Simscape phasor / EMT, solver step
     sig = struct("N", [p.wt.N, p.pv.N, p.bess.N], "Ts", p.sim.Ts, ...
         "delays", delaySignature(p), "network", p.net.solverType, "pll", p.pll.type, ...
-        "simscape", [mode, Tsolver, emtSolverCode(p), gridSourceCode(p)]);
+        "simscape", [mode, Tsolver, emtSolverCode(p), gridSourceCode(p)], "refMode", string(p.sim.refMode));
 end
