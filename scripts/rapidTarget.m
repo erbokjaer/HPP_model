@@ -128,6 +128,12 @@ function st = rapidTarget(p, opts)
                 ptype = key.ptype;  save(typeFile, "ptype");
                 storeTarget(key, folder);                 % for the next time these values come back
             catch err
+                if err.identifier == "MATLAB:interrupt" || contains(err.message, "interruption (Ctrl-C)")
+                    % stopped by the user: not a failure to remember, so
+                    % the next run tries the build again
+                    lastKey = [];  lastStatus = [];
+                    rethrow(err);
+                end
                 msg = strtrim(string(err.message));  msg = extractBefore(msg + newline, newline);
                 st.reason = "the build failed: " + msg;
             end
