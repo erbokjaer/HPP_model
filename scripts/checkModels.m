@@ -22,6 +22,11 @@ function T = checkModels(opts)
 %     code) that HPP_parameters() does not define.
 %   Returns a table with one row per finding: Model, Check, Block, Detail, Fix.
 %   Models that do not exist yet are skipped (buildHPP creates them).
+%   A clean result is remembered per machine (hpp_checkmodels.mat in the
+%   Simulink cache folder): while the model files, this check and
+%   modelInterfaces, and the parameter fields stay the same, the next call
+%   returns at once instead of loading every model again (~25 s). Findings
+%   are never cached, so they are reported every time.
 
     arguments
         opts.Models (1,:) string = strings(1, 0)
@@ -37,6 +42,25 @@ function T = checkModels(opts)
     if root == "", root = fullfile(currentProject().RootFolder, "models"); end
 
     p = HPP_parameters();
+    % a clean result is remembered (per machine, in the Simulink cache
+    % folder) for the same model files, check code and parameter fields;
+    % then the ~25 s check is skipped
+    useCache = opts.Root == "";
+    if useCache
+        cacheFile = fullfile(Simulink.fileGenControl("get", "CacheFolder"), "hpp_checkmodels.mat");
+        key = cacheKey(root, I, names, p);
+        if isfile(cacheFile)
+            S = load(cacheFile, "key");
+            if isequal(S.key, key)
+                T = table(strings(0, 1), strings(0, 1), strings(0, 1), strings(0, 1), strings(0, 1), ...
+                    'VariableNames', ["Model", "Check", "Block", "Detail", "Fix"]);
+                if ~opts.Quiet
+                    fprintf("checkModels: no problems in %d model(s) (unchanged since the last check).\n", numel(names));
+                end
+                return
+            end
+        end
+    end
     rows = cell(0, 5);
     for m = names
         f = fullfile(root, I.(m).folder, m + ".slx");
@@ -65,6 +89,14 @@ function T = checkModels(opts)
         T(end+1, :) = cellfun(@string, rows(k, :), "UniformOutput", false); %#ok<AGROW>
     end
 
+    if useCache
+        if isempty(T)
+            save(cacheFile, "key");
+        elseif isfile(cacheFile)
+            delete(cacheFile);
+        end
+    end
+
     if ~opts.Quiet
         if isempty(T)
             fprintf("checkModels: no problems in %d model(s).\n", numel(names));
@@ -78,6 +110,45 @@ function T = checkModels(opts)
     if opts.Strict && ~isempty(T)
         error("checkModels:findings", "checkModels found %d problem(s) in the controller / asset models (see above).", height(T));
     end
+end
+
+% ------------------------------------------------------------------ cache
+function key = cacheKey(root, I, names, p)
+    % what a clean result depends on: the checked model files (contents),
+    % the check itself (this file, modelInterfaces) and the field
+    % structure of the parameters (the field check; values do not matter)
+    parts = "release " + version("-release");
+    files = [string(which("checkModels")), string(which("modelInterfaces"))];
+    for m = names
+        files(end+1) = fullfile(root, I.(m).folder, m + ".slx"); %#ok<AGROW>
+    end
+    for f = files
+        if isfile(f)
+            fid = fopen(f);  b = fread(fid, Inf, "*uint8");  fclose(fid);
+            parts(end+1) = f + " " + sha(b); %#ok<AGROW>
+        else
+            parts(end+1) = f + " missing"; %#ok<AGROW>
+        end
+    end
+    parts(end+1) = strjoin(fieldPaths(p, "p"), " ");
+    key = sha(unicode2native(char(strjoin(parts, newline)), "UTF-8"));
+end
+
+function out = fieldPaths(s, prefix)
+    out = strings(0);
+    if ~isstruct(s), return, end
+    for f = string(fieldnames(s))'
+        out(end+1) = prefix + "." + f; %#ok<AGROW>
+        if isstruct(s(1).(f))
+            out = [out, fieldPaths(s(1).(f), prefix + "." + f)]; %#ok<AGROW>
+        end
+    end
+end
+
+function h = sha(bytes)
+    md = java.security.MessageDigest.getInstance("SHA-256");
+    md.update(typecast(uint8(bytes(:)), "int8"));
+    h = string(lower(reshape(dec2hex(typecast(md.digest(), "uint8"))', 1, [])));
 end
 
 % ------------------------------------------------------------------ ports
