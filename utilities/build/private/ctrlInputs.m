@@ -1,7 +1,7 @@
 function [hIn, xMid] = ctrlInputs(sys, names, dims, cm, ts)
     % Inport -> Goto for every input, in a column on the left (sample
-    % time ts, default "Ts")
-    if nargin < 5, ts = "Ts"; end
+    % time ts, default ctrlStep: "Ts", or HPP_Ts in the asset controllers)
+    if nargin < 5, ts = ctrlStep(sys); end
     y = 40;  all = strings(0);  right = 0;
     for k = 1:numel(names)
         add_block("simulink/Sources/In1", sys + "/" + names(k), "Port", num2str(k), ...

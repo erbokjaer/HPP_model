@@ -13,8 +13,11 @@ function v = variantVars(p, delayCode)
 %     HPP_Tconv    rate of the assets' converter    global (the asset
 %                  control: the network step        models read it)
 %                  (netSolverStep)
+%     HPP_Ts       p.sim.Ts: the asset              global (referenced
+%                  controllers' and PLL / FreqMeter models read it)
+%                  step, and the clocks and holds
+%                  of the Simscape network
 %   and compile-time values of the Simscape network (HPP model workspace):
-%     HPP_Ts       p.sim.Ts (sample time of its clocks and holds)
 %     HPP_Tnet     netSolverStep(p): step of its local solver and the
 %                  fixed step of HPP.slx
 %     HPP_f0       p.grid.f0 (rated frequency of its sources, transformers
@@ -32,5 +35,5 @@ function v = variantVars(p, delayCode)
                         "HPP_f0", "HPP_Tconv", "HPP_gridSource"}, ...
                "value", {networkCode(p.net.solverType), simscapeMode(p), emtSolverCode(p), delayCode, p.pll.type, ...
                          p.sim.Ts, netSolverStep(p), p.grid.f0, netSolverStep(p), gridSourceCode(p)}, ...
-               "where", {"HPP", "HPP", "HPP", "HPP", "global", "HPP", "HPP", "HPP", "global", "HPP"});
+               "where", {"HPP", "HPP", "HPP", "HPP", "global", "global", "HPP", "HPP", "global", "HPP"});
 end

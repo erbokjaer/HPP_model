@@ -29,7 +29,7 @@ function net = networkParameters()
     % Mode of the Simscape network (compile-time, in compileSignature; each
     % mode has its own Rapid Accelerator target). Same network, only the
     % Solver Configuration differs (docs/design.md, section 14.9):
-    %   "phasor": frequency-and-time mode, local solver step p.sim.Ts
+    %   "phasor": frequency-and-time mode, local solver step net.phasorTs
     %   "emt":    time mode (three-phase instantaneous), local solver step
     %             net.emtTs; the measured voltage phasors pass a one-cycle
     %             moving average, so EMT ripple stays out of the controllers

@@ -31,5 +31,9 @@ function cases = grid_machine()
         "machine, dip 0.5, 40 GVA"            [T, dip, {"grid.source", 2, "grid.sys.tOn", 0.8, "grid.sys.Ssys", 40e9}]
         "ideal swing, loss 3.5 %, 40 GVA"     [loss, {"grid.sys.swing", 1, "grid.sys.Ssys", 40e9}]
         "machine, loss 3.5 %, 40 GVA"         [loss, {"grid.source", 2, "grid.sys.Ssys", 40e9}]
+        "machine, dip 0.5, phasor 1 ms"     [T, dip, {"grid.source", 2, "grid.sys.tOn", 0.8, "net.phasorTs", 1e-3}]
+        "machine, dip 0.5, phasor 5 ms"   [T, dip, {"grid.source", 2, "grid.sys.tOn", 0.8, "net.phasorTs", 5e-3, "sim.Ts", 5e-3}]
+        "machine, dip 0.5, phasor 10 ms"   [T, dip, {"grid.source", 2, "grid.sys.tOn", 0.8, "net.phasorTs", 1e-2, "sim.Ts", 1e-2}]
+        "machine, dip 0.5, phasor 50 ms"   [T, dip, {"grid.source", 2, "grid.sys.tOn", 0.8, "net.phasorTs", 5e-2, "sim.Ts", 5e-2}]
     });
 end
