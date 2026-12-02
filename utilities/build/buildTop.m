@@ -120,6 +120,11 @@ function buildTop(p, folder)
     for v = variantVars(p, dc)
         if v.where ~= "global", assignin(ws, v.name, v.value); end
     end
+    % no Simscape log (simlog): only the logged output signals are saved;
+    % the default ("all") logged every network variable at every step, and
+    % a 60 s phasor run then took ~50 s longer and GBs of memory to save
+    % (2026-12-02). Set here: the parameter exists once Simscape blocks are in
+    set_param(m, "SimscapeLogType", "none");
     % saved without the preview thumbnail: rendering it took 3.7 of the
     % 5.3 s save (~10 % of the build, results/perf 2026-12-01); the
     % setting is restored afterwards
