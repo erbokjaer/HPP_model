@@ -2,7 +2,8 @@ function buildHPP(opts)
 %BUILDHPP  (Re)build the hierarchical HPP model from the parameters.
 %
 %   buildHPP()                    rebuild the top model HPP.slx for the
-%                                 asset counts N in HPP_parameters()
+%                                 asset counts N in HPP_parameters(), if
+%                                 anything it is built from changed
 %   buildHPP(All=true)            also create controller and asset models
 %                                 that do not exist yet, from the templates;
 %                                 existing ones are never touched
@@ -10,10 +11,22 @@ function buildHPP(opts)
 %                                 models from their templates: OVERWRITES
 %                                 them, including all hand edits (controller
 %                                 names or "<type>_asset"; without Only: all)
+%   buildHPP(..., Rebuild=true)   build even when nothing changed
 %   buildHPP(..., Strict=true)    stop if checkModels finds a problem in the
 %                                 controller / asset models (default: warn)
 %   Progress: one line per model in the Command Window, with an estimate
 %   of the time left.
+%
+%   Unchanged models are not rebuilt (buildFingerprint): each generated
+%   model has a fingerprint of its builder code, the layout files it reads
+%   and (HPP.slx) the default parameters, in models/build_fingerprints.json.
+%   HPP.slx is rebuilt only when its own sources changed, not when a
+%   controller or asset model changed (HPP.slx refers to them by name and
+%   ports, modelInterfaces); Overwrite regenerates only the named models
+%   whose builder changed. A skipped build leaves the files as they are, so
+%   the Rapid Accelerator target and the referenced models' targets stay
+%   valid. After a build the fingerprint is recorded (finding the builder's
+%   files takes ~3-15 s per model).
 %   Force=true (older option) only works together with Overwrite=true.
 %
 %   Ownership: HPP.slx is always generated (its structure depends on N), so
@@ -62,6 +75,7 @@ function buildHPP(opts)
         opts.Overwrite (1,1) logical = false   % regenerate existing controller / asset models
         opts.Only (1,:) string = strings(1, 0) % with All: create / regenerate only these models
         opts.Strict (1,1) logical = false      % error on checkModels findings
+        opts.Rebuild (1,1) logical = false     % build even when the fingerprint says unchanged
     end
     if opts.Force && ~opts.Overwrite
         error("buildHPP:overwrite", "Force=true would regenerate the controller and asset models from the " + ...
@@ -71,14 +85,6 @@ function buildHPP(opts)
     if opts.Overwrite && ~opts.All
         error("buildHPP:overwriteAll", "Overwrite=true applies to the controller and asset models; use it " + ...
             "with All=true, e.g. buildHPP(All=true, Overwrite=true, Only=""HPPC"").");
-    end
-
-    % hand edits in the controller / asset models (expressions, ports, fields)
-    findings = checkModels(Quiet=true);
-    if ~isempty(findings)
-        checkModels(Strict=opts.Strict);                % prints the report (and errors with Strict)
-        warning("buildHPP:checkModels", "checkModels found %d problem(s) in the controller / asset models " + ...
-            "(listed above). Rapid Accelerator will fall back to normal mode until they are fixed.", height(findings));
     end
 
     root = currentProject().RootFolder;
@@ -106,15 +112,52 @@ function buildHPP(opts)
             if ~isempty(opts.Only) && ~any(opts.Only == nm), continue, end
             if endsWith(nm, "_asset"), f = fullfile(dirs.assets, nm + ".slx"); else, f = fullfile(dirs.ctrl, nm + ".slx"); end
             missing = ~isfile(f) || (nm == "PLL" && ~isfile(fullfile(dirs.ctrl, "PLL_asset.slx")));   % buildPllModel: both
-            if opts.Overwrite || missing
+            if missing
                 jobs(end+1) = nm; %#ok<AGROW>
+            elseif opts.Overwrite
+                [same, why] = buildFingerprint("check", nm);
+                if same && ~opts.Rebuild
+                    fprintf("Kept %s.slx: its builder is unchanged since it was generated (Rebuild=true " + ...
+                        "regenerates it, discarding hand edits)\n", nm);
+                else
+                    if ~opts.Rebuild, fprintf("%s: rebuilt (%s)\n", nm, why); end
+                    jobs(end+1) = nm; %#ok<AGROW>
+                end
             else
                 fprintf("Kept existing %s.slx\n", nm);
             end
         end
     end
+    % the generated files, only when their own sources changed (or missing):
+    % HPP_Network.slx (the Network, a Subsystem Reference in HPP.slx), then
+    % HPP.slx; each is rebuilt without the other
+    gen = ["HPP_Network", "HPP"];
+    genBuild = false(1, 2);
+    for g = 1:2
+        genBuild(g) = true;
+        if isfile(fullfile(dirs.top, gen(g) + ".slx")) && ~opts.Rebuild
+            [same, why] = buildFingerprint("check", gen(g));
+            if same
+                genBuild(g) = false;
+                fprintf("%s.slx is up to date (Rebuild=true builds it anyway).\n", gen(g));
+            else
+                fprintf("%s.slx: rebuilt (%s)\n", gen(g), why);
+            end
+        end
+    end
+    nJobs = numel(jobs) + nnz(genBuild);
+    if nJobs == 0, return, end
+
+    % hand edits in the controller / asset models (expressions, ports,
+    % fields); ~25 s, so only when something is built
+    findings = checkModels(Quiet=true);
+    if ~isempty(findings)
+        checkModels(Strict=opts.Strict);                % prints the report (and errors with Strict)
+        warning("buildHPP:checkModels", "checkModels found %d problem(s) in the controller / asset models " + ...
+            "(listed above). Rapid Accelerator will fall back to normal mode until they are fixed.", height(findings));
+    end
     % the number of models in the title: the estimate is kept per title
-    pr = Progress(sprintf("Building %d HPP model(s)", numel(jobs) + 1), numel(jobs) + 1);
+    pr = Progress(sprintf("Building %d HPP model(s)", nJobs), nJobs);
     for nm = jobs
         pr.step(nm);
         switch nm
@@ -129,8 +172,18 @@ function buildHPP(opts)
             otherwise
                 buildAsset(extractBefore(nm, "_asset"), dirs.assets);
         end
+        buildFingerprint("record", nm);
     end
-    pr.step("HPP (top model)");
-    buildTop(p, dirs.top);
+    if genBuild(1)
+        pr.step("HPP_Network (network)");
+        closeIfLoaded("HPP");                           % it holds the Network file open
+        buildNetworkModel(p, dirs.top);
+        buildFingerprint("record", "HPP_Network");
+    end
+    if genBuild(2)
+        pr.step("HPP (top model)");
+        buildTop(p, dirs.top);
+        buildFingerprint("record", "HPP");
+    end
     pr.done();
 end

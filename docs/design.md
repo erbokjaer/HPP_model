@@ -51,7 +51,7 @@ Values marked *typical* are starting points to be replaced by project data.
 | `models/ctrl/WPPC.slx`, `SPPC.slx`, `BESSC.slx` | Plant controllers; vector ports of width N | yes |
 | `models/ctrl/WT_ctrl.slx`, `PV_ctrl.slx`, `BESS_ctrl.slx` | Asset controllers; one instance per asset | yes |
 | `models/assets/WT_asset.slx`, `PV_asset.slx`, `BESS_asset.slx` | Asset plant models: controller instance + generator/converter (+ mechanics / battery) | – |
-| `Network` block inside `models/HPP.slx` | Phasor network: Variant Subsystem with the nodal and the Simscape model (section 5) | – |
+| `Network` block of `models/HPP.slx` | Phasor network: Variant Subsystem with the nodal and the Simscape model (section 5); a Subsystem Reference to `models/HPP_Network.slx` (`buildNetworkModel`, 2026-12-02), so it is rebuilt apart from `HPP.slx`; block paths inside `HPP` are unchanged (`HPP/Network/...`) | – |
 | "link" blocks inside `models/HPP.slx` | Unit conversion, measurement memory and communication delay (discrete, whole steps) per signal path | – |
 
 **N assets (decided in stage 1).** Each asset type is one parameterised file, instantiated N times by the build script `utilities/build/buildHPP.m`, which generates `HPP.slx` with N Model blocks per type and wires them. Instance k gets the model argument `ap = p.<type>.ap(k)` (asset parameters including its controller's `par`). `HPP.slx` stores the N it was built for, and `runCase` / `runSweep` stop if the parameters differ. A For Each subsystem was not used: the build script is simpler to debug, and every instance stays a normal Model block, which code generation and PSCAD handle the same way.

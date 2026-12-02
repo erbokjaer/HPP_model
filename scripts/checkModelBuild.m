@@ -17,4 +17,12 @@ function checkModelBuild(p)
             "Run buildHPP to rebuild it for the current N.", have, want);
         error("checkModelBuild:mismatch", "%s", msg);
     end
+    % the build code or layout changed since HPP.slx was built (parameters
+    % not compared: every run passes its own)
+    for g = ["HPP", "HPP_Network"]
+        if buildFingerprint("codeChanged", g)
+            warning("checkModelBuild:outdated", "The build code or layout of %s.slx changed since it was built " + ...
+                "(or it has no fingerprint yet). Run buildHPP to update it.", g);
+        end
+    end
 end
