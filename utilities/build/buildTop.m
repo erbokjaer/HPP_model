@@ -114,13 +114,20 @@ function buildTop(p, folder)
     assignin(ws, "buildInfo", struct("N_wt", p.wt.N, "N_pv", p.pv.N, "N_bess", p.bess.N, ...
         "built", string(datetime("now"))));
     % variant choices (network, Simscape mode, delays) and compile-time values
-    % (HPP_Ts, HPP_Tnet, HPP_f0) for runs started from the editor; runCase /
+    % (HPP_Tnet, HPP_f0) for runs started from the editor; runCase /
     % runSweep / rapidTarget set them per run (variantVars)
     [~, dc] = delayMode(p, table());
     for v = variantVars(p, dc)
         if v.where ~= "global", assignin(ws, v.name, v.value); end
     end
+    % saved without the preview thumbnail: rendering it took 3.7 of the
+    % 5.3 s save (~10 % of the build, results/perf 2026-12-01); the
+    % setting is restored afterwards
+    thumb = get_param(0, "SaveSLXThumbnail");
+    set_param(0, "SaveSLXThumbnail", "off");
+    restoreThumb = onCleanup(@() set_param(0, "SaveSLXThumbnail", thumb));
     save_system(m, fullfile(folder, "HPP.slx"));
+    clear restoreThumb
     fprintf("Built HPP.slx with N = %d wind, %d PV, %d BESS asset instances.\n", p.wt.N, p.pv.N, p.bess.N);
 end
 
