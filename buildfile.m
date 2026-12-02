@@ -3,7 +3,8 @@ function plan = buildfile
 %
 %   buildtool                 default task: rapid (check -> model -> rapid)
 %   buildtool check           check the hand-maintained controller / asset models
-%   buildtool model           regenerate models/HPP.slx (after check)
+%   buildtool model           regenerate models/HPP.slx and models/HPP_Network.slx
+%                             where their sources changed (after check)
 %   buildtool rapid           compile the Rapid Accelerator program (after model)
 %   buildtool sweeps          run the case sets used by the report figures
 %   buildtool figures         make the report figures (after sweeps)
@@ -17,9 +18,9 @@ function plan = buildfile
     plan.DefaultTasks = "rapid";
 
     plan("model").Dependencies = "check";
-    plan("model").Inputs = ["params/*.m", "utilities/build/**/*.m", ...
+    plan("model").Inputs = ["params/*.m", "utilities/build/**/*.m", "scripts/*.m", "models/layout/**", ...
                             "models/ctrl/*.slx", "models/assets/*.slx"];
-    plan("model").Outputs = "models/HPP.slx";
+    plan("model").Outputs = ["models/HPP.slx", "models/HPP_Network.slx"];
 
     plan("rapid").Dependencies = "model";
 

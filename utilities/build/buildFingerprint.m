@@ -18,7 +18,7 @@ function varargout = buildFingerprint(action, name)
 %   layout files that code reads (models/layout, found by its
 %   "layout", "<name>" references) and the MATLAB release; for HPP.slx also
 %   the default parameters HPP_parameters(), whose values it stores (the
-%   variant defaults). The file list is stored with the fingerprint, so a
+%   variant defaults; HPP_Network.slx: its structure follows p). The file list is stored with the fingerprint, so a
 %   check only hashes those files: a new dependency can only come from a
 %   changed file, and a changed file already means "rebuild". Line endings
 %   are ignored (git on Windows). The controller and asset models read
@@ -69,6 +69,7 @@ end
 function b = builderOf(name)
     switch name
         case "HPP",        b = "buildTop";
+        case "HPP_Network", b = "buildNetworkModel";
         case "PLL",        b = "buildPllModel";
         case "FreqMeter",  b = "buildFreqMeterModel";
         case "HPPC",       b = "buildHppcCtrl";
@@ -119,7 +120,7 @@ function [code, pars] = sources(root, name, files)
     end
     code = sha(unicode2native(char(strjoin(parts, newline)), "UTF-8"));
     pars = "";
-    if name == "HPP"
+    if any(name == ["HPP", "HPP_Network"])
         q = HPP_parameters();
         q.meta = rmfield(q.meta, intersect(fieldnames(q.meta), "created"));   % time stamp of the call
         pars = sha(getByteStreamFromArray(q));

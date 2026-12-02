@@ -128,19 +128,24 @@ function buildHPP(opts)
             end
         end
     end
-    % HPP.slx: only when its own sources changed (or it is missing)
-    top = fullfile(dirs.top, "HPP.slx");
-    buildTopModel = true;
-    if isfile(top) && ~opts.Rebuild
-        [same, why] = buildFingerprint("check", "HPP");
-        if same
-            buildTopModel = false;
-            fprintf("HPP.slx is up to date (Rebuild=true builds it anyway).\n");
-        else
-            fprintf("HPP.slx: rebuilt (%s)\n", why);
+    % the generated files, only when their own sources changed (or missing):
+    % HPP_Network.slx (the Network, a Subsystem Reference in HPP.slx), then
+    % HPP.slx; each is rebuilt without the other
+    gen = ["HPP_Network", "HPP"];
+    genBuild = false(1, 2);
+    for g = 1:2
+        genBuild(g) = true;
+        if isfile(fullfile(dirs.top, gen(g) + ".slx")) && ~opts.Rebuild
+            [same, why] = buildFingerprint("check", gen(g));
+            if same
+                genBuild(g) = false;
+                fprintf("%s.slx is up to date (Rebuild=true builds it anyway).\n", gen(g));
+            else
+                fprintf("%s.slx: rebuilt (%s)\n", gen(g), why);
+            end
         end
     end
-    nJobs = numel(jobs) + buildTopModel;
+    nJobs = numel(jobs) + nnz(genBuild);
     if nJobs == 0, return, end
 
     % hand edits in the controller / asset models (expressions, ports,
@@ -169,7 +174,13 @@ function buildHPP(opts)
         end
         buildFingerprint("record", nm);
     end
-    if buildTopModel
+    if genBuild(1)
+        pr.step("HPP_Network (network)");
+        closeIfLoaded("HPP");                           % it holds the Network file open
+        buildNetworkModel(p, dirs.top);
+        buildFingerprint("record", "HPP_Network");
+    end
+    if genBuild(2)
         pr.step("HPP (top model)");
         buildTop(p, dirs.top);
         buildFingerprint("record", "HPP");

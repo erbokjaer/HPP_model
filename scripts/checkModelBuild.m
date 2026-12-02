@@ -19,8 +19,10 @@ function checkModelBuild(p)
     end
     % the build code or layout changed since HPP.slx was built (parameters
     % not compared: every run passes its own)
-    if buildFingerprint("codeChanged", "HPP")
-        warning("checkModelBuild:outdated", "The build code or layout of HPP.slx changed since it was built " + ...
-            "(or it has no fingerprint yet). Run buildHPP to update it.");
+    for g = ["HPP", "HPP_Network"]
+        if buildFingerprint("codeChanged", g)
+            warning("checkModelBuild:outdated", "The build code or layout of %s.slx changed since it was built " + ...
+                "(or it has no fingerprint yet). Run buildHPP to update it.", g);
+        end
     end
 end
