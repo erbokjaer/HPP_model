@@ -9,9 +9,26 @@ function sig = compileSignature(p)
 %   Rapid Accelerator target is reused only while this stays the same
 %   (runCase, rapidTarget); runSweep's checkTunable refuses case sets that
 %   change these columns.
+%   With the synchronous-machine grid source (Simscape network, grid.source
+%   2) also the machine data: the Simscape machine, field, inertia, damper
+%   and load blocks take them at compile time (sm.S = sys.Ssys, the
+%   standard data, the initial point, sys.H, sys.D, grid.Vpoc). A target
+%   built for other values would ignore the whole p of a run (Simulink:
+%   "Unable to tune the variable 'p'"), so a change rebuilds instead.
 
     [mode, Tsolver] = simscapeMode(p);                % Simscape phasor / EMT, solver step
     sig = struct("N", [p.wt.N, p.pv.N, p.bess.N], "Ts", p.sim.Ts, ...
         "delays", delaySignature(p), "network", p.net.solverType, "pll", p.pll.type, ...
-        "simscape", [mode, Tsolver, emtSolverCode(p), gridSourceCode(p)], "refMode", string(p.sim.refMode));
+        "simscape", [mode, Tsolver, emtSolverCode(p), gridSourceCode(p)], "refMode", string(p.sim.refMode), ...
+        "machine", machineData(p));
+end
+
+function m = machineData(p)
+    % the machine's compile-time values, [] without the machine
+    m = [];
+    if p.net.solverType ~= "simscape" || gridSourceCode(p) ~= 2, return, end
+    sm = p.grid.sm;
+    f = ["S", "Ra", "Xl", "Xd", "Xq", "Xdd", "Xqd", "Xddd", "Xqdd", "Td0d", "Tq0d", "Td0dd", "Tq0dd", ...
+         "V0", "P0", "Q0", "Pload"];
+    m = [arrayfun(@(k) sm.(k), f), p.grid.sys.H, p.grid.sys.D, p.grid.Vpoc];
 end

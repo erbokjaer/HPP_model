@@ -1694,7 +1694,7 @@ Recorded reasons (commit `9379f22`, design.md section 12): "frequency steps at 5
 
 ### A4.9 Every case set
 
-Eleven sets exist. Counts: `bess_soc` 7, `comm_delay` 6, `freq_step` 9, `grid_Pref_Pbess` 9, `grid_strength` 3, `handpicked` 4, `hppc_p` 6, `hppc_qv` 16, `nominal` 1, `oat_Pref` 8, `wt_frt` 4 (73 cases in total). The Run Build `sweeps` task runs `nominal`, `freq_step`, `hppc_p`, `hppc_qv`, `wt_frt` and `bess_soc` (the sets with report figures). Results quoted below are from design.md (the code was not run for this handbook).
+Fourteen sets exist since the review of 2026-12-03. Counts: `bess_soc` 7, `comm_delay` 6, `emt_test` 4, `freq_step` 9, `grid_machine` 7, `grid_Pref_Pbess` 9, `grid_strength` 3, `handpicked` 4, `hppc_p` 6, `hppc_qv` 16, `nominal` 1, `pll_scr` 12, `sys_freq` 6, `wt_frt` 4 (94 cases). `oat_Pref` was removed on 2026-12-03 (merged into `grid_Pref_Pbess`); `emt_test` and `grid_machine` (Simscape network) were trimmed to their lasting cases the same day. The Run Build `sweeps` task runs `nominal`, `freq_step`, `hppc_p`, `hppc_qv`, `wt_frt` and `bess_soc` (the sets with report figures). Results quoted below are from design.md (the code was not run for this handbook).
 
 #### `nominal` (1 case): the project default
 
@@ -1713,41 +1713,39 @@ cases = cases("nominal", :);
 |---|---|
 | `nominal` | – |
 | `lowRef` | `grid.Pref` = 100e6 |
-| `highRef` | `grid.Pref` = 200e6 |
+| `highRef` | `grid.Pref` = 180e6 (200e6 until 2026-12-03) |
 | `noBess` | `bess.Pmax` = 0 |
 
 - **Why:** the original example set from the initial commit, and the template for `caseList` ("To add a case, add one line. The other cases never need editing.").
-- **What it shows:** P_ref below and above what the plant can deliver. 200 MW exceeds the 180 MW export limit (`Ppoc_max`), so P_poc is capped (inferred from the HPPC export limit). Without the BESS, nothing balances the plant before the wind step, and the losses are covered only by curtailment headroom (inferred).
+- **What it shows:** P_ref below the nominal and at the 180 MW export limit (`Pmax_poc`). Until 2026-12-03 `highRef` was 200 MW, above that limit, so P_poc was capped (inferred from the HPPC export limit). Without the BESS, nothing balances the plant before the wind step, and the losses are covered only by curtailment headroom (inferred).
 
-#### `grid_Pref_Pbess` (9 cases): full grid
+#### `grid_Pref_Pbess` (9 cases): dispatch
 
 ```matlab
-cases = caseGrid("grid.Pref", [100 150 200]*1e6, "bess.Pmax", [0 30 60]*1e6);
+cases = caseGrid("grid.Pref", [100 150 180]*1e6, "bess.Pmax", [0 15 30]*1e6);
+cases.("sim.Tstop") = repmat(120, height(cases), 1);
 ```
 
-- Rows: (100, 0), (150, 0), (200, 0), (100, 30), ..., (200, 60) MW. P_ref varies fastest. Labels like `"Pref=100 MW, Pmax=0 MW"`.
+- Rows: (100, 0), (150, 0), (180, 0), (100, 15), ..., (180, 30) MW, 120 s runs (since 2026-12-03; before: Pref 100 / 150 / 200 MW × Pmax 0 / 30 / 60 MW, 60 s). P_ref varies fastest. Labels like `"Pref=100 MW, Pmax=0 MW"`.
 - **Why:** the example of a factorial study from the initial commit (2026-11-13), when the model had one controller and the BESS power was a plain limit. README Quick start uses it as the `runSweep` example.
-- **Caveat (inferred):** since stage 4, `bess.Pmax` is the controller limit while the converter rating stays `bess.Pn` = 30 MW. A 60 MW `Pmax` gives `p.ctrl.bess.par.Pmax = 2` pu, but the converter current limit `Imax` = 1.1 pu still caps the BESS at about 33 MW. The 60 MW cases therefore do not model a 60 MW battery. To study a bigger BESS, change `bess.Pn` (and `net.bess.unit.S`) as well.
+- **Caveat (inferred):** since stage 4, `bess.Pmax` is the controller limit while the converter rating stays `bess.Pn` = 30 MW. A 60 MW `Pmax` gave `p.ctrl.bess.par.Pmax = 2` pu, but the converter current limit `Imax` = 1.1 pu still capped the BESS at about 33 MW, so the 60 MW cases did not model a 60 MW battery. Since 2026-12-03 the set stays within the 30 MW rating, and P_ref within the 180 MW export limit; the runs are 120 s so the ramp after the wind step (36 MW/min) can finish. To study a bigger BESS, change `bess.Pn` (and `net.bess.unit.S`) as well.
 
-#### `oat_Pref` (8 cases): one at a time
+#### `oat_Pref`: removed 2026-12-03
 
-```matlab
-cases = caseOAT("grid.Pref", [50 100 150 200]*1e6, "bess.Pmax", [0 15 30 60]*1e6);
-```
-
-- Rows: `Pref=50 MW`, `Pref=100 MW`, `Pref=150 MW`, `Pref=200 MW`, `Pmax=0 MW`, `Pmax=15 MW`, `Pmax=30 MW`, `Pmax=60 MW`. `Pref=150 MW` and `Pmax=30 MW` equal the nominal case.
-- **Why:** the example of a sensitivity study from the initial commit. The same `Pmax` caveat as above applies.
+The one-at-a-time sweep of Pref (50–200 MW) and `bess.Pmax` (0–60 MW) from the initial commit. Removed because it repeated `grid_Pref_Pbess` and had the same `Pmax` caveat; `caseOAT` stays as a helper.
 
 #### `grid_strength` (3 cases)
 
 | Case | Changes |
 |---|---|
-| `SCR10` | – (default, strong grid) |
-| `SCR5` | `grid.SCR` = 5 |
-| `SCR3` | `grid.SCR` = 3 (weak grid) |
+| `SCR10` | events only (default, strong grid) |
+| `SCR5` | events, `grid.SCR` = 5 |
+| `SCR3` | events, `grid.SCR` = 3 (weak grid) |
+
+Events in every case since 2026-12-03: a +30 Mvar Q_ref step at 40 s and a 150 ms dip of 0.5 pu at 50 s. Before, the set had no event.
 
 - **Why:** added with the network in stage 2 (`54bf4da`). The SCR changes the POC voltage, the losses and the voltage-control loop gain.
-- **What it shows:** steady state at different grid strengths. design.md: P_poc 150.00 MW in all cases with the closed P loop. It also served as the first Fast Restart test: an SCR change without recompile gives the same result as a full run (V_poc 0.9653 at SCR 3, 1 × 1 layout, `fb180ee`).
+- **What it shows:** the Q step response and the fault ride-through at different grid strengths (until 2026-12-03 only the steady state; design.md: P_poc 150.00 MW in all cases with the closed P loop. It also served as the first Fast Restart test: an SCR change without recompile gives the same result as a full run (V_poc 0.9653 at SCR 3, 1 × 1 layout, `fb180ee`)).
 
 #### `wt_frt` (4 cases): fault ride-through
 
@@ -1884,7 +1882,7 @@ All cases: `q = {"grid.Qstep.dQ", 30e6}`, a +30 Mvar Q_ref step at 40 s (default
 4. Write `listCaseSets` (`what("caseSets")`, sorted; print counts when there is no output).
 5. Write `defineCases(setName = "nominal")`: validate the name against `listCaseSets`, `feval("caseSets." + setName)`, check for a non-empty table, warn on mixed `sim.Tstop`.
 6. Write `applyCase(p, row)`: skip NaN, require existing field paths, `setfield`, then `deriveParameters`.
-7. Write the sets: `handpicked` (with row `nominal`), `nominal` (that row), `grid_Pref_Pbess`, `oat_Pref`, `grid_strength`, `wt_frt` (dip at 45 s), `freq_step` (50 s, 70 s runs, with the decentral cases), `hppc_p` (40 s, 120 s), `hppc_qv` (40 s, 90 s), `bess_soc` (120 s), `comm_delay` (Q step, `comm.*` columns).
+7. Write the sets: `handpicked` (with row `nominal`), `nominal` (that row), `grid_Pref_Pbess`, `grid_strength`, `wt_frt` (dip at 45 s), `freq_step` (50 s, 70 s runs, with the decentral cases), `hppc_p` (40 s, 120 s), `hppc_qv` (40 s, 90 s), `bess_soc` (120 s), `comm_delay` (Q step, `comm.*` columns).
 8. Place events after the plant has settled from the wind step at 20 s and the 36 MW/min ramp (about 40–45 s), and give all cases of a set the same stop time.
 9. Set only source fields in cases (`hppc.*`, `pc.*`, `wt.iec.ctrl.*`, ...), never `ctrl.*` or other derived fields.
 
@@ -4188,7 +4186,7 @@ Cases: `SOC0 0.5`, `SOC0 0.15`, `at SOCmin`, `SOC0 0.85`, `at SOCmax`, `SOC0 0.5
 
 #### `grid_strength`: SCR 10 / 5 / 3
 
-- P_poc 150.00 MW in all cases (step 1). The voltage-control results at SCR 3 are in `hppc_qv`. There is no report figure for this set.
+- P_poc 150.00 MW in all cases (step 1, before the events were added on 2026-12-03). The voltage-control results at SCR 3 are in `hppc_qv`. There is no report figure for this set.
 
 ### B7.4 Known limitations and open points
 

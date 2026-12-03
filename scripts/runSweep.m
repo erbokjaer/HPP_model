@@ -99,6 +99,14 @@ function out = runSweep(setName, opts)
     fprintf("[%s] %d case(s), %s delays\n", setName, height(cases), pBase.comm.delays);
     if opts.FastRestart || (rapid && opts.UseParallel)
         checkTunable(cases, setName, fixedDelays);
+        % any other compile-time value (e.g. the grid machine's data)
+        sig0 = compileSignature(pBase);
+        for k = 1:height(cases)
+            if ~isequal(compileSignature(applyCase(pBase, cases(k, :))), sig0)
+                error("runSweep:notTunable", "Case %d of ""%s"" changes a value that is fixed when the " + ...
+                    "model is compiled (compileSignature). Run the set without FastRestart / UseParallel.", k, setName);
+            end
+        end
     end
     checkModelBuild(pBase);
     syncModelVars(pBase, delayCode);                     % Simulink shows this set's values
@@ -148,7 +156,9 @@ function out = runSweep(setName, opts)
                 if ~st.ok, k0 = k; break, end
                 pr.step(labels(k));
                 inR(k) = withWindow(inR(k), ps(k), win, "rapid", false);
+                lastwarn("");
                 out(k) = sim(inR(k), "ShowSimulationManager", "off");
+                assertTuned(setName + ": " + labels(k));
             end
             pr.done();
         end

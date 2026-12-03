@@ -87,7 +87,7 @@ Asset counts and layout: each plant has `nFeeders` feeders with `nPerFeeder` uni
 
 Network model: the `Network` block holds two models with the same results (nominal P_poc within 1 kW, dip within 0.1 MW), chosen per run without rebuilding: `"nodal"` (nodal solver, fast) and `"simscape"` (Simscape Electrical blocks in frequency-and-time mode, component-wise, much slower: about 40 s per 60 s case in phasor mode, also in Rapid Accelerator). Choose it with the `network` setting in `main.m`, or `runCase(set, id, Network="nodal")`, `runSweep(set, Network="simscape")`; the default is `p.net.solverType`, set to `"nodal"`.
 
-Run time: **Rapid Accelerator** is the fastest and the default in `main.m` (`mode = "rapid"`; `runCase(..., Mode="rapid")`, `runSweep(set, Mode="rapid")`). The model with its controller and asset models is compiled once into a program with MinGW (`rapidTarget`, about 20–50 s), and every run reuses it with its own `p`: about 1.5–2 s per 60 s case with fixed delays (about 2.2–2.6 s with variable delays), with results identical to normal mode (within 2e-12). All seven case sets (46 cases) run in about 70 s, against about 15 minutes in normal mode with Fast Restart. The target is rebuilt by itself when the layout, time step, delay mode (with fixed delays: the delays; with variable delays: `p.comm.maxDelay`), network model or a model file change; its fingerprint is saved next to it (`hpp_rapid_fingerprint.mat`), so a new MATLAB session reuses it without rebuilding; a build stopped with Ctrl-C is not remembered, the next run builds again. The Simscape network runs in Rapid Accelerator too (phasor about 38–40 s per 60 s case). Simscape logging (`simlog`) is off (`SimscapeLogType = none` in `HPP.slx`): it made runs slow and result files large; `runCase(..., LogFast=true)` logs selected fast signals. Normal mode stays for debugging with scopes inside the models. Rapid Accelerator falls back to normal mode (with Fast Restart) with a warning that says why when there is no C compiler, when `checkModels` finds block parameters that compiled code cannot use, or when the build fails. A parallel pool does not help with Rapid Accelerator: each run is so short that parsim's overhead dominates (16 cases: 24 s serial, 101 s on 3 workers).
+Run time: **Rapid Accelerator** is the fastest and the default in `main.m` (`mode = "rapid"`; `runCase(..., Mode="rapid")`, `runSweep(set, Mode="rapid")`). The model with its controller and asset models is compiled once into a program with MinGW (`rapidTarget`, about 20–50 s), and every run reuses it with its own `p`: about 1.5–2 s per 60 s case with fixed delays (about 2.2–2.6 s with variable delays), with results identical to normal mode (within 2e-12). All seven case sets (46 cases) run in about 70 s, against about 15 minutes in normal mode with Fast Restart. The target is rebuilt by itself when the layout, time step, delay mode (with fixed delays: the delays; with variable delays: `p.comm.maxDelay`), network model (with the synchronous-machine grid source also its data, e.g. `grid.sys.Ssys`) or a model file change; its fingerprint is saved next to it (`hpp_rapid_fingerprint.mat`), so a new MATLAB session reuses it without rebuilding; a build stopped with Ctrl-C is not remembered, the next run builds again. The Simscape network runs in Rapid Accelerator too (phasor about 38–40 s per 60 s case). Simscape logging (`simlog`) is off (`SimscapeLogType = none` in `HPP.slx`): it made runs slow and result files large; `runCase(..., LogFast=true)` logs selected fast signals. Normal mode stays for debugging with scopes inside the models. Rapid Accelerator falls back to normal mode (with Fast Restart) with a warning that says why when there is no C compiler, when `checkModels` finds block parameters that compiled code cannot use, or when the build fails. A parallel pool does not help with Rapid Accelerator: each run is so short that parsim's overhead dominates (16 cases: 24 s serial, 101 s on 3 workers).
 
 Normal mode and Fast Restart (nominal 60 s case, nodal network). Without Fast Restart every run compiles the model with its referenced controller and asset models, which is most of the time: about 50–100 s per run. With Fast Restart the model stays compiled and every further run only simulates: about 3–16 s per 60 s case with the nodal network (fewer units and more free memory are faster), about 40 s with the Simscape network. Use `runCase(..., FastRestart=true)` (the `fastRestart` setting in `main.m`, on by default) or `runSweep(set, FastRestart=true)` (grid_strength, 3 cases: 25 s in total with the 1 × 1 layout).
 
@@ -111,16 +111,18 @@ A case set is a function in `scripts/+caseSets/` that returns a table. Each colu
 |---|---|---|
 | `nominal` | 1: the defaults. **Project default.** | row `nominal` of `handpicked` |
 | `handpicked` | `nominal`, `lowRef`, `highRef`, `noBess` | `caseList` (one line per case) |
-| `grid_Pref_Pbess` | 9: every combination of 3 Pref × 3 BESS ratings | `caseGrid` |
-| `oat_Pref` | 8: Pref and BESS rating varied one at a time | `caseOAT` |
-| `grid_strength` | `SCR10` (default), `SCR5`, `SCR3` | `caseList` |
+| `grid_Pref_Pbess` | 9: dispatch, every combination of Pref 100 / 150 / 180 MW × BESS limit 0 / 15 / 30 MW (120 s runs) | `caseGrid` |
+| `grid_strength` | `SCR10` (default), `SCR5`, `SCR3`, each with a +30 Mvar Q_ref step at 40 s and a 0.5 dip at 50 s | `caseList` |
 | `wt_frt` | `no dip`, `dip 0.5`, `dip 0.8`, `dip 0.5 SCR3` (150 ms grid voltage dip at 45 s, after the plant has ramped up) | `caseList` |
 | `freq_step` | `no event`, `+0.2 Hz (LFSM-O limit)`, `+0.5 Hz LFSM-O`, `-0.5 Hz LFSM-U`, `+0.2 Hz FSM`, `-0.2 Hz FSM`, `+0.5 Hz FSM + LFSM-O`, `+0.2 Hz, decentral`, `-0.2 Hz, decentral` (at 50 s, 70 s runs) | `caseList` |
 | `hppc_qv` | Q steps ±30 Mvar, voltage control after a 2 % grid voltage drop (slopes 2 / 4 / 7 %, SCR 10 / 3, mis-set SCR), Q control in the same event, `Vref 1.01`, `PF 0.95 export` / `import` (events at 40 s) | `caseList` |
 | `hppc_p` | `Pref 150 MW`, `step -30 MW`, `step +20 MW`, `step +40 MW (limit)`, `step -30 MW, 10 %/min`, `step -30 MW, no ramp` (P_ref step at 40 s, 120 s runs) | `caseList` |
 | `bess_soc` | `SOC0 0.5`, `SOC0 0.15`, `at SOCmin`, `SOC0 0.85`, `at SOCmax`, `SOC0 0.5, +20 MW`, `SOC0 0.15, +20 MW` | `caseList` |
-| `sys_freq` | swing-equation grid (`p.grid.sys.swing = 1`, 2 GW Nordic-like): `swing, no event`, loss of 3.5 % with the HPP response off / LFSM / FSM / FSM at H 2 s, `load drop 3.5 %, LFSM` (event at 40 s, 90 s runs) | `caseList` |
-| `pll_scr` | PLL bandwidth (2, 5, 10, 20 Hz) × SCR (10, 3, 1.5), 20° phase jump of the grid source at 40 s (`p.grid.pjump`), 60 s runs; 20 Hz with the one-cycle prefilter is unstable | `caseGrid` |
+| `sys_freq` | swing-equation grid (`p.grid.sys.swing = 1`, 10 GW system): `swing, no event`, loss of 3.5 % with the HPP response off / LFSM / FSM / FSM at H 2 s, `load drop 3.5 %, LFSM` (event at 40 s, 90 s runs) | `caseList` |
+| `comm_delay` | +30 Mvar Q_ref step at 40 s with HPPC–plant delays 0 / 50 / 100 / 200 ms, all delays ×2, no delays (variable delays) | `caseList` |
+| `pll_scr` | PLL bandwidth (2, 5, 10, 20 Hz) × SCR (10, 3, 1.5), 20° phase jump of the grid source at 40 s (`p.grid.pjump`), 60 s runs (SRF-PLL without prefilter) | `caseGrid` |
+| `grid_machine` | Simscape network: synchronous-machine grid source against the ideal source, 0.5 dip (4 s) and loss of 3.5 % of the system (70 s), at 10 and 40 GVA | `caseList` |
+| `emt_test` | Simscape EMT check, 4 s: 0.5 dip and +0.5 Hz step at 1 s, backward Euler and trapezoidal | `caseList` |
 
 To add a set, copy one of these files, rename it and edit it. Nothing else needs to change. Three helpers build the table:
 
@@ -133,10 +135,10 @@ cases = caseList({
 });
 
 % caseGrid: every combination
-cases = caseGrid("grid.Pref", [100 150 200]*1e6, "pv.Prated", [25 50]*1e6);
+cases = caseGrid("grid.Pref", [100 150 180]*1e6, "pv.Prated", [25 50]*1e6);
 
 % caseOAT: one parameter at a time
-cases = caseOAT("grid.Pref", [50 100 200]*1e6, "bess.Pmax", [0 60]*1e6);
+cases = caseOAT("grid.Pref", [100 180]*1e6, "bess.Pmax", [0 30]*1e6);
 ```
 
 In `handpicked`, adding a case is adding one line; the other cases never need editing.
@@ -147,14 +149,14 @@ In `handpicked`, adding a case is adding one line; the other cases never need ed
 |---|---|
 | Nominal case | `runCase()` |
 | One case by name or number | `runCase("handpicked", "noBess")`, `runCase("grid_Pref_Pbess", 4)` |
-| Quick check, no file written | `runCase("oat_Pref", 2, Save=false)` |
+| Quick check, no file written | `runCase("grid_Pref_Pbess", 2, Save=false)` |
 | Fastest: compiled once, ~1.5 s per case | `runCase(..., Mode="rapid")`, `runSweep(set, Mode="rapid")` |
 | Normal mode, rerun without compiling | `runCase(..., FastRestart=true)`, `runSweep(set, FastRestart=true)` |
 | Simscape network instead of nodal | `runCase(..., Network="simscape")`, `runSweep(set, Network="simscape")`; EMT: `SimscapeMode="emt"` |
 | Several runs in one call (e.g. `matlab -batch` in the background) | `runBatch({{"grid_machine", 1, "Network", "nodal"}; ...})` |
 | Referenced models as cached Accelerator targets | `runCase(..., RefMode="accelerator")` (default `p.sim.refMode = "normal"`) |
-| All cases of a set, serial | `runSweep("oat_Pref")` |
-| All cases with a local pool | `runSweep("oat_Pref", UseParallel=true)`, then `delete(gcp('nocreate'))` |
+| All cases of a set, serial | `runSweep("grid_Pref_Pbess")` |
+| All cases with a local pool | `runSweep("grid_Pref_Pbess", UseParallel=true)`, then `delete(gcp('nocreate'))` |
 | Debug a case in the Simulink editor | `c = defineCases("handpicked"); p = applyCase(HPP_parameters(), c("noBess", :));` then open `HPP.slx` and press Run |
 
 **Run Build** (the MATLAB project's toolstrip button, or `buildtool` in the Command Window) runs the tasks in `buildfile.m`, each after the one before; the chain stops at the first failure. `buildtool -tasks` lists them.
@@ -188,7 +190,7 @@ Run time: see Parameters (Rapid Accelerator, Fast Restart). Needs the MinGW C co
 ```matlab
 plotResults("handpicked")                    % all saved cases of a set, one line per case
 plotResults("handpicked", "noBess")          % one saved case
-plotResults(out, Cases=defineCases("oat_Pref"))   % straight from runSweep, nothing saved
+plotResults(out, Cases=defineCases("grid_Pref_Pbess"))   % straight from runSweep, nothing saved
 plotResults(..., Signals=["P_poc","SOC"])    % choose signals
 plotResults(..., Theme="light")              % light figure for reports
 plotResults(..., NewFigure=true)             % keep the old figure, open another
@@ -224,7 +226,7 @@ This submits one job per case, each running `runCase(set, i)`. The script counts
 
 - Battery power is positive when discharging (exporting to the grid).
 - Powers are in W, energy in J, state of charge and availability in per unit.
-- Every controller sample time must be an integer multiple of `p.sim.Ts`; `deriveParameters` checks this. The asset controllers, PLLs and converter models run at `p.sim.Ts` itself (the global `HPP_Ts`, set per run), so a case may change `sim.Ts` and the phasor step `net.phasorTs` (`grid_machine` cases 12–15). 1 ms is the agreed step: smaller steps did not change the results, coarser ones did.
+- Every controller sample time must be an integer multiple of `p.sim.Ts`; `deriveParameters` checks this. The asset controllers, PLLs and converter models run at `p.sim.Ts` itself (the global `HPP_Ts`, set per run), so a case may change `sim.Ts` and the phasor step `net.phasorTs` (tested with phasor steps of 1–50 ms on 2026-12-02). 1 ms is the agreed step: smaller steps did not change the results, coarser ones did.
 
 ## Status and next steps
 

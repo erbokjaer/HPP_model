@@ -71,6 +71,10 @@ function p = deriveParameters(p)
     % (aMeas = 1) when that rate is the asset controller's
     p.conv.aMeas = 1;
     if Tconv < p.sim.Ts, p.conv.aMeas = Tconv / (Tconv + p.conv.Tmeas); end
+    % the closed current loop of the phasor network (a current source): a
+    % first-order lag aC / (s + aC) on i*, exact pole at the
+    % converter-control rate: y = y[k-1] + aCur (u - y[k-1])
+    p.conv.aCur = 1 - exp(-2 * pi * p.conv.fBW * Tconv);
     % the LCL filter (Simscape network): the grid current is i - j Cf v
     p.conv.lcl = double(isSimscape);
 

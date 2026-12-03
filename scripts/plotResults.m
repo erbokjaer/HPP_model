@@ -24,8 +24,8 @@ function fig = plotResults(source, caseId, opts)
 %   Title to keep two plots of one set side by side.
 %
 %   Example:
-%       out = runSweep("oat_Pref");
-%       plotResults(out, Cases=defineCases("oat_Pref"))
+%       out = runSweep("grid_Pref_Pbess");
+%       plotResults(out, Cases=defineCases("grid_Pref_Pbess"))
 
     arguments
         source
