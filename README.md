@@ -54,13 +54,13 @@ The network is a positive-sequence phasor (RMS) model in per unit on 180 MVA. Th
   - keep the port names and order of `utilities/build/modelInterfaces.m` (`HPP.slx` connects by port number; HPPC has 20 inputs);
   - in block parameters that use `par` / `ap`, only `+ - * /`, parentheses, numbers and field access: `^`, `sqrt`, comparisons, `[a b]` or indexing cannot stay tunable in compiled code and break the Rapid Accelerator build. Compute such values in `params/controllerParameters.m` as a new `par` field, or inside a MATLAB Function block (its code is not restricted);
   - every `par` / `ap` field used must exist in `HPP_parameters()`.
-  `checkModels()` returns a table with the block path and a suggested fix for each finding.
+  `checkModels()` returns a table with the block path and a suggested fix for each finding. It takes about 25 s; a clean result is remembered (`hpp_checkmodels.mat` in the Simulink cache, keyed on the model files, the checker and the parameter fields), so an unchanged check takes 0.1 s. `buildHPP` runs it only when it builds something.
 
 **Background colours show the role** on every level: light blue = controllers (future DLLs), light green = assets / plants, light grey = interfaces and network. The plant subsystems are divided into areas: bus inputs | plant controller | N assets | outputs to the HPPC and network (all outputs in one column on the right).
 
 **On every level** (top level, subsystems and models) blocks sit level with the ports they connect to, so lines are straight. The plant SOC for logging travels in the BESS measurement bus as `SOC_plant`. Local Goto/From blocks replace lines that would cross or run backwards: blue = set-points, green = network signals, orange = signals from the assets back to the controllers, grey = logging.
 
-Every controller is the same kind of model: inports → a block diagram of the control structure (areas per function, MATLAB Function blocks only for logic such as dispatch and current limits) → outports; all `double`, per unit on its own base, fixed sample time `Ts`, tunable parameters in the model argument `par` (= `p.ctrl.<name>.par`). Layouts follow docs/layout_rules.md. The model workspace holds standalone defaults for `Ts` and `par` from `HPP_parameters()`. The full signal lists are in docs/design.md, section 4.
+Every controller is the same kind of model: inports → a block diagram of the control structure (areas per function, MATLAB Function blocks only for logic such as dispatch and current limits) → outports; all `double`, per unit on its own base, fixed sample time `Ts` (asset controllers: `HPP_Ts` = `p.sim.Ts`), tunable parameters in the model argument `par` (= `p.ctrl.<name>.par`). Layouts follow docs/layout_rules.md. The model workspace holds standalone defaults for `Ts` and `par` from `HPP_parameters()`. The full signal lists are in docs/design.md, section 4.
 
 Communication delays (`p.comm`, typical 20–200 ms) are discrete delays of whole simulation steps in `HPP.slx`. The setting `p.comm.delays` (or the option `Delays` of `runCase` / `runSweep`, `delays` in `main.m`) chooses how they are compiled: `"fixed"` is the fastest, `"variable"` makes the delays tunable between runs up to `p.comm.maxDelay` (0.5 s) for delay sweeps, and `"auto"` (default) picks variable only when the case set changes a delay (for example `comm_delay`). Every measurement path into a controller also has a one-step memory, which avoids algebraic loops.
 
@@ -69,14 +69,13 @@ Communication delays (`p.comm`, typical 20–200 ms) are discrete delays of whol
 | Folder | Contents |
 |---|---|
 | `params/` | What the plant is. `HPP_parameters.m` builds one struct `p` from one function per component (simulation, wind, PV, battery, grid, network, communication, plant controllers, HPPC, PLLs) and then `deriveParameters` (controller parameters, per-instance asset arguments, network Z matrix). |
-| `models/` | `HPP.slx`, plus `ctrl/` (7 controllers) and `assets/` (3 asset models). |
-| `scripts/` | How to run: `runCase`, `runSweep`, `defineCases`, `applyCase`, `checkModelBuild`, `networkCode`, `caseList`, `caseGrid`, `caseOAT`, `listCaseSets`; compiled runs and checks: `rapidTarget`, `checkModels`, `delayMode`, `delaySignature`. Results: `plotResults`, `plotAllResults`, `summarizeResults`, `loadResults`, `caseLabels`, `dtuColors`. |
+| `models/` | `HPP.slx` and `HPP_Network.slx` (generated), `ctrl/` (7 controllers, PLL, FreqMeter), `assets/` (3 asset models), `layout/` (captured layouts), `build_fingerprints.json`. |
+| `scripts/` | How to run: `runCase`, `runSweep`, `runBatch`, `defineCases`, `applyCase`, `checkModelBuild`, `networkCode`, `caseList`, `caseGrid`, `caseOAT`, `listCaseSets`; compiled runs and checks: `rapidTarget`, `checkModels`, `delayMode`, `delaySignature`. Results: `plotResults`, `plotAllResults`, `summarizeResults`, `loadResults`, `caseLabels`, `dtuColors`. |
 | `scripts/+caseSets/` | Which variations to run: one file per case set. |
-| `utilities/` | `projectStartup.m` (runs when the project opens), `buildHPP.m` (builds the models) and `modelInterfaces.m` (expected ports and arguments of the controller and asset models). |
+| `utilities/` | `projectStartup.m` (runs when the project opens); `build/`: `buildHPP.m` (builds the models), one file per builder (`buildTop`, `buildNetworkModel`, controller and asset builders), `buildFingerprint.m` (skip unchanged builds), `modelInterfaces.m` (expected ports and arguments of the controller and asset models) and the layout tools. |
 | `buildfile.m` | Build tasks for Run Build / `buildtool`: check, model, rapid, sweeps, figures (see Running). |
-| `docs/` | `design.md`: architecture and plan. |
+| `docs/` | `design.md`: architecture and plan; `handbook.md`: how the model works and why, with the history of decisions; `layout_rules.md`: diagram layout rules. |
 | `hpc/` | LSF job array: `submit.sh` and `job.lsf`. |
-| `experiments/` | Standalone test models, e.g. `simscapeGrid/ftGridTest.m` (Simscape frequency-and-time tests). Not used by the main model. |
 | `results/` | Simulation output, one subfolder per case set. Not version-controlled. |
 | `work/` | Simulink cache and generated code. Not version-controlled. |
 
@@ -86,13 +85,13 @@ Everything the models use lives in the struct `p`. Blocks reference fields such 
 
 Asset counts and layout: each plant has `nFeeders` feeders with `nPerFeeder` units; every unit is its own asset instance (converter model and controller) at its own network node. A unit can stand for `nAgg` identical units, and a modelled feeder for `p.net.<type>.cable.nPar` parallel feeders. Default layout (plant sizes 150 / 50 / 30 MW): wind 1 feeder × 2 units of 15 × 5 MW turbines (10 kV, `nPar` = 15), PV 2 feeders × 1 unit of 5 × 5 MW stations (33 kV), one 30 MW / 60 MWh BESS at the 33 kV HPP busbar. A 1 × 1 layout per plant (wind `nAgg` = 30, `nPerFeeder` = 1; PV `nAgg` = 10, `nFeeders` = 1, `nPar` = 2) gives the same results within about 0.15 MW and simulates about 25 % faster. Changing the number of units requires `buildHPP`; collector data are in `networkParameters`.
 
-Network model: the `Network` block holds two models with the same results (nominal P_poc within 1 kW, dip within 0.1 MW), chosen per run without rebuilding: `"nodal"` (nodal solver, fast) and `"simscape"` (Simscape Electrical blocks in frequency-and-time mode, component-wise, much slower: about 40 s of simulation per 60 s case). Choose it with the `network` setting in `main.m`, or `runCase(set, id, Network="nodal")`, `runSweep(set, Network="simscape")`; the default is `p.net.solverType`, set to `"nodal"`.
+Network model: the `Network` block holds two models with the same results (nominal P_poc within 1 kW, dip within 0.1 MW), chosen per run without rebuilding: `"nodal"` (nodal solver, fast) and `"simscape"` (Simscape Electrical blocks in frequency-and-time mode, component-wise, much slower: about 40 s per 60 s case in phasor mode, also in Rapid Accelerator). Choose it with the `network` setting in `main.m`, or `runCase(set, id, Network="nodal")`, `runSweep(set, Network="simscape")`; the default is `p.net.solverType`, set to `"nodal"`.
 
-Run time: **Rapid Accelerator** is the fastest and the default in `main.m` (`mode = "rapid"`; `runCase(..., Mode="rapid")`, `runSweep(set, Mode="rapid")`). The model with its controller and asset models is compiled once into a program with MinGW (`rapidTarget`, about 20–50 s), and every run reuses it with its own `p`: about 1.5–2 s per 60 s case with fixed delays (about 2.2–2.6 s with variable delays), with results identical to normal mode (within 2e-12). All seven case sets (46 cases) run in about 70 s, against about 15 minutes in normal mode with Fast Restart. The target is rebuilt by itself when the layout, time step, delay mode (with fixed delays: the delays; with variable delays: `p.comm.maxDelay`), network model or a model file change; its fingerprint is saved next to it (`hpp_rapid_fingerprint.mat`), so a new MATLAB session reuses it without rebuilding. Normal mode stays for debugging with scopes inside the models. Rapid Accelerator falls back to normal mode (with Fast Restart) with a warning that says why when there is no C compiler, with the Simscape network, when `checkModels` finds block parameters that compiled code cannot use, or when the build fails. A parallel pool does not help with Rapid Accelerator: each run is so short that parsim's overhead dominates (16 cases: 24 s serial, 101 s on 3 workers).
+Run time: **Rapid Accelerator** is the fastest and the default in `main.m` (`mode = "rapid"`; `runCase(..., Mode="rapid")`, `runSweep(set, Mode="rapid")`). The model with its controller and asset models is compiled once into a program with MinGW (`rapidTarget`, about 20–50 s), and every run reuses it with its own `p`: about 1.5–2 s per 60 s case with fixed delays (about 2.2–2.6 s with variable delays), with results identical to normal mode (within 2e-12). All seven case sets (46 cases) run in about 70 s, against about 15 minutes in normal mode with Fast Restart. The target is rebuilt by itself when the layout, time step, delay mode (with fixed delays: the delays; with variable delays: `p.comm.maxDelay`), network model or a model file change; its fingerprint is saved next to it (`hpp_rapid_fingerprint.mat`), so a new MATLAB session reuses it without rebuilding; a build stopped with Ctrl-C is not remembered, the next run builds again. The Simscape network runs in Rapid Accelerator too (phasor about 38–40 s per 60 s case). Simscape logging (`simlog`) is off (`SimscapeLogType = none` in `HPP.slx`): it made runs slow and result files large; `runCase(..., LogFast=true)` logs selected fast signals. Normal mode stays for debugging with scopes inside the models. Rapid Accelerator falls back to normal mode (with Fast Restart) with a warning that says why when there is no C compiler, when `checkModels` finds block parameters that compiled code cannot use, or when the build fails. A parallel pool does not help with Rapid Accelerator: each run is so short that parsim's overhead dominates (16 cases: 24 s serial, 101 s on 3 workers).
 
 Normal mode and Fast Restart (nominal 60 s case, nodal network). Without Fast Restart every run compiles the model with its referenced controller and asset models, which is most of the time: about 50–100 s per run. With Fast Restart the model stays compiled and every further run only simulates: about 3–16 s per 60 s case with the nodal network (fewer units and more free memory are faster), about 40 s with the Simscape network. Use `runCase(..., FastRestart=true)` (the `fastRestart` setting in `main.m`, on by default) or `runSweep(set, FastRestart=true)` (grid_strength, 3 cases: 25 s in total with the 1 × 1 layout).
 
-Almost all parameters can change between Fast Restart runs without recompiling: controller parameters, set-points, events (dips, frequency steps), grid strength (SCR, X/R, E), cable, transformer and unit data. The nodal network gets its numbers through tunable constants, the Simscape network uses run-time block parameters. The communication delays are tunable too with `p.comm.delays = "variable"` (chosen by itself for case sets that change them). Fixed at compile time are only the layout (units per plant), the time step, the delay mode (with fixed delays also the delays) and the network model; `runCase` recompiles by itself when one of these changes, and `runSweep` with Fast Restart refuses case sets that change them. The top model uses a single-step solver (ode1, single-tasking) and logs every 10 ms (`p.sim.logDecimation`). Accelerator mode (needs a C compiler) would mainly shorten the first compile.
+Almost all parameters can change between Fast Restart runs without recompiling: controller parameters, set-points, events (dips, frequency steps), grid strength (SCR, X/R, E), cable, transformer and unit data. The nodal network gets its numbers through tunable constants, the Simscape network uses run-time block parameters. The communication delays are tunable too with `p.comm.delays = "variable"` (chosen by itself for case sets that change them). Fixed at compile time are only the layout (units per plant), the time step, the delay mode (with fixed delays also the delays) and the network model; `runCase` recompiles by itself when one of these changes, and `runSweep` with Fast Restart refuses case sets that change them. The top model uses a single-step solver (ode1, single-tasking) and logs every step, 1 ms (`p.sim.logDecimation` = 1). Accelerator mode (needs a C compiler) would mainly shorten the first compile.
 
 Controller parameters (`p.ctrl`, from `controllerParameters`):
 
@@ -100,7 +99,7 @@ Controller parameters (`p.ctrl`, from `controllerParameters`):
 |---|---|---|---|
 | HPPC | `p.ctrl.hppc` (settings from `p.hppc`, `hppcParameters`) | 0.1 s | POC, `p.grid.Pbase` (180 MW) |
 | WPPC, SPPC, BESSC | `p.ctrl.wppc`, `.sppc`, `.bessc` | 20 ms | plant rating (150 / 50 / 30 MW) |
-| WT, PV, BESS asset controllers | `p.ctrl.wt`, `.pv`, `.bess` | 1 ms | unit rating `nAgg · Pn` (75 / 25 / 30 MW) |
+| WT, PV, BESS asset controllers | `p.ctrl.wt`, `.pv`, `.bess` | `p.sim.Ts` (1 ms) | unit rating `nAgg · Pn` (75 / 25 / 30 MW) |
 
 The W↔pu conversions happen in `HPP.slx`, so the logged signals and plots are in W (MW). In PSCAD the same conversions belong on the PSCAD side of the DLLs.
 
@@ -151,7 +150,9 @@ In `handpicked`, adding a case is adding one line; the other cases never need ed
 | Quick check, no file written | `runCase("oat_Pref", 2, Save=false)` |
 | Fastest: compiled once, ~1.5 s per case | `runCase(..., Mode="rapid")`, `runSweep(set, Mode="rapid")` |
 | Normal mode, rerun without compiling | `runCase(..., FastRestart=true)`, `runSweep(set, FastRestart=true)` |
-| Simscape network instead of nodal | `runCase(..., Network="simscape")`, `runSweep(set, Network="simscape")` |
+| Simscape network instead of nodal | `runCase(..., Network="simscape")`, `runSweep(set, Network="simscape")`; EMT: `SimscapeMode="emt"` |
+| Several runs in one call (e.g. `matlab -batch` in the background) | `runBatch({{"grid_machine", 1, "Network", "nodal"}; ...})` |
+| Referenced models as cached Accelerator targets | `runCase(..., RefMode="accelerator")` (default `p.sim.refMode = "normal"`) |
 | All cases of a set, serial | `runSweep("oat_Pref")` |
 | All cases with a local pool | `runSweep("oat_Pref", UseParallel=true)`, then `delete(gcp('nocreate'))` |
 | Debug a case in the Simulink editor | `c = defineCases("handpicked"); p = applyCase(HPP_parameters(), c("noBess", :));` then open `HPP.slx` and press Run |
@@ -161,7 +162,7 @@ In `handpicked`, adding a case is adding one line; the other cases never need ed
 | Task | Does | Command |
 |---|---|---|
 | `check` | `checkModels(Strict=true)`: controller and asset models | `buildtool check` |
-| `model` | `buildHPP()`: regenerates `models/HPP.slx`; skipped when `params/*.m`, `buildHPP.m`, `modelInterfaces.m` and the controller / asset models have not changed | `buildtool model` |
+| `model` | `buildHPP()`: regenerates `models/HPP.slx` and `models/HPP_Network.slx` when their sources changed; skipped when `params/*.m`, `utilities/build/`, `scripts/*.m`, `models/layout/` and the controller / asset models have not changed | `buildtool model` |
 | `rapid` (default) | `rapidTarget(HPP_parameters())`: compiles the Rapid Accelerator program; errors with the reason if not possible | `buildtool` |
 | `sweeps` | `runSweep(..., Mode="rapid")` for the sets of the report figures: nominal, freq_step, hppc_p, hppc_qv, wt_frt, bess_soc | `buildtool sweeps` |
 | `figures` | `plotAllResults(Purpose="report")` | `buildtool figures` |
@@ -223,7 +224,7 @@ This submits one job per case, each running `runCase(set, i)`. The script counts
 
 - Battery power is positive when discharging (exporting to the grid).
 - Powers are in W, energy in J, state of charge and availability in per unit.
-- Every controller sample time must be an integer multiple of `p.sim.Ts`; `controllerParameters` checks this.
+- Every controller sample time must be an integer multiple of `p.sim.Ts`; `deriveParameters` checks this. The asset controllers, PLLs and converter models run at `p.sim.Ts` itself (the global `HPP_Ts`, set per run), so a case may change `sim.Ts` and the phasor step `net.phasorTs` (`grid_machine` cases 12–15). 1 ms is the agreed step: smaller steps did not change the results, coarser ones did.
 
 ## Status and next steps
 

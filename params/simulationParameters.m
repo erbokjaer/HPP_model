@@ -6,7 +6,7 @@ function sim = simulationParameters()
 
     sim.Ts    = 1e-3;   % [s]  base (plant) fixed step size
     sim.Tstop = 60;     % [s]  simulation stop time
-    sim.logDecimation = 1;   % [-] log every 10th step (10 ms) to save memory and time
+    sim.logDecimation = 1;   % [-] log every n-th step (1: every step, 1 ms; 10: every 10 ms, less memory)
     % referenced models (assets, controllers, PLL, FreqMeter) in normal and
     % accelerator runs: "normal" (compiled with HPP at each start; best
     % while editing those models) or "accelerator" (cached targets, rebuilt
