@@ -1443,8 +1443,10 @@ function convModelVariant(vs, Ib, Vn, Sa, pos, lib)
     % current, system pu), network frame, one network step old; physical
     % port ~ (right)
     %   Phasor (1): a current source injecting the current reference
-    %     i_mag e^(j i_ang) (an ideal current loop: in frequency-and-time
-    %     mode the filter currents follow the voltages algebraically), with
+    %     i_mag e^(j i_ang) (the current reference through the converter
+    %     control's first-order lag, which stands for the closed current
+    %     loop: in frequency-and-time mode the filter currents follow the
+    %     voltages algebraically), with
     %     Cf and L2 of the LCL filter;
     %   EMT (2): the average-value VSC driven by the modulation waves m_abc,
     %     with the LCL filter (the asset's PI current loop).
@@ -1494,8 +1496,8 @@ function vscChoice(c, Ib, Vn, Sa, lib, input)
     % asset rating Sa and the terminal voltage Vn); input "Current" (phasor
     % mode): a current source injecting the converter current i_mag
     % e^(j i_ang) [asset pu -> A rms, angle with a sine reference as the
-    % network frame, frequency f0], then Cf and L2 (the ideal current loop
-    % of the frequency-and-time mode, where a PI loop on the algebraic
+    % network frame, frequency f0], then Cf and L2 (the lagged current
+    % reference stands for the current loop in the frequency-and-time mode, where a PI loop on the algebraic
     % filter current is unstable and a voltage computed from the one step
     % old filter voltage gives a current error of dv / L1 after a jump). Measurements back to the asset: the filter
     % voltage v [pu] and the converter current i [system pu] as space phasors
