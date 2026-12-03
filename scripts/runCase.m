@@ -4,7 +4,7 @@ function out = runCase(setName, caseId, opts)
 %   runCase()                                 nominal case (project default)
 %   runCase("handpicked", "noBess")           case by row name
 %   runCase("grid_Pref_Pbess", 4)             case by row number
-%   runCase("oat_Pref", 2, Save=false)        don't write a results file
+%   runCase("grid_Pref_Pbess", 2, Save=false) don't write a results file
 %   runCase(..., Mode="rapid")                Rapid Accelerator, the fastest: the
 %                                             model is compiled once into a
 %                                             program (rapidTarget, ~25-50 s,
@@ -192,7 +192,9 @@ function out = runCase(setName, caseId, opts)
         pr.step("simulating " + win.tOp + "-" + min(win.tEvent + win.post, p.sim.Tstop) + ...
             " s from the operating point (" + modeName(mode) + ")");
     end
+    lastwarn("");
     out = sim(in);
+    if mode == "rapid", assertTuned(title); end
     pr.done();
     if logFast
         out.logsout = nameConverterLogs(out.logsout, fastNames);

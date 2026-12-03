@@ -1,7 +1,7 @@
 function cases = caseOAT(varargin)
 %CASEOAT  One-parameter-at-a-time case table.
 %
-%   cases = caseOAT("grid.Pref", [50 100 150 200]*1e6, "bess.Pmax", [0 15 30 60]*1e6)
+%   cases = caseOAT("grid.Pref", [100 150 180]*1e6, "bess.Pmax", [0 15 30]*1e6)
 %
 %   Each row varies exactly one parameter; the other columns are NaN, which
 %   applyCase treats as "keep the default from HPP_parameters".

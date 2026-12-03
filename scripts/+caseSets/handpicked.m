@@ -10,7 +10,7 @@ function cases = handpicked()
     cases = caseList({
         "nominal",  {}
         "lowRef",   {"grid.Pref", 100e6}                  % [W]
-        "highRef",  {"grid.Pref", 200e6}                  % [W]
+        "highRef",  {"grid.Pref", 180e6}                  % [W], the POC export limit
         "noBess",   {"bess.Pmax", 0}                      % [W]
     });
 end

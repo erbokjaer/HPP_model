@@ -7,8 +7,6 @@ tic
 setName  = "nominal";                % case set in scripts/+caseSets, or "all": every set
                                       % (runSweep per set, then plotAllResults below)
 caseIds  = [];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
-                                      % emt_test 3, 4: EMT step 50 us and 10 us (backward Euler);
-                                      % 5, 6: the same with the trapezoidal rule
 rerun    = true;                      % false = reuse saved results where they exist
 mode     = "normal";                   % "rapid": compiled once, ~1.5-2 s per 60 s case (fastest);
                                       % "normal": for debugging with scopes inside the models

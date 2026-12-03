@@ -1,7 +1,7 @@
 function cases = caseGrid(varargin)
 %CASEGRID  Full-grid case table: every combination of the given values.
 %
-%   cases = caseGrid("grid.Pref", [100 150 200]*1e6, "bess.Pmax", [0 30 60]*1e6)
+%   cases = caseGrid("grid.Pref", [100 150 180]*1e6, "bess.Pmax", [0 15 30]*1e6)
 %
 %   Inputs are name-value pairs: a field path in p and a vector of values.
 %   The first parameter varies fastest. Rows are unnamed (refer to them by
