@@ -9,6 +9,8 @@ Every decision is described in the same pattern: **What** (the mechanism), **Why
 
 Status: 19 Nov 2026, commit `6c925ce` plus the uncommitted changes of that day (case sets with one stop time per set, `defineCases` warning, `plotAllResults` docking, `main.m` "all" option). Chapters A5 (running simulations), A6 (results and figures) and A7 (performance history and extending the project) are not written yet; until then, see `README.md` (Running, Looking at results) and `docs/design.md` sections 11–13.
 
+Partial update, 3 Dec 2026 (branch `cleanup`, after `b194e4d`): the statements on the asset rates (`HPP_Ts`), Rapid Accelerator with the Simscape network, Simscape logging, the incremental build (`buildFingerprint`, `HPP_Network.slx`), the `checkModels` cache, `runBatch`, the `RefMode` option and the removed `experiments/` folder were brought in line with the code. These changes are listed in "Changes since the first version" at the end of Appendix X. Other parts still describe the state of 19 Nov 2026 (for example the line numbers in `buildHPP.m`, whose builders are now separate files in `utilities/build/`).
+
 `README.md` is the short user guide and `docs/design.md` the decision log; this handbook explains both in depth.
 
 ## Contents
@@ -43,7 +45,7 @@ This chapter covers how the project is put together as software: which concerns 
 | Case sets | *Which variations do we want to look at?* | `scripts/+caseSets/` |
 | Running and results | *How do we run, store and look at them?* | `scripts/` (run, results, plots), `buildfile.m`, `main.m`, `hpc/` |
 
-`utilities/` holds the tools that create and check models (`buildHPP.m`, `modelInterfaces.m`) and the project startup file. `docs/` holds `design.md`. `experiments/` holds standalone test models that the main model does not use. `results/` and `work/` are output folders and are not under version control.
+`utilities/` holds the tools that create and check models (`buildHPP.m`, `modelInterfaces.m`) and the project startup file. `docs/` holds `design.md`. Until 2026-12-03 an `experiments/` folder held standalone test models that the main model did not use; it was removed then (A1.5). `results/` and `work/` are output folders and are not under version control.
 
 **Why.** Each concern changes for a different reason and at a different rate:
 - Parameter values change most often (a gain, an SCR, a set-point), and you should never have to open a Simulink model to change one.
@@ -70,7 +72,7 @@ There are three ways `p` reaches the models:
 2. **Controller models (`models/ctrl/*.slx`).** They never see `p`. They see one struct `par`, a *model argument* (explained in A2.15). The Model block in `HPP.slx` sets it to `p.ctrl.<name>.par`.
 3. **Asset models (`models/assets/*.slx`).** They see one struct `ap`, also a model argument. Instance k of a type gets `p.<type>.ap(k)`. Inside the asset model, the referenced asset controller gets `par = ap.ctrl`.
 
-There are two exceptions, and both are deliberate. The *variant control variables* `HPP_network` (1 nodal, 2 Simscape) and `HPP_delays` (1 fixed, 2 variable) are set per run in the model workspace of `HPP.slx` (`in.setVariable(..., "Workspace", "HPP")`). They choose which variant of a Variant Subsystem is compiled, so they have to be plain scalar variables, not fields of a struct (inferred). They are computed from `p` (`networkCode(p.net.solverType)`, `delayMode(p, ...)`), so `p` is still the single source of truth. The model workspace of `HPP.slx` also stores `buildInfo` (the N it was built for, read by `checkModelBuild`).
+There are two exceptions, and both are deliberate. The *variant control variables* `HPP_network` (1 nodal, 2 Simscape) and `HPP_delays` (1 fixed, 2 variable) are set per run in the model workspace of `HPP.slx` (`in.setVariable(..., "Workspace", "HPP")`). They choose which variant of a Variant Subsystem is compiled, so they have to be plain scalar variables, not fields of a struct (inferred). They are computed from `p` (`networkCode(p.net.solverType)`, `delayMode(p, ...)`), so `p` is still the single source of truth. Later work added more such variables; `scripts/variantVars.m` lists them all with where they live. Three are global variables, because referenced models cannot read the model workspace of `HPP.slx`: `HPP_pll`, `HPP_Tconv` and `HPP_Ts`. `HPP_Ts = p.sim.Ts` is the sample time of the asset controllers and of the PLL and FreqMeter models. `setVariants` puts it on each `SimulationInput`, and `projectStartup.m` sets the default for runs from the editor. The model workspace of `HPP.slx` also stores `buildInfo` (the N it was built for, read by `checkModelBuild`).
 
 **Why one struct.**
 - *Reproducibility.* Each saved result (`results/<set>/case_NNN.mat`) stores `out`, `p` and `caseInfo`. Because `p` is complete, a result file says exactly what was simulated. A scattered set of workspace variables could not be saved this reliably.
@@ -117,6 +119,10 @@ loadResults -> plotResults / summarizeResults / plotAllResults (reportFigures) -
 
 `main.m` is a thin front end over this path. Its settings block chooses the set, the cases, `rerun`, `mode` (`"rapid"` or `"normal"`), `fastRestart`, `network`, `delays`, the signals and the plotting. It then calls `defineCases`, `runCase` (or `loadResults`), `summarizeResults` and `plotResults`. In the working copy, `setName = "all"` runs `runSweep` for every set and then `plotAllResults` (uncommitted change, see the note at the end of A1.11). `buildfile.m` runs the same steps as build tasks (`check` → `model` → `rapid` → `sweeps` → `figures`). `hpc/` runs the same `runCase(set, i)` as one LSF job per case. Chapters A5 and A6 cover these.
 
+Two run options added on 2026-12-02 (not yet covered by a chapter):
+- `scripts/runBatch.m` runs a list of runs in one MATLAB session, each a cell array of `runCase` arguments (`{setName, caseId, Name, Value, ...}`). The session pays the start-up cost once (about 30 s for the first run, 6–9 s for later ones, measured 2026-12-01), runs with the same compile-time settings reuse the compiled model with Fast Restart (normal mode), and a failing run is reported while the batch goes on. It is meant for a background process: `matlab -batch "openProject('HPP_model.prj'); runBatch({...})"`.
+- `runCase` option `RefMode="accelerator"` (default `p.sim.refMode = "normal"`; `runSweep` has no such option but follows `p.sim.refMode` through `setVariants`): in normal-mode runs, the referenced models (assets, controllers, PLL, FreqMeter) run as cached Accelerator targets instead of being compiled with `HPP` at every start. Warm runs start about 3 s faster and simulate about 25 % faster; after an edit of such a model its target is rebuilt (a few minutes). It is set on the `SimulationInput` only (`setVariants`); `HPP.slx` is not changed. Rapid Accelerator compiles everything anyway.
+
 **Why this flow.** Every run goes through `applyCase(HPP_parameters(), row)`. Normal runs, parallel runs, Rapid Accelerator runs and HPC jobs therefore build `p` the same way, and a case is defined only by its row. There is no path where a run picks up a value that was not in its row or in the defaults.
 
 ### A1.4 The MATLAB project (`HPP_model.prj`)
@@ -137,10 +143,10 @@ What the project defines (read from `resources/project/`):
 
 There is also a leftover "Toolbox1" deployment configuration (`MyToolbox.mltbx`, `Toolbox1\release`) in `resources/project/root/`. It belongs to MATLAB's toolbox-packaging feature and nothing uses it. It was probably created by opening the packaging dialog once (inferred). It is harmless.
 
-**Project membership.** Members are: the root files `README.md`, `main.m`, `buildfile.m`, `.gitignore`, and the folders `docs/` (`design.md`), `params/` (all 13 files), `models/` (`HPP.slx`, `ctrl/` with 7 models, `assets/` with 3 models), `scripts/` (all scripts and `+caseSets/` with all 11 sets), `utilities/` (`buildHPP.m`, `modelInterfaces.m`, `projectStartup.m`), `hpc/` (`submit.sh`, `job.lsf`) and `results/` (only `.gitkeep`). `experiments/` is **not** a project member and not on the path, although its files are in git (`experiments/simscapeGrid/ftGridTest.m` and two test models, added in `8a6d58d`). The git status at the time of writing shows a staged membership entry for `scripts/plotAllResults.m`: the file existed before but had not been added to the project.
+**Project membership.** Members are: the root files `README.md`, `main.m`, `buildfile.m`, `.gitignore`, and the folders `docs/` (`design.md`), `params/` (all 13 files), `models/` (`HPP.slx`, `ctrl/` with 7 models, `assets/` with 3 models), `scripts/` (all scripts and `+caseSets/` with all 11 sets), `utilities/` (`buildHPP.m`, `modelInterfaces.m`, `projectStartup.m`), `hpc/` (`submit.sh`, `job.lsf`) and `results/` (only `.gitkeep`). `experiments/` was **not** a project member and not on the path, although its files were in git (`experiments/simscapeGrid/ftGridTest.m` and two test models, added in `8a6d58d`). The folder was removed on 2026-12-03; the repository has no `experiments/` folder now. The git status at the time of writing shows a staged membership entry for `scripts/plotAllResults.m`: the file existed before but had not been added to the project.
 
 **Why a project.**
-- *Path without `addpath`.* Opening the project puts the right folders on the path and removes them when it closes. README: "Always open the project first... No script uses `cd` or `addpath`." A grep over the code confirms there is no `addpath` and no `cd(` in any `.m` file outside `experiments/`.
+- *Path without `addpath`.* Opening the project puts the right folders on the path and removes them when it closes. README: "Always open the project first... No script uses `cd` or `addpath`." A grep over the code confirms there is no `addpath` and no `cd(` in any `.m` file (at the time of writing, `experiments/` was the exception; it has since been removed).
 - *Startup actions.* `projectStartup.m` runs once when the project opens (A1.6).
 - *Cache isolation.* Simulink's build artefacts go to `work/` instead of the current folder (A1.7).
 - *Source control in the IDE.* The project shows each file's git status and can compare `.slx` versions block by block (README, "Source control").
@@ -156,7 +162,7 @@ Points to note:
 - `models/ctrl` and `models/assets` are listed separately because MATLAB does not add subfolders by itself. `HPP.slx` refers to the controller and asset models by name (Model blocks with `ModelName`), so all model folders must be on the path.
 - `scripts/+caseSets/` is a *package folder* (its name starts with `+`). Package folders must **not** be on the path themselves. Their *parent* (`scripts`) is on the path, and the functions inside are called with the package prefix: `caseSets.handpicked()`, `feval("caseSets." + setName)`. `listCaseSets` finds them with `what("caseSets")`.
 - `hpc/` is not on the path. It holds only a bash script and an LSF job file, nothing MATLAB calls. The jobs run `matlab -batch "openProject('HPP_model.prj'); runCase(...)"`, so they use the project path like any other session. No reason is recorded. The plausible reason (inferred) is that only folders with MATLAB code the models or scripts call belong on the path. The same reasoning keeps `docs/`, `results/` and `work/` off the path.
-- `experiments/` is off the path and outside the project. Its test models (`ftGrid_N5_RL.slx`, `ftGrid_N5_T.slx`) have names that cannot clash with the main models, and the experiments are meant to be opened and run by hand. Keeping them off the path keeps `which`, `listCaseSets` and the model checks clean (inferred).
+- `experiments/` was off the path and outside the project. It held the standalone Simscape frequency-and-time tests (`simscapeGrid/ftGridTest.m` with the models `ftGrid_N5_RL.slx`, `ftGrid_N5_T.slx`), meant to be opened and run by hand; keeping them off the path kept `which`, `listCaseSets` and the model checks clean (inferred). The folder was removed on 2026-12-03; the Simscape network of the main model (now in `HPP_Network.slx`) covers what these tests were for (inferred). Their results are kept in B2.6.
 
 **Consequences.**
 - A new MATLAB folder (for example a new `analysis/`) must be added to the project path in the project UI. Otherwise its functions are not found in batch or HPC runs.
@@ -190,7 +196,10 @@ end
 **What.** Both the Simulink cache folder and the code generation folder of the project are `work/`. Everything Simulink generates goes there:
 - `.slxc` cache files of every model (`HPP.slxc`, `HPPC.slxc`, ...),
 - the model reference simulation targets (`*_msf.mexw64`),
-- the `slprj/` folder with accelerator and Rapid Accelerator builds, including `work/slprj/raccel/HPP/` with the Rapid Accelerator program and its saved fingerprint `hpp_rapid_fingerprint.mat` (design.md section 13).
+- the `slprj/` folder with accelerator and Rapid Accelerator builds, including `work/slprj/raccel/HPP/` with the Rapid Accelerator program and its saved fingerprint `hpp_rapid_fingerprint.mat` (design.md section 13);
+- (added later) `hpp_targets/` with stored Rapid Accelerator targets for other compile-time values, `hpp_operating_points/`, and `hpp_checkmodels.mat`, the remembered clean result of `checkModels` (A3.10, since 2026-12-02).
+
+The build fingerprints of the generated models are not in `work/` but in `models/build_fingerprints.json`, which is in git next to the models it describes (A3.2).
 
 `work/` is in `.gitignore`. The folder is created by Simulink as needed. A fresh clone has none.
 
@@ -256,7 +265,7 @@ results/*   !results/.gitkeep   hpc/logs/
 |---|---|
 | Battery power positive when discharging | Generator convention for every source: + P = export / discharge. Also + Q = export (capacitive), design.md section 4. |
 | Powers in W, energy in J, SOC and availability in pu | Parameter files and logged signals use SI units: `p.bess.E = 60e6*3600` J, `p.grid.Pref = 150e6` W. Only the controller interfaces are per unit. |
-| Controller sample times are integer multiples of `p.sim.Ts` | Checked by `controllerParameters` (assert). This mirrors PSCAD, where a controller DLL runs at a multiple of the EMT step (`simulationParameters.m` comment). |
+| Controller sample times are integer multiples of `p.sim.Ts` | Checked by `controllerParameters` for the defaults and by `deriveParameters` for every case (assert, error id `deriveParameters:rate`). This mirrors PSCAD, where a controller DLL runs at a multiple of the EMT step (`simulationParameters.m` comment). |
 
 **From design.md section 1 "Decisions":**
 
@@ -289,9 +298,9 @@ results/*   !results/.gitkeep   hpc/logs/
 
 ### Recreating it
 
-1. Create the folders `params/`, `models/ctrl/`, `models/assets/`, `scripts/+caseSets/`, `utilities/`, `docs/`, `hpc/`, `results/` (with `.gitkeep`) and `experiments/`.
+1. Create the folders `params/`, `models/ctrl/`, `models/assets/`, `scripts/+caseSets/`, `utilities/`, `docs/`, `hpc/` and `results/` (with `.gitkeep`).
 2. Create a MATLAB project in the root (`HPP_model.prj`) and pick the "fixed path" (many small XML files) metadata format, which is the default for new projects.
-3. Add all folders except `experiments/` and `work/` to the project. Add `params`, `models`, `models/ctrl`, `models/assets`, `scripts`, `utilities` to the project path (not `hpc`, not `+caseSets`).
+3. Add all folders except `work/` to the project. Add `params`, `models`, `models/ctrl`, `models/assets`, `scripts`, `utilities` to the project path (not `hpc`, not `+caseSets`).
 4. In project settings, set the Simulink cache folder and the code generation folder to `work`.
 5. Write `utilities/projectStartup.m` (load `p`; in desktop sessions open README and `main.m`) and register it as a startup file.
 6. Write `.gitignore` (`work/`, `slprj/`, `*.slxc`, `*_grt_rtw/`, `*_ert_rtw/`, `*.mexw64`, `*.autosave`, `*.asv`, `.mcp.json`, `results/*` with `!results/.gitkeep`, `hpc/logs/`, `.buildtool/`) and keep MATLAB's default `.gitattributes`.
@@ -353,11 +362,12 @@ Variants are not reachable from case sets. `runCase` and `runSweep` always start
 
 | Field | Value | Unit | Meaning |
 |---|---|---|---|
-| `Ts` | 1e-3 | s | Base fixed step of the top model and the asset models. Asset controllers run at this rate. All controller `Ts` must be integer multiples of it. |
+| `Ts` | 1e-3 | s | Base fixed step of the top model (nodal and Simscape phasor network). The asset controllers, the PLL and FreqMeter models run at this rate (global `HPP_Ts`). All controller `Ts` must be integer multiples of it (`deriveParameters:rate`). |
+| `refMode` | `"normal"` | – | Simulation mode of the referenced models in normal-mode runs: `"normal"` or `"accelerator"` (cached targets; `runCase` option `RefMode`, added 2026-12-02). |
 | `Tstop` | 60 | s | Simulation stop time. Case sets override it (70, 90, 120 s). |
-| `logDecimation` | 10 | – | Log every 10th step (10 ms) "to save memory and time". |
+| `logDecimation` | 1 | – | Log every step (1 ms). Was 10 (every 10 ms, "to save memory and time") until 2026-11-27 (commit `f31b891`, EMT work). |
 
-**Why 1 ms.** It must resolve the fastest dynamics (converter current lag `Tg` = 10–20 ms, asset Q PI ~0.1 s). It also matches the PSCAD idea of a DLL at a multiple of the EMT step. The top model uses `ode1` (one evaluation per step). design.md section 11: switching from `ode4` to `ode1`, discrete whole-step delays and decimated logging made runs about 15 % faster with steady state unchanged and dip values within 0.7 MW. **Consequence:** `sim.Ts` is compile-time (A5). Changing it requires a recompile, and `runSweep` with Fast Restart refuses a case set that changes it.
+**Why 1 ms.** It must resolve the fastest dynamics (converter current lag `Tg` = 10–20 ms, asset Q PI ~0.1 s). It also matches the PSCAD idea of a DLL at a multiple of the EMT step. The top model uses `ode1` (one evaluation per step). design.md section 11: switching from `ode4` to `ode1`, discrete whole-step delays and decimated logging made runs about 15 % faster with steady state unchanged and dip values within 0.7 MW. **Consequence:** `sim.Ts` is compile-time (A5). Changing it requires a recompile (or another Rapid Accelerator target), and `runSweep` with Fast Restart refuses a case set that changes it. Since 2026-12-02 a case may change it: the asset controllers follow it through `HPP_Ts`, and `deriveParameters` sets `p.ctrl.wt/pv/bess.Ts = p.sim.Ts` after the case is applied. `grid_machine` cases 12–15 use this to compare phasor steps of 1, 5, 10 and 50 ms (`net.phasorTs` and `sim.Ts` together). Going below 1 ms did not change the results, while coarser steps did, so 1 ms stays the agreed step.
 
 ### A2.3 `windTurbineParameters` → `p.wt`
 
@@ -803,15 +813,17 @@ Returned fields:
 
 ```matlab
 pDefault = HPP_parameters();
-Ts  = pDefault.ctrl.<c>.Ts;     % fixed sample time
+Ts  = pDefault.ctrl.<c>.Ts;     % fixed sample time (HPPC and plant controllers only)
 par = pDefault.ctrl.<c>.par;    % tunable parameters (model argument)
 N   = numel(par.share);         % plant controllers only: port width
 clear pDefault
 ```
 
+The asset controllers (`WT_ctrl`, `PV_ctrl`, `BESS_ctrl`) have no `Ts` in their workspace: they run at the global `HPP_Ts` (= `p.sim.Ts` of the run; `ctrlHeader.m`, `ctrlStep.m` in `utilities/build/private`).
+
 In `HPP.slx`, the Model block for the HPPC sets `par` to `p.ctrl.hppc.par`, and the plant controller blocks to `p.ctrl.<wppc|sppc|bessc>.par` (`setArg`, `utilities/build/buildHPP.m` ~lines 901, 988).
 
-**Assets: `ap`.** Each asset model has the model argument `ap` and a model workspace with `ap = pDefault.<type>.ap(1)` and `Tsim = pDefault.sim.Ts`. In `HPP.slx` instance k gets `p.<type>.ap(k)` (`buildHPP.m` ~line 1048: `setArg(..., "ap", sprintf("p.%s.ap(%d)", pl.t, k))`). Inside the asset model, the asset controller Model block gets `par = ap.ctrl` (~line 803). So an asset controller's `par` is passed through two levels: `p.<type>.ap(k).ctrl` → asset model `ap.ctrl` → controller `par`.
+**Assets: `ap`.** Each asset model has the model argument `ap` and a model workspace with `ap = pDefault.<type>.ap(1)`. (Until 2026-12-02 it also held `Tsim = pDefault.sim.Ts`; the asset models now take their rates from the global variables `HPP_Ts` and `HPP_Tconv`, A3.7.) In `HPP.slx` instance k gets `p.<type>.ap(k)` (`buildHPP.m` ~line 1048: `setArg(..., "ap", sprintf("p.%s.ap(%d)", pl.t, k))`). Inside the asset model, the asset controller Model block gets `par = ap.ctrl` (~line 803). So an asset controller's `par` is passed through two levels: `p.<type>.ap(k).ctrl` → asset model `ap.ctrl` → controller `par`.
 
 **Why this mechanism.**
 - *DLL interface.* The generated code of each controller will have exactly one parameter struct, `par`, which becomes the IEEE/CIGRE DLL's parameter list (design.md section 4).
@@ -899,11 +911,12 @@ This chapter explains how the Simulink models are made, which of them are genera
 
 #### What
 
-There are eleven model files:
+There were eleven model files at the time of writing; the table adds `HPP_Network.slx` (2026-12-02). (The PLL and FreqMeter models in `models/ctrl`, added later, are not covered here.)
 
 | File | Contents | Owner | Future DLL |
 |---|---|---|---|
-| `models/HPP.slx` | Top model: TSO sources, HPP controller, three plant subsystems with N asset instances each, network (two variants), logging | **generated** by `buildHPP()` on every call | no |
+| `models/HPP.slx` | Top model: TSO sources, HPP controller, three plant subsystems with N asset instances each, the `Network` block (a Subsystem Reference to `HPP_Network.slx`), logging | **generated** by `buildHPP()` when its sources changed (A3.2) | no |
+| `models/HPP_Network.slx` | The `Network` block as a subsystem file (since 2026-12-02): grid frequency and the network variants (nodal, Simscape) | **generated** by `buildNetworkModel` (called by `buildHPP()`) when its sources changed | no |
 | `models/ctrl/HPPC.slx` | HPP controller | hand-maintained source | yes |
 | `models/ctrl/WPPC.slx`, `SPPC.slx`, `BESSC.slx` | Plant controllers (WECC REPC_A structure), asset signals as vectors of width N | hand-maintained source | yes |
 | `models/ctrl/WT_ctrl.slx`, `PV_ctrl.slx`, `BESS_ctrl.slx` | Asset controllers (IEC 61400-27-1 Type 4A; WECC REEC_B; WECC REEC_C) | hand-maintained source | yes |
@@ -945,7 +958,7 @@ Until 2026-11-19 every model was generated: `buildHPP(All=true)` rebuilt them fr
 
 #### Consequences
 
-- Never open `HPP.slx` to "fix" something: the next `buildHPP()` (also run by the `model` task of Run Build) discards it. Change `buildHPP.m` instead.
+- Never open `HPP.slx` or `HPP_Network.slx` to "fix" something: the next build of that file discards it. Change the builder code in `utilities/build/` instead. Note that `buildHPP()` rebuilds a file only when its sources changed (A3.2), so a hand edit can survive for a while and then vanish at the next change of the builder; use `buildHPP(Rebuild=true)` to restore the generated state.
 - When you edit a controller or asset model, keep its ports exactly as in `modelInterfaces.m` and follow the expression rules (A3.10), then run `checkModels`.
 - The templates in `buildHPP.m` are now a record of how the models were first created, and a way to recreate a lost model. They are not guaranteed to stay in sync with hand edits (at the time of writing they are: see A3.12).
 
@@ -962,24 +975,32 @@ Until 2026-11-19 every model was generated: `buildHPP(All=true)` rebuilt them fr
 | `Only` | empty | With `All`: restrict creation/regeneration to these names (`"HPPC"`, `"WPPC"`, …, or `"WT_asset"`, `"PV_asset"`, `"BESS_asset"`). |
 | `Force` | `false` | Older option. Alone it errors (`buildHPP:overwrite`) with a message explaining that it would overwrite hand edits and that the explicit form is `buildHPP(All=true, Overwrite=true, Only=[...])`. With `Overwrite=true` it is accepted but adds nothing. |
 | `Strict` | `false` | Stop with an error if `checkModels` finds a problem (otherwise warn). |
+| `Rebuild` | `false` | Build even when the fingerprint says nothing changed (added 2026-12-02). With `Overwrite=true` it also regenerates named models whose builder is unchanged. |
+
+**Incremental build (since 2026-12-02).** `buildHPP` rebuilds a generated model only when its sources changed (`utilities/build/buildFingerprint.m`). The fingerprints are stored in `models/build_fingerprints.json`, one entry per model. The sources of a model are the code files of its builder (found with `requiredFilesAndProducts`, about 3–15 s, so only after a build), the layout JSON files that code reads (`models/layout`), the MATLAB release, and, for `HPP.slx` and `HPP_Network.slx`, the default parameters `HPP_parameters()`. Line endings are ignored. `HPP.slx` and `HPP_Network.slx` are checked and rebuilt independently, and `HPP.slx` is not rebuilt when only a controller or asset model changed (it refers to them by name and ports). With `Overwrite=true`, only the named controller and asset models whose builder changed are regenerated (`"Kept X.slx: its builder is unchanged..."` otherwise). A skipped build leaves the files untouched, so the Rapid Accelerator target and the referenced models' targets stay valid. With nothing changed `buildHPP()` takes about 0.2–1 s; a warm build takes about 7.4 s for `HPP_Network.slx` and 9.8 s for `HPP.slx`.
 
 Typical calls:
 
 ```matlab
-buildHPP()                                      % rebuild HPP.slx (the normal case)
+buildHPP()                                      % rebuild HPP.slx / HPP_Network.slx if their sources changed (the normal case)
+buildHPP(Rebuild=true)                          % build them anyway
 buildHPP(All=true)                              % also create missing controller/asset models
 buildHPP(All=true, Overwrite=true, Only="HPPC") % regenerate HPPC.slx from its template
 ```
 
-#### The top-level sequence (function `buildHPP`, lines 1–121)
+#### The top-level sequence (function `buildHPP`)
+
+The sequence below is the current one (2026-12-03). Each builder is now a file of its own in `utilities/build/` (`buildTop`, `buildNetworkModel`, `buildPllModel`, `buildFreqMeterModel`, `buildHppcCtrl`, `buildPlantCtrlRepc`, `buildWTCtrlType4A`, `buildReecCtrl`, `buildAsset`); helpers shared by several builders are in `utilities/build/private`.
 
 1. Validate the option combination (`Force` without `Overwrite`, `Overwrite` without `All`).
-2. Run `checkModels(Quiet=true)`. If it finds anything, run it again non-quietly so the report is printed (and errors when `Strict=true`), then warn `buildHPP:checkModels` that Rapid Accelerator will fall back to normal mode until the findings are fixed. The build itself continues: a finding does not prevent a normal-mode simulation.
-3. Resolve the folders from `currentProject().RootFolder` (`models/`, `models/ctrl`, `models/assets`; created if missing).
-4. `p = HPP_parameters()`. The build always uses the default parameters, so `HPP.slx` is built for the default N.
-5. Switch off the warning `Simulink:Engine:MdlFileShadowing` (restored by `onCleanup`), because rebuilding a model that already exists on the path triggers it.
-6. If `All=true`: loop over `controllerSpecs()` (controllers first, because asset models reference the asset controllers) and build each missing (or, with `Overwrite`, each selected) controller with its template: `buildHppcCtrl`, `buildWTCtrlType4A`, `buildPlantCtrlRepc` (WPPC, SPPC, BESSC), `buildReecCtrl` (PV_ctrl, BESS_ctrl). The generic `buildController` is the fallback branch, which no current name reaches. Then the asset models with `buildAsset("WT" | "PV" | "BESS")`.
-7. `buildTop(p, dirs.top)`: generate and save `HPP.slx`.
+2. Resolve the folders from `currentProject().RootFolder` (`models/`, `models/ctrl`, `models/assets`; created if missing).
+3. `p = HPP_parameters()`. The build always uses the default parameters, so `HPP.slx` is built for the default N.
+4. Switch off the warning `Simulink:Engine:MdlFileShadowing` (restored by `onCleanup`), because rebuilding a model that already exists on the path triggers it.
+5. If `All=true`: list the controller and asset models to create, in the order PLL, FreqMeter, controllers, assets (asset models reference the asset controllers). A missing model is always created; with `Overwrite`, a selected model is regenerated only when its fingerprint changed (or with `Rebuild=true`).
+6. Check the fingerprints of `HPP_Network` and `HPP` (skipped with `Rebuild=true` or a missing file). If nothing is to be built, return.
+7. Run `checkModels(Quiet=true)` (only when something is built). If it finds anything, run it again non-quietly so the report is printed (and errors when `Strict=true`), then warn `buildHPP:checkModels` that Rapid Accelerator will fall back to normal mode until the findings are fixed. The build itself continues: a finding does not prevent a normal-mode simulation.
+8. Build the listed controller and asset models with their templates, recording each fingerprint.
+9. If needed, `buildNetworkModel(p, dirs.top)`: generate and save `HPP_Network.slx`; then, if needed, `buildTop(p, dirs.top)`: generate and save `HPP.slx`. Each fingerprint is recorded after its build.
 
 New model files are added to the MATLAB project by `registerInProject` (that is where the `resources/project/*.xml` entries in some commits come from).
 
@@ -993,14 +1014,14 @@ Consequence: changing N (via `p.<type>.nFeeders` / `nPerFeeder`) requires `build
 
 #### Configuration set by the build
 
-`buildTop` (lines ~233–332) creates a new system `HPP` and sets:
+`buildTop` (now `utilities/build/buildTop.m`) creates a new system `HPP` and sets the settings below. Two later changes: the fixed step is now `HPP_Tnet` (`netSolverStep(p)`: `p.sim.Ts`, `p.net.phasorTs` with the Simscape phasor network, `p.net.emtTs` in EMT mode), and `SimscapeLogType = "none"` (2026-12-02): no Simscape log (simlog) is saved. The default ("all") logged every network variable at every step; a 60 s phasor run then took about 50 s longer and GBs of memory to save, and it made Rapid Accelerator runs slow and their results large. Only the logged output signals are saved; `runCase(..., LogFast=true)` still logs selected fast converter signals (in normal mode).
 
 | Setting | Value | Why |
 |---|---|---|
 | `SolverType`, `Solver` | Fixed-step, `ode1` | One derivative evaluation per step. The plant has few continuous states (converter current lags, SOC integrator); `ode1` instead of `ode4` was part of a ~15 % speed gain with steady state unchanged and dip values within 0.7 MW (design §11). |
 | `FixedStep` | `p.sim.Ts` (1 ms) | The base step of plant and asset controllers; all controller sample times must be integer multiples of it (asserted in `controllerParameters`). This mirrors PSCAD, where a controller DLL runs at a multiple of the EMT step (`simulationParameters.m`). |
 | `SolverMode` | `SingleTasking` | All rates run in one task; rate transitions between 1 ms, 20 ms and 100 ms need no extra rate-transition blocks for determinism. (inferred: the reason is not written down; single-tasking is the simple, deterministic choice for a simulation-only top model.) |
-| `Decimation` | `p.sim.logDecimation` (10) | Log every 10th step (10 ms) to save memory and time (design §11). |
+| `Decimation` | `p.sim.logDecimation` (1) | Log every step (1 ms); was 10 (every 10 ms, design §11). |
 | `StopTime` | `p.sim.Tstop` (60 s) | Overridden per run by `runCase` / `runSweep`. |
 | `SaveOutput`, `SignalLogging` | on | Root outports are saved to `out.yout` (the 17 logged signals). |
 | `AlgebraicLoopMsg` | `error` | Any algebraic loop stops compilation instead of being solved iteratively. This makes the one-step memories (A3.5) mandatory and keeps every step a fixed amount of work. |
@@ -1016,7 +1037,7 @@ The top level has six subsystems, left to right: `TSO`, `HPP controller`, `Wind 
 | `TSO` | `buildTSO` |
 | `HPP controller` | `buildHppcSub` |
 | `Wind plant`, `PV plant`, `BESS plant` | `buildPlantSub(sys, p, plants(i), i, offset)` with a running `offset` of global asset indices (wind assets first, then PV, then BESS) |
-| `Network` | `buildNetworkVariants` (Variant Subsystem with `Nodal` = `buildNetwork` and `Simscape` = `buildNetworkSimscape`) |
+| `Network` | at the time of writing `buildNetworkVariants` (Variant Subsystem with `Nodal` = `buildNetwork` and `Simscape` = `buildNetworkSimscape`); since 2026-12-02 a Subsystem Reference to `models/HPP_Network.slx`, built by `utilities/build/buildNetworkModel.m` (A3.6) |
 | `Logging` | `buildLogging` |
 
 The plants are described by a small struct array: title, tag (`wpp`, `spp`, `bess`), controller (`WPPC`, `SPPC`, `BESSC`), parameter field (`wppc`, …), asset type (`WT`, `PV`, `BESS`) and type field (`wt`, `pv`, `bess`).
@@ -1208,6 +1229,8 @@ The network and asset models have their own one-step memories as well: the netwo
 
 The physics of both network models is in B2. This section covers only the code structure.
 
+**Own file since 2026-12-02.** The `Network` block in `HPP.slx` is now a Subsystem Reference to `models/HPP_Network.slx`, generated by `utilities/build/buildNetworkModel.m`. The network functions described below (`buildNetworkVariants`, `buildNetwork`, `buildNetworkSimscape` and their helpers) moved out of `buildTop.m` into that file; the line numbers below are those of the old `buildHPP.m`. Helpers shared with `buildTop` moved to `utilities/build/private` (`currentPhasorBlock`, `freqMeterBlock`, `nameInputs`, `netBusElements`, `hideStructuralNames`, `rowInto`, `setPos`, `ctrlStep`). A file of its own is rebuilt only when its own sources change, not with every `HPP.slx` build (A3.2). It is compiled as part of `HPP` (not a referenced model): its blocks use the model workspace of `HPP` (`HPP_Tnet`, `HPP_f0`, `HPP_simscape`, ...) and `p`, the block paths stay `HPP/Network/...`, and it cannot be simulated on its own. It also holds the grid frequency (imposed or swing equation) and has a third output, the system frequency `f`.
+
 #### buildNetworkVariants (line ~2410)
 
 Creates `Network` as a Variant Subsystem (emptied with the `allVariants` filter as above), with three inports `I wpp`, `I spp`, `I bess` and two outports `network`, `POC meas`. Choices:
@@ -1222,7 +1245,7 @@ Creates `Network` as a Variant Subsystem (emptied with the `allVariants` filter 
 - network bus: `V_re`, `V_im` (all asset terminals, one step old), `P_plant`, `Q_plant` (3 × 1, W / var), `V_bus` (pu), `f` (pu, Step from `p.grid.fev`);
 - POC bus: `P_poc` (W), `Q_poc` (var), `V_poc` (pu).
 
-**Why a variant and not two models.** Both models are built from the same layout parameters; the Simscape one is the component-wise reference, the nodal one is fast (design §5). A variant keeps one `HPP.slx` and lets the choice be a run option. The network sits inside `HPP.slx` rather than in its own file, since its size depends on N and it is not a DLL (design §3).
+**Why a variant and not two models.** Both models are built from the same layout parameters; the Simscape one is the component-wise reference, the nodal one is fast (design §5). A variant keeps one `HPP.slx` and lets the choice be a run option. The network was first built inside `HPP.slx` rather than as a referenced model, since its size depends on N and it is not a DLL (design §3). Since 2026-12-02 it is a subsystem file (`HPP_Network.slx`, a Subsystem Reference, still compiled as part of `HPP`), only so that it is rebuilt apart from `HPP.slx`.
 
 #### buildNetwork: the nodal solver at the code level (line ~367)
 
@@ -1250,9 +1273,9 @@ Implementation details worth knowing:
 - R, L, C and transformer data are set as **run-time** parameters (`R_conf = "runtime"` etc.; `trBlock` sets `<param>_conf = "runtime"` for all its ratings), so they change without recompiling in normal mode with Fast Restart.
 - The transformer blocks include the magnetizing branch (`Rm`, `Xm`), needed in frequency-and-time mode; the nodal model has the same branch as a shunt (B2).
 - The library Transmission Line (Three-Phase) block is avoided (a non-physical 100 Hz power ripple in this mode, comment in `piBlock` and design §5); unit transformers are series R-L because real transformer blocks made the network 3.5 times slower (design §5).
-- The Simscape network does not work in Rapid Accelerator: its data and grid source are fixed when the program is built, so `rapidTarget` refuses it and runs it in normal mode (design §13).
+- Rapid Accelerator works with the Simscape network (phasor and EMT) since 2026-11-25. Until then its data and grid source were fixed when the program was built, so `rapidTarget` refused it (design §13). The cause was that `p` fed Simscape compile-time values; these now come from the model-workspace variables of `variantVars` (`HPP_Tnet`, `HPP_f0`, ...), and everything else in `p` stays tunable. `rapidTarget` has no Simscape fallback any more (B2.6).
 
-**Consequence for layout changes.** The Simscape choice is drawn for one specific feeder layout. Changing `nFeeders` / `nPerFeeder` therefore needs `buildHPP()` even if N stays the same (e.g. PV 2 × 1 → 1 × 2). `checkModelBuild` compares only N, so it would not catch this (inferred from the code: `buildInfo` stores only the three N). The nodal choice reads its node structure from `p.net.solver` at compile time and is not affected.
+**Consequence for layout changes.** The Simscape choice is drawn for one specific feeder layout. Changing `nFeeders` / `nPerFeeder` therefore needs `buildHPP()` even if N stays the same (e.g. PV 2 × 1 → 1 × 2). `checkModelBuild` compares only N, so it would not catch this (inferred from the code: `buildInfo` stores only the three N). `buildHPP()` itself does notice a changed default layout, because the default parameters are part of the fingerprint of `HPP.slx` and `HPP_Network.slx` (A3.2). The nodal choice reads its node structure from `p.net.solver` at compile time and is not affected.
 
 ### A3.7 Model references, sample times and model arguments
 
@@ -1273,11 +1296,12 @@ A Model block in `HPP.slx` refers to another `.slx` file (a *referenced model*).
 |---|---|---|---|
 | HPPC | `HPPC.slx` | 0.1 s | model workspace: `pDefault.ctrl.hppc.Ts` |
 | Plant controllers | `WPPC`, `SPPC`, `BESSC` | 20 ms | `pDefault.ctrl.<c>.Ts` (`plantCtrl` in `controllerParameters`) |
-| Asset controllers | `WT_ctrl`, `PV_ctrl`, `BESS_ctrl` | 1 ms (= `p.sim.Ts`) | `pDefault.ctrl.<t>.Ts` (`assetCtrl(p.sim.Ts, …)`) |
-| Asset models | `<TYPE>_asset` | inherited (inports `SampleTime = -1`); configuration step `Tsim = pDefault.sim.Ts` | model workspace |
-| Top model, links, network | `HPP.slx` | `p.sim.Ts` = 1 ms | `p` |
+| Asset controllers | `WT_ctrl`, `PV_ctrl`, `BESS_ctrl` | 1 ms (= `p.sim.Ts` of the run) | global variable `HPP_Ts` (`variantVars`, set per run by `setVariants`; default in `projectStartup.m`) |
+| PLL and FreqMeter models | `PLL`, `PLL_asset`, `FreqMeter` | `HPP_Ts` | global variable `HPP_Ts` (`pllModelHeader`) |
+| Asset models | `<TYPE>_asset` | inherited (inports `SampleTime = -1`); configuration step `HPP_Tconv` (the network step, `netSolverStep`) | global variables |
+| Top model, links, network | `HPP.slx` | `HPP_Tnet` = `netSolverStep(p)`: `p.sim.Ts` = 1 ms (nodal), `p.net.phasorTs` (Simscape phasor), `p.net.emtTs` (EMT) | model workspace of `HPP`, set per run |
 
-The controller models are configured `FixedStepDiscrete` with `FixedStep = Ts`; their inports have `SampleTime = Ts`, so the whole model runs at `Ts`. The asset models are configured `ode4` with `FixedStep = Tsim` for standalone use; inside `HPP.slx` the top model's solver (`ode1`) integrates their continuous states (inferred: in a model-reference hierarchy the top model's solver is used). `controllerParameters` asserts that every `ctrl.<c>.Ts` is an integer multiple of `sim.Ts`.
+The HPPC and plant controller models are configured `FixedStepDiscrete` with `FixedStep = Ts` and inports at `Ts`, so the whole model runs at `Ts`. The asset controllers use `HPP_Ts` in the same places (`FixedStep`, inports, lags; `ctrlHeader.m`, `ctrlStep.m`, `lagBlk.m`), and the converter control passes its outputs to them through Rate Transitions to `HPP_Ts` (`converterControl.m`). Before 2026-12-02 the asset controllers used `Ts` from their workspace and the asset models had a workspace variable `Tsim = pDefault.sim.Ts`; both were fixed by the defaults, so a case could not change `sim.Ts`. Now a case can (A2.2). The asset models are configured `ode4` for standalone use; inside `HPP.slx` the top model's solver (`ode1`) integrates their continuous states (inferred: in a model-reference hierarchy the top model's solver is used). `deriveParameters` sets `p.ctrl.wt/pv/bess.Ts = p.sim.Ts` after every case change and asserts that every `ctrl.<c>.Ts` is an integer multiple of `sim.Ts` (error id `deriveParameters:rate`); `controllerParameters` does the same for the defaults.
 
 The rates and delays are typical values (design §6). Why 100 ms / 20 ms / 1 ms: a slow coordinating controller, faster vendor plant controllers, and asset controllers at the simulation step as a stand-in for the converter control (design §2, §6; the exact values are typical, not from a specific project).
 
@@ -1303,7 +1327,7 @@ par = pDefault.ctrl.hppc.par;   % tunable parameters (model argument)
 clear pDefault
 ```
 
-Plant controllers add `N = numel(par.share);` (their vector port width). Asset models define `ap = pDefault.<t>.ap(1)` and `Tsim = pDefault.sim.Ts`.
+Plant controllers add `N = numel(par.share);` (their vector port width). The asset controllers have no `Ts` line (they run at `HPP_Ts`). Asset models define only `ap = pDefault.<t>.ap(1)` (the former `Tsim` was removed on 2026-12-02).
 
 **Why.** Each model must also run and generate code on its own, without `HPP.slx` or a base-workspace `p` (commit `467b5f2`: "Sample time Ts and the standalone default par come from the model workspace, computed from HPP_parameters(), so the controller also runs and generates code on its own"). The defaults also give the argument its size and type, which Simulink needs to compile the model.
 
@@ -1312,7 +1336,7 @@ Plant controllers add `N = numel(par.share);` (their vector port width). Asset m
 #### Consequences
 
 - `par` and `ap` are tunable: they change between runs without recompiling, including in Rapid Accelerator, as long as block parameters that use them follow the expression rule (A3.10).
-- `Ts`, the per-unit bases and the plant controllers' `N` are **not** arguments. They come from `HPP_parameters()` defaults through the model workspace (design §4: "base and `Ts` not tunable"). A case set that changes `ctrl.hppc.Ts` would not change the HPPC's rate (inferred from the code: `Ts` is read from `pDefault`, not from the run's `p`). To change a rate, change the default in `controllerParameters`.
+- `Ts`, the per-unit bases and the plant controllers' `N` are **not** arguments. For the HPPC and the plant controllers, `Ts` comes from the `HPP_parameters()` defaults through the model workspace (design §4: "base and `Ts` not tunable"). A case set that changes `ctrl.hppc.Ts` would not change the HPPC's rate (inferred from the code: `Ts` is read from `pDefault`, not from the run's `p`). To change those rates, change the default in `controllerParameters`. The asset controllers are the exception: they run at `HPP_Ts`, which follows the run's `p.sim.Ts` (a compile-time value, not an argument).
 - The plant controllers' port width `N` follows `numel(par.share)` of the defaults, so it updates by itself when the default N changes; the DLL is built for one N (design §3).
 - `docs/design.md` §3 says that changing N "means rerunning `buildHPP(All=true)`". From the code, `buildHPP()` is enough, because the controllers' `N` is recomputed from the defaults whenever the model workspace is loaded; `All=true` would only create missing models (inferred). The `buildHPP.m` header and README say `buildHPP`.
 
@@ -1378,7 +1402,7 @@ The code comment notes that derived values (tan φ, mode flags, mode-dependent g
 - `buildWTCtrlType4A(folder)` (line ~1730), IEC 61400-27-1 Type 4A: *Measurement and dip detection* (lags `Tufilt`, `Tpfilt`, `Tqfilt`; `U floor` with `Vmin`; `dip` = U < `udip`; the filtered P is terminated, since Type 4A has no P loop); *P control type 4A* (dynamic saturation by `P_wind_avail`, rate limit `dpmaxp4A`, lag `Tpordp4A`, divide by U); *Q control* (open loop q/U plus PI `kpq kiq` switched by `par.MqG1`, frozen in a dip; dip current `Kqv·(uref0 − U)` limited by `iqH1`); *Current limitation* (MATLAB Function, P priority normally, Q priority in a dip). Output `P_avail = P_wind_avail`.
 - `buildReecCtrl(type, folder)` (line ~1826), PV_ctrl (REEC_B) and BESS_ctrl (REEC_C): *Voltage filter and dip detection* (`Trv`, `Vmin`, `Vdip`, `Vup`); *P path* (limits 0…`P_pv_avail` or ±`Pmax`, ramp `dPmax`/`dPmin`, lag `Tpord`, divide by V); *Q path* (Q/V plus PI `Kqp Kqi` switched by `Qflag`, frozen in a dip, lag `Tiq`, injection `Kqv` with deadband `dbd1/2` and limits `Iqh1/Iql1`); *Current limit logic* (MATLAB Function, `PQflag`, BESS SOC limits). `P_avail` = available PV power or the BESS `Pmax`.
 
-**Asset model template `buildAsset(type, folder)`** (line ~755): configuration `ode4`, `FixedStep = Tsim`; model workspace `ap`, `Tsim`; `ParameterArgumentNames = "ap"`. Inputs `P_set`, `Q_set`, `V_re`, `V_im` (+ `P_wind_avail` / `P_pv_avail`), sample time inherited. Areas: *Terminal measurements* (MATLAB Function `terminal` → `V_term`; Memory `P meas`, `Q meas`); *Asset controller* (Model block `ctrl` → `<TYPE>_ctrl`, argument `par = ap.ctrl`); *Generator system / Converter* (WT: rate limits `dipmax` (rise only), `diqmax`, `contLag` `Tg`; PV/BESS: REGC_A rate limits `Rrpwr`, `Iqrmax/Iqrmin`, `contLag` `Tg`, MATLAB Function `LVPL LVACM`; then MATLAB Function `generator`: current source aligned with the terminal voltage, $I = (i_p - j i_q)\,V/|V|$, $P = |V| i_p$, $Q = |V| i_q$); *Battery energy* (BESS: Gain `-ap.kSOC` → Integrator with initial `ap.SOC0`). Outputs `P`, `Q`, `P_avail`, `I_re`, `I_im` (+ `SOC`).
+**Asset model template `buildAsset(type, folder)`** (line ~755 at the time of writing; now `utilities/build/buildAsset.m`): configuration `ode4`, `FixedStep = Tsim` then, now `FixedStep = HPP_Tconv`; model workspace `ap` (and `Tsim` until 2026-12-02); `ParameterArgumentNames = "ap"`. The current template also adds the converter control (PLL, current loop, modulation), not described here. Inputs `P_set`, `Q_set`, `V_re`, `V_im` (+ `P_wind_avail` / `P_pv_avail`), sample time inherited. Areas: *Terminal measurements* (MATLAB Function `terminal` → `V_term`; Memory `P meas`, `Q meas`); *Asset controller* (Model block `ctrl` → `<TYPE>_ctrl`, argument `par = ap.ctrl`); *Generator system / Converter* (WT: rate limits `dipmax` (rise only), `diqmax`, `contLag` `Tg`; PV/BESS: REGC_A rate limits `Rrpwr`, `Iqrmax/Iqrmin`, `contLag` `Tg`, MATLAB Function `LVPL LVACM`; then MATLAB Function `generator`: current source aligned with the terminal voltage, $I = (i_p - j i_q)\,V/|V|$, $P = |V| i_p$, $Q = |V| i_q$); *Battery energy* (BESS: Gain `-ap.kSOC` → Integrator with initial `ap.SOC0`). Outputs `P`, `Q`, `P_avail`, `I_re`, `I_im` (+ `SOC`).
 
 #### The MATLAB Function block pattern
 
@@ -1430,7 +1454,9 @@ Port dimensions and data types are not part of `modelInterfaces` and are not che
 
 `T = checkModels(Models=…, Strict=…, Root=…, Quiet=…)` checks the hand-maintained models and returns a table with columns `Model`, `Check`, `Block`, `Detail`, `Fix`, one row per finding. Options: `Models` restricts the list; `Strict` errors on any finding (`checkModels:findings`); `Root` checks a copy under `<Root>/ctrl` and `<Root>/assets` (used to test the checker on deliberately broken copies); `Quiet` suppresses the printed report. Models that do not exist yet are skipped.
 
-It runs at the start of `buildHPP` (warning, error with `Strict`), at the start of a Rapid Accelerator build in `rapidTarget` (a finding makes Rapid Accelerator fall back to normal mode with the reason), and as the `check` task of Run Build (`checkModels(Strict=true)`).
+It runs in `buildHPP` when something is to be built (warning, error with `Strict`), at the start of a Rapid Accelerator build in `rapidTarget` (a finding makes Rapid Accelerator fall back to normal mode with the reason), and as the `check` task of Run Build (`checkModels(Strict=true)`).
+
+**Cache (since 2026-12-02).** A clean result is remembered per machine in `hpp_checkmodels.mat` in the Simulink cache folder (`work/`). The key is the bytes of the model files, `checkModels.m`, `modelInterfaces.m`, the parameter field paths and the MATLAB release. While the key is the same, the next call returns at once (about 0.08 s) instead of loading every model again (about 25 s warm, 68 s cold). Findings are never cached, so they are reported every time. The cache is not used with the `Root` option.
 
 #### How it reads models without opening windows
 
@@ -1455,7 +1481,7 @@ Verification recorded in `4a15dea`: no findings on the current models; three del
 
 ### A3.11 scripts/checkModelBuild.m
 
-`checkModelBuild(p)` loads `HPP`, reads `buildInfo` from its model workspace and errors if it is missing (`checkModelBuild:noInfo`: "Rebuild it with buildHPP") or if `[p.wt.N, p.pv.N, p.bess.N]` differs from the stored counts (`checkModelBuild:mismatch`, with both sets of numbers). `runCase` and `runSweep` call it before every run.
+`checkModelBuild(p)` loads `HPP`, reads `buildInfo` from its model workspace and errors if it is missing (`checkModelBuild:noInfo`: "Rebuild it with buildHPP") or if `[p.wt.N, p.pv.N, p.bess.N]` differs from the stored counts (`checkModelBuild:mismatch`, with both sets of numbers). Since 2026-12-02 it also warns (`checkModelBuild:outdated`) when the build code or layout files of `HPP.slx` or `HPP_Network.slx` changed since the last build, or when a file has no fingerprint yet (`buildFingerprint("codeChanged", ...)`; parameters are not compared, since every run passes its own). `runCase` and `runSweep` call it before every run.
 
 **Why.** `HPP.slx` contains one Model block per asset instance for the N it was built with. Case sets cannot change N, and a run with the wrong structure might not fail loudly (the Selectors would index into vectors of another width, or the network solver data would not match). This check stops it with a clear message.
 
@@ -1467,7 +1493,7 @@ Checked for this handbook by reading the `.slx` archives (Python `zipfile`, no M
 
 - **MATLAB Function code.** Every line of every MATLAB Function block in all eleven `.slx` files (HPPC 7 blocks, plant controllers 2–3, asset controllers 1, asset models 2–3, the network's `solve`, `current` and `phasor` blocks) appears verbatim in the corresponding template string in `buildHPP.m`. No hand edits of code exist yet.
 - **Block parameter expressions.** All parameter values that reference `par`, `ap` or `p` in the saved models are expressions the templates produce (for example `1 - Ts/par.Tp` from `lagBlk`, `1/(ap.gen.Tg)` from `contLag`).
-- **Configuration and workspaces.** Controllers: `FixedStepDiscrete`, `FixedStep = Ts`, `ParameterArgumentNames = par`, MATLAB-code model workspace as in `ctrlHeader`. Assets: `ode4`, `FixedStep = Tsim`, `ap`. `HPP.slx`: `ode1`, `FixedStep = p.sim.Ts`, `Decimation = p.sim.logDecimation`, `AlgebraicLoopMsg = error`.
+- **Configuration and workspaces** (as checked on 19 Nov 2026). Controllers: `FixedStepDiscrete`, `FixedStep = Ts`, `ParameterArgumentNames = par`, MATLAB-code model workspace as in `ctrlHeader`. Assets: `ode4`, `FixedStep = Tsim`, `ap`. `HPP.slx`: `ode1`, `FixedStep = p.sim.Ts`, `Decimation = p.sim.logDecimation`, `AlgebraicLoopMsg = error`. Since 2026-12-02 the asset controllers use `FixedStep = HPP_Ts`, the asset models `FixedStep = HPP_Tconv` without `Tsim`, and `HPP.slx` `FixedStep = HPP_Tnet` (A3.7).
 - **HPP.slx structure.** 9 Model blocks in the default layout (2 WT, 2 PV, 1 BESS assets plus four controllers), 44 delay variants (`HPP_delays == 1/2`), one network variant pair (`HPP_network == 1/2`), consistent with the builders.
 
 Stale text in `buildHPP.m` (comments, not behaviour): the header's "inports -> one MATLAB Function block logic -> outports"; "stage 1: placeholder logic" on `controllerSpecs`; "created only if missing unless Force=true" on `buildController` and `buildAsset` (now `Overwrite`); `makeLink`'s "(communication delay, variable length p.comm.steps.<name>)" (now fixed or variable by variant); `buildTSO`'s "constants for now". Docs: design §4.3 lists `omega_gen` (4B) as a WT input, which is not a port (future option); design §4.1 lists "`Q_ref` or `V_ref` from TSO", while `V_ref` is a parameter (`p.hppc.Vref`), not a port; design §3 says `buildHPP(All=true)` is needed after changing N, while `buildHPP()` suffices (A3.7).
@@ -1509,7 +1535,7 @@ Consequences for development now: keep new controller logic within the interface
 7. Write `buildNetwork` (masked, `net` non-tunable in the MATLAB Function, numbers as tunable Constants, one-step-old voltages), `buildNetworkSimscape` and its block helpers, and `buildNetworkVariants` (choices on `HPP_network`).
 8. Write `buildTSO`, `buildHppcSub` (groups per bus, links per port, BESS port mapping), `buildPlantSub` (controller, links, N asset rows with Selectors by global index, Muxes, measurement bus, `SOC_plant`), `buildLogging` and `logSignalNames`.
 9. Write `buildTop`: solver ode1, fixed step `p.sim.Ts`, single-tasking, decimation, `AlgebraicLoopMsg = error`; place blocks by ports; lines forward, Goto/From backward; root outports; `buildInfo`, `HPP_network`, `HPP_delays` in the model workspace; save.
-10. Write `buildHPP` itself: option checks, `checkModels` at the start, controllers before assets, never overwrite without `All=true, Overwrite=true`, then `buildTop`.
+10. Write `buildHPP` itself: option checks, controllers before assets, never overwrite without `All=true, Overwrite=true`, a fingerprint per generated model (`buildFingerprint`, `models/build_fingerprints.json`) so unchanged models are skipped, `checkModels` only when something is built, then `buildNetworkModel` (`HPP_Network.slx`) and `buildTop` (`HPP.slx`), each only when its sources changed.
 11. Write `scripts/checkModels.m` (load without UI, port / expression / field checks, table and report, `Strict`) and `scripts/checkModelBuild.m` (compare `buildInfo` with `p`), and call them from `buildHPP`, `rapidTarget`, `runCase`, `runSweep` and the Run Build `check` task.
 12. Verify: `checkModels()` reports nothing; `buildHPP()` leaves the ten source models unchanged; a nominal run gives the reference results (chapter B7).
 
@@ -2075,11 +2101,11 @@ The whole model is a positive-sequence phasor ("RMS") model:
 
 #### What
 
-`simulationParameters`: `sim.Ts = 1e-3` s (base fixed step), `sim.Tstop = 60` s (case sets often set 70 or 90 or 120 s), `sim.logDecimation = 10` (log every 10 ms).
+`simulationParameters`: `sim.Ts = 1e-3` s (base fixed step), `sim.Tstop = 60` s (case sets often set 70 or 90 or 120 s), `sim.logDecimation = 1` (log every step; was 10, every 10 ms).
 
 `buildTop` sets on `HPP.slx`: `SolverType` Fixed-step, `Solver` `ode1` (forward Euler, one derivative evaluation per step), `FixedStep` `p.sim.Ts`, `SolverMode` SingleTasking, `Decimation` `p.sim.logDecimation`, `AlgebraicLoopMsg` `error`.
 
-The continuous states in the model are few: the converter current lags (`contLag`: gain 1/Tg and an Integrator), and the BESS SOC integrator, all in the asset models. The controllers are discrete (`FixedStepDiscrete` in their own models, sample time `Ts`). The asset controllers run at the simulation step (`assetCtrl(p.sim.Ts, ...)`), the plant controllers at 20 ms, the HPPC at 100 ms (chapter B6). `controllerParameters` asserts that every controller `Ts` is an integer multiple of `sim.Ts`.
+The continuous states in the model are few: the converter current lags (`contLag`: gain 1/Tg and an Integrator), and the BESS SOC integrator, all in the asset models. The controllers are discrete (`FixedStepDiscrete` in their own models, sample time `Ts`). The asset controllers run at the simulation step of the run (global `HPP_Ts` = `p.sim.Ts`; `deriveParameters` sets `p.ctrl.wt/pv/bess.Ts = p.sim.Ts`), the plant controllers at 20 ms, the HPPC at 100 ms (chapter B6). `deriveParameters` asserts that every controller `Ts` is an integer multiple of `sim.Ts` (`deriveParameters:rate`).
 
 #### Why
 
@@ -2092,12 +2118,13 @@ The continuous states in the model are few: the converter current lags (`contLag
 
 - Making the asset models fully discrete (discrete current lags and SOC): no speed gain, and P during a dip moved by 2–3 MW, so it was not kept (`docs/design.md` section 11).
 - A smaller step would remove the single-step spikes at dip clearing (`docs/design.md` open points), at proportionally higher run time. Not done.
+- Other phasor steps (2026-12-02, `grid_machine` cases 12–15: 1, 5, 10 and 50 ms, `net.phasorTs` and `sim.Ts` together, possible since the asset rates follow `sim.Ts`): steps coarser than 1 ms changed the results, and going below 1 ms did not. 1 ms stays the agreed step.
 
 #### Consequences
 
-- `sim.Ts` is a compile-time value (part of the compile signature for Fast Restart and the Rapid Accelerator target, chapter A5). Changing it changes the asset controller rate and every delay length in steps.
-- Every controller `Ts` and every delay must be a multiple of `sim.Ts` (`controllerParameters` asserts the first; `deriveParameters` rounds the delays to whole steps).
-- The asset models store `ode4` as their own solver for standalone use (`buildAsset`), but as referenced models they run with the top model's `ode1`.
+- `sim.Ts` is a compile-time value (part of the compile signature for Fast Restart and the Rapid Accelerator target, chapter A5). Changing it changes the asset controller rate (through `HPP_Ts`) and every delay length in steps. A case may change it; the HPPC and plant controller rates stay at their defaults.
+- Every controller `Ts` and every delay must be a multiple of `sim.Ts` (`deriveParameters` asserts the first, error `deriveParameters:rate`, and rounds the delays to whole steps).
+- The asset models store `ode4` as their own solver for standalone use (`buildAsset`, fixed step `HPP_Tconv`), but as referenced models they run with the top model's `ode1`.
 
 ### B1.6 Sign conventions
 
@@ -2190,13 +2217,13 @@ The reason: in real HPPs, vendors supply their assets together with their own pl
 
 This chapter covers the electrical network between the converters and the grid: the nodal phasor solver (default), how the converters couple to it, the measurement points, the grid Thevenin equivalent and the grid events. It then covers the alternative Simscape Electrical network in frequency-and-time mode, its validation against the nodal model, and the known numerical artefacts.
 
-Sources: `params/networkParameters.m`, `params/gridParameters.m`, `params/networkSolverData.m`, `params/deriveParameters.m`, `utilities/build/buildHPP.m` (functions `buildNetworkVariants` ~line 2410, `buildNetwork` ~line 367, `buildNetworkSimscape` ~line 2439, `trBlock`, `piBlock`, `meterBlock`, `vMeterBlock`, `convBlock`, `phasorBody`, `buildAsset`, `buildTSO`), `scripts/networkCode.m`, `experiments/simscapeGrid/ftGridTest.m`, `docs/design.md` sections 5, 8, 10, 11, 13, commits `54bf4da`, `8a6d58d`, `08685a1`, `fb180ee`, the memory note "grid-simscape-ft".
+Sources: `params/networkParameters.m`, `params/gridParameters.m`, `params/networkSolverData.m`, `params/deriveParameters.m`, `utilities/build/buildHPP.m` (functions `buildNetworkVariants` ~line 2410, `buildNetwork` ~line 367, `buildNetworkSimscape` ~line 2439, `trBlock`, `piBlock`, `meterBlock`, `vMeterBlock`, `convBlock`, `phasorBody`, `buildAsset`, `buildTSO`), `scripts/networkCode.m`, `experiments/simscapeGrid/ftGridTest.m` (removed 2026-12-03), `docs/design.md` sections 5, 8, 10, 11, 13, commits `54bf4da`, `8a6d58d`, `08685a1`, `fb180ee`, the memory note "grid-simscape-ft".
 
 ### B2.1 Overview: two network models in one Variant Subsystem
 
 #### What
 
-The `Network` block in `HPP.slx` is a Variant Subsystem (`buildNetworkVariants`). A *Variant Subsystem* holds several alternative implementations ("choices") with the same ports; a variant control expression selects which one is active. The two choices:
+The `Network` block in `HPP.slx` is a Variant Subsystem (`buildNetworkVariants`). (Since 2026-12-02 the variant sits inside `models/HPP_Network.slx`, which the `Network` block references as a Subsystem Reference; see A3.6.) A *Variant Subsystem* holds several alternative implementations ("choices") with the same ports; a variant control expression selects which one is active. The two choices:
 
 | Choice | Variant control | Implementation |
 |---|---|---|
@@ -2468,7 +2495,7 @@ From `docs/design.md` section 5 and commit `8a6d58d`, default layout, both model
 
 #### Why it is slower
 
-Measured run times (60 s nominal case): about 40 s per further run with Fast Restart at first (`docs/design.md` section 11), 107–127 s per case in normal mode in the later Rapid Accelerator test (section 13; the reason for the difference "is not measured yet", section 10). `scripts/networkCode.m` says "about 5 times slower". The nodal model's network costs one 13 × 13 complex product per step; Simscape solves a three-phase physical network with a state per inductor and capacitor, sensors and Simulink–PS converters, through its own solver (inferred explanation). Measurements from the standalone tests (memory note, `experiments/simscapeGrid/ftGridTest.m`):
+Current figures (2026-12-02, Rapid Accelerator, Simscape logging off): about 38–40 s per 60 s case with the Simscape phasor network, against about 1.5–2 s per 60 s case with the nodal network. Earlier measurements, kept as history: about 40 s per further run in normal mode with Fast Restart at first (`docs/design.md` section 11); 107–127 s per case in normal mode in the Rapid Accelerator test of 2026-11-19 (section 13); 150–180 s per 60 s phasor case in Rapid Accelerator on 2026-11-25, before the Simscape log was switched off. `scripts/networkCode.m` says "about 5 times slower"; in Rapid Accelerator the current figures give about 20 times. The nodal model's network costs one 13 × 13 complex product per step; Simscape solves a three-phase physical network with a state per inductor and capacitor, sensors and Simulink–PS converters, through its own solver (inferred explanation). Measurements from the standalone tests (memory note, `experiments/simscapeGrid/ftGridTest.m`; the test script and its models were removed on 2026-12-03, the results are kept here):
 
 - 5 converters: 2.3 s per simulated second (0.61 s with `DoFixedCost` on and `MaxNonlinIter` 1, identical results); 20 converters ran out of memory (16 GB machine).
 - Unit transformers as transformer blocks: 1.13 s per simulated second against 0.32 s with series R-L at 33 kV (same P/Q within 0.4 MW); in HPP the network was 3.5 times slower with real transformer blocks (`docs/design.md` section 5).
@@ -2484,9 +2511,11 @@ Measured run times (60 s nominal case): about 40 s per further run with Fast Res
 - Dips can be made with Fault (Three-Phase) and a temporal fault; HPP instead modulates the source magnitude, like the nodal model.
 - Do not set `SimulationCommand` to `stop` on HPP while it is terminating: that left all referenced models stuck "being compiled" until a MATLAB restart.
 
-#### Why it cannot run in Rapid Accelerator
+#### Rapid Accelerator: first refused, works since 2026-11-25
 
-Measured (`docs/design.md` section 13): the target builds (167 s) and the nominal case matches normal mode (1e-12), but other cases (dip 0.5, SCR 3) silently gave the nominal results: no dip, V_poc stayed at 1.0048 (the SCR 10 value) instead of 0.9880. The Simscape network's data and grid source are fixed when the program is built. Rebuilding per case (167 s) would be slower than normal mode. `rapidTarget` therefore refuses the Simscape network, and `runCase` / `runSweep` fall back to normal mode with Fast Restart (chapter A5).
+History (`docs/design.md` section 13, 2026-11-19): the target built (167 s) and the nominal case matched normal mode (1e-12), but other cases (dip 0.5, SCR 3) silently gave the nominal results: no dip, V_poc stayed at 1.0048 (the SCR 10 value) instead of 0.9880. The Simscape network's data and grid source were fixed when the program was built, and rebuilding per case (167 s) would have been slower than normal mode. `rapidTarget` therefore refused the Simscape network at the time, and `runCase` / `runSweep` fell back to normal mode with Fast Restart.
+
+Current state: the cause was `p` itself. When `p` feeds any Simscape compile-time value (the local solver step, the rated frequency, the Simscape clocks' sample times), Simulink ignores the whole `p` in Rapid Accelerator. These values now come from the variables of `variantVars` (`HPP_Ts`, `HPP_Tnet`, `HPP_f0`); everything else stays in `p` and is tunable (design.md 14.7, work package A). Rapid Accelerator now works with the Simscape network in phasor and EMT mode (dip, SCR 3 and a phase jump in Rapid against normal mode differ by at most 1.4e-5). `rapidTarget` has no Simscape fallback any more; it falls back to normal mode only when no C compiler is selected, when `checkModels` has findings, or when the build fails. An interrupted build (Ctrl-C) is not remembered as a failure, so the next run builds again. `runCase(..., LogFast=true)` runs in normal mode.
 
 #### Why it is kept
 
@@ -2669,17 +2698,17 @@ p.bess.ap = repmat(struct("ctrl", p.ctrl.bess.par, "gen", p.bess.wecc.gen, ...
 | `ap.SOC0` | – | – | `p.bess.SOC0` | SOC integrator initial condition |
 | `ap.kSOC` | – | – | `Pbase / Eunit` [1/s] | SOC integrator gain |
 
-`HPP.slx` sets instance k to `p.<type>.ap(k)` (`setArg(..., "ap", sprintf("p.%s.ap(%d)", pl.t, k))`). The model workspace of each asset model holds a default for standalone use: `ap = HPP_parameters().<type>.ap(1)` and `Tsim = p.sim.Ts` (the default `src` in `modelInterfaces` is `"wt.ap(1)"` etc.).
+`HPP.slx` sets instance k to `p.<type>.ap(k)` (`setArg(..., "ap", sprintf("p.%s.ap(%d)", pl.t, k))`). The model workspace of each asset model holds a default for standalone use: `ap = HPP_parameters().<type>.ap(1)` (until 2026-12-02 also `Tsim = p.sim.Ts`; the rates now come from the global variables `HPP_Ts` and `HPP_Tconv`) (the default `src` in `modelInterfaces` is `"wt.ap(1)"` etc.).
 
 - **Why one struct with the controller inside:** all instances are identical today, but per-instance values are "not planned, but kept possible" (design.md section 9): different turbine types in one plant only need different values in `ap(k)`; the model does not change.
 - **Tunability rule:** compiled code (accelerator, Rapid Accelerator, the later DLLs) keeps a block parameter that uses `par` or `ap` tunable only if it is simple arithmetic (+ − × ÷ and field access). That is why the WT controller uses a derived flag `par.MqG1 = double(MqG == 1)` from `controllerParameters`, and why the converter lags are built from a gain `1/(ap.gen.Tg)` and an integrator instead of a Transfer Fcn with denominator `[ap.gen.Tg 1]` (design.md section 13; commit `ee3b136`). Code inside MATLAB Function blocks is exempt, so `ap.gen.Lvpl1` etc. can be used freely in the LVPL function.
 
 #### Sample times and solver
 
-- **Asset controllers run at 1 ms**, the simulation step: `controllerParameters` sets `ctrl.wt.Ts = ctrl.pv.Ts = ctrl.bess.Ts = p.sim.Ts` (= 1e-3 s). The controller models are fixed-step discrete (`Solver = FixedStepDiscrete`, `FixedStep = Ts`), and all their inports have `SampleTime = Ts`. Their filters and PIs are discrete blocks.
-- **Why 1 ms:** design.md section 6 lists asset controllers at "1 ms (= sim step)". In PSCAD the controller DLL runs at a multiple of the plant time step (`simulationParameters.m`: "This mirrors PSCAD, where the controller DLL runs at a..."); `controllerParameters` asserts that every `Ts` is an integer multiple of `p.sim.Ts`. Converter controls are the fastest level, so they run at the plant step (inferred).
+- **Asset controllers run at 1 ms**, the simulation step: `deriveParameters` sets `ctrl.wt.Ts = ctrl.pv.Ts = ctrl.bess.Ts = p.sim.Ts` (= 1e-3 s by default) after every case change. The controller models are fixed-step discrete (`Solver = FixedStepDiscrete`, `FixedStep = HPP_Ts`), and all their inports have `SampleTime = HPP_Ts`, where `HPP_Ts` is a global variable set to the run's `p.sim.Ts` (`variantVars`, `setVariants`; `ctrlStep.m`, `ctrlHeader.m`, `lagBlk.m`). The PLL models (`pllModelHeader.m`) and the outputs of the converter control (Rate Transitions in `converterControl.m`) use `HPP_Ts` too. So a case may change `sim.Ts` (A2.2). Until 2026-12-02 these used `Ts` from the model workspace (the default 1 ms). Their filters and PIs are discrete blocks.
+- **Why 1 ms:** design.md section 6 lists asset controllers at "1 ms (= sim step)". In PSCAD the controller DLL runs at a multiple of the plant time step (`simulationParameters.m`: "This mirrors PSCAD, where the controller DLL runs at a..."); `deriveParameters` asserts that every `Ts` is an integer multiple of `p.sim.Ts` (`deriveParameters:rate`). Converter controls are the fastest level, so they run at the plant step (inferred). The phasor step test of 2026-12-02 (`grid_machine` cases 12–15) confirmed 1 ms: coarser steps changed the results, smaller ones did not.
 - **Asset models are continuous/hybrid.** Their inports have inherited sample time. The current lags `Tg` and the BESS SOC integrator are continuous Integrator blocks. The rate limiters sit downstream of the 1 ms controller outputs and inherit that rate.
-- **Solver: ode1 in `HPP.slx`, not ode4.** The asset models' own configuration says `Solver = ode4`, `FixedStep = Tsim` (set by the template `buildAsset`). But the top model `HPP.slx` uses `ode1` (forward Euler), single-tasking, step `p.sim.Ts` (`buildTop`, ~line 237). design.md section 11: "Solver ode1 (one evaluation per step) instead of ode4, single-tasking. The asset models keep their continuous current lags (`Tg`) and SOC integrator; making them discrete gave no speed gain and moved P during a dip by 2–3 MW, so it was not kept." The asset models do not enable a local solver (no `UseModelRefSolver` in their configuration), so inside `HPP.slx` their continuous states are integrated by the top model's ode1. The ode4 setting only matters when an asset model runs on its own (inferred from Simulink's rules for referenced models; not measured in the repository).
+- **Solver: ode1 in `HPP.slx`, not ode4.** The asset models' own configuration says `Solver = ode4`, `FixedStep = HPP_Tconv` (set by the template `buildAsset`; `Tsim` until 2026-12-02). But the top model `HPP.slx` uses `ode1` (forward Euler), single-tasking, step `HPP_Tnet` (= `p.sim.Ts` with the nodal network; `buildTop`). design.md section 11: "Solver ode1 (one evaluation per step) instead of ode4, single-tasking. The asset models keep their continuous current lags (`Tg`) and SOC integrator; making them discrete gave no speed gain and moved P during a dip by 2–3 MW, so it was not kept." The asset models do not enable a local solver (no `UseModelRefSolver` in their configuration), so inside `HPP.slx` their continuous states are integrated by the top model's ode1. The ode4 setting only matters when an asset model runs on its own (inferred from Simulink's rules for referenced models; not measured in the repository).
 - **Consequences:** with ode1 and h = 1 ms, the lag $1/(T_g s+1)$ becomes $x_{k+1} = x_k + (h/T_g)(u_k - x_k)$. That is accurate for `Tg` = 10–20 ms, but `Tg` must stay well above 1 ms (forward Euler is unstable for h > 2·Tg). Discrete lags inside the controllers have the same constraint (`PoleZ = 1 − Ts/T` needs T > Ts; see below).
 
 #### How the assets connect to the network: current out, voltage back
@@ -3145,7 +3174,7 @@ From design.md (stages 3–4, section 10) and from the code:
 ### B3.10 Templates and models
 
 - **Logic:** the MATLAB Function code in the six `.slx` files (`current_limitation` in `WT_ctrl`, `current_limit_logic` in `PV_ctrl` and `BESS_ctrl`, `generator`, `terminal` and `lvpl_lvacm` in the asset models) is identical to the template strings in `buildWTCtrlType4A`, `buildReecCtrl` and `buildAsset`. The block sets, block parameters (gains, limits, pole expressions, initial conditions, PI settings) and connections in the models match what the templates create. No hand edits were found in these six models.
-- **Model configuration:** the asset models' own solver setting (ode4, `Tsim`) comes from the template; inside `HPP.slx` the top model's ode1 is used (see B3.2).
+- **Model configuration:** the asset models' own solver setting (ode4, then `Tsim`, now `HPP_Tconv`) comes from the template; inside `HPP.slx` the top model's ode1 is used (see B3.2).
 - **Docs vs code** (the code is described above): design.md stage 3 says the WT reactive current is limited to `iqH1` "during a dip"; the code applies `iqH1` always. design.md section 4.3 lists `omega_gen` (4B) as a WT controller input; it does not exist. design.md section 2 says asset controllers run at "Ts = sim step"; that is what the code does (`ctrl.<asset>.Ts = p.sim.Ts`).
 
 ### B3.11 Recreating it
@@ -3153,11 +3182,11 @@ From design.md (stages 3–4, section 10) and from the code:
 1. **Parameters.** Write `params/windTurbineParameters.m`, `pvParameters.m`, `batteryParameters.m` with the layout fields (`Pn`, `nAgg`, `nFeeders`, `nPerFeeder`), the availability inputs (`Pavail0`, `PavailStep`, `tStep`; `Pavail`), the BESS energy fields (`Pmax`, `E`, `SOC0`, `SOCmin`, `SOCmax`) and the standard parameters under `iec.ctrl` / `iec.gen` and `wecc.ctrl` / `wecc.gen` with the values in the tables above.
 2. **Controller parameters.** In `controllerParameters`, create `ctrl.wt`, `ctrl.pv`, `ctrl.bess` with `Ts = p.sim.Ts`, `Pbase = nAgg·Pn`, `par.Vmin = 0.01`; copy the `ctrl` fields into `par`; add `par.MqG1 = double(MqG == 1)` (WT), `par.Pmax` (pu), `par.SOCmin`, `par.SOCmax` (BESS). Keep every `par` expression used in block parameters to + − × ÷.
 3. **Instance arguments.** In `deriveParameters`, build `p.<type>.ap` (N × 1) with `ctrl`, `gen`, and for the BESS `SOC0` and `kSOC = Pbase / (E/N)`.
-4. **Asset controllers.** Create `WT_ctrl.slx`, `PV_ctrl.slx`, `BESS_ctrl.slx`: fixed-step discrete, `FixedStep = Ts`, model workspace code that loads `Ts` and `par` from `HPP_parameters()`, model argument `par`; six `double` inports with `SampleTime = Ts` and three outports in the order of `modelInterfaces.m`. Add the blocks of B3.4 / B3.5 / B3.6: discrete first-order lags (`PoleZ = 1 − Ts/T`, voltage filter IC 1), voltage floor, dip comparison (plus `V > Vup` and OR for REEC), Saturation Dynamic for the P limits, Rate Limiter, P-order lag, division by the floored voltage; Q feed-forward, Q error, the two switches (Q loop on, freeze in dip), the discrete PI with clamping and ±`imax`/`Imax` limits, the dip-current path (deadband only for REEC), the `iqH1` or `Iqh1/Iql1` saturation, `Tiq` for REEC; the current-limitation MATLAB Function with `par` as a Parameter. Or run `buildHPP(All=true)` with the models missing to generate them from the templates.
-5. **Asset models.** Create `<type>_asset.slx`: fixed step `Tsim`, model workspace loading `ap` and `Tsim`, model argument `ap`; inports `P_set`, `Q_set`, `V_re`, `V_im` (+ availability for WT/PV); MATLAB Function `terminal` (|V|); Memory blocks on P and Q; Model block `ctrl` referencing the controller with `par = ap.ctrl`; the generator system (WT: `dipmax` rising only, `diqmax` ±; REGC_A: `Rrpwr` rising only, `Iqrmax`/`Iqrmin`, then LVPL/LVACM after the active-current lag); lags as Gain `1/(ap.gen.Tg)` + Integrator with feedback; MATLAB Function `generator` (current aligned with V, P = |V| i_p, Q = |V| i_q); for the BESS the Gain `-ap.kSOC` and Integrator with IC `ap.SOC0`; outports `P`, `Q`, `P_avail`, `I_re`, `I_im` (+ `SOC`).
+4. **Asset controllers.** Create `WT_ctrl.slx`, `PV_ctrl.slx`, `BESS_ctrl.slx`: fixed-step discrete, `FixedStep = HPP_Ts` (global variable, the run's `p.sim.Ts`), model workspace code that loads `par` from `HPP_parameters()`, model argument `par`; six `double` inports with `SampleTime = HPP_Ts` and three outports in the order of `modelInterfaces.m`. Add the blocks of B3.4 / B3.5 / B3.6: discrete first-order lags (`PoleZ = 1 − Ts/T`, voltage filter IC 1), voltage floor, dip comparison (plus `V > Vup` and OR for REEC), Saturation Dynamic for the P limits, Rate Limiter, P-order lag, division by the floored voltage; Q feed-forward, Q error, the two switches (Q loop on, freeze in dip), the discrete PI with clamping and ±`imax`/`Imax` limits, the dip-current path (deadband only for REEC), the `iqH1` or `Iqh1/Iql1` saturation, `Tiq` for REEC; the current-limitation MATLAB Function with `par` as a Parameter. Or run `buildHPP(All=true)` with the models missing to generate them from the templates.
+5. **Asset models.** Create `<type>_asset.slx`: fixed step `HPP_Tconv` (global variable), model workspace loading `ap`, model argument `ap`; inports `P_set`, `Q_set`, `V_re`, `V_im` (+ availability for WT/PV); MATLAB Function `terminal` (|V|); Memory blocks on P and Q; Model block `ctrl` referencing the controller with `par = ap.ctrl`; the generator system (WT: `dipmax` rising only, `diqmax` ±; REGC_A: `Rrpwr` rising only, `Iqrmax`/`Iqrmin`, then LVPL/LVACM after the active-current lag); lags as Gain `1/(ap.gen.Tg)` + Integrator with feedback; MATLAB Function `generator` (current aligned with V, P = |V| i_p, Q = |V| i_q); for the BESS the Gain `-ap.kSOC` and Integrator with IC `ap.SOC0`; outports `P`, `Q`, `P_avail`, `I_re`, `I_im` (+ `SOC`).
 6. **Interface list.** Enter the ports and arguments in `utilities/build/modelInterfaces.m` and run `checkModels` (ports, tunable expressions, `par`/`ap` fields).
 7. **Wiring in `HPP.slx`.** In `buildPlantSub`: one Model block per asset with `ap = p.<type>.ap(k)`; set-points from the plant controller through the plant→asset link (delay, gain plant/asset base); `V_re`/`V_im` from the network bus (one step old, Memory with IC 1 + j0 in the `Network` subsystem); a Step block (wind: 0.6 → 0.9 pu at 20 s) or Constant (PV: 0.4 pu) for the availability; asset `P`/`Q` terminated; `P_avail` and `SOC` muxed back to the plant controller (gain, memory, delay); `I_re`/`I_im` muxed and scaled by asset base / 180 MVA into the network.
-8. **Solver.** Top model fixed-step ode1, single-tasking, step `p.sim.Ts` = 1 ms; keep every time constant well above 1 ms.
+8. **Solver.** Top model fixed-step ode1, single-tasking, step `HPP_Tnet` (= `p.sim.Ts` = 1 ms with the nodal network); keep every time constant well above the step.
 9. **Check.** Run the nominal case (steady state; asset Q loops settle to their set-points), `wt_frt` (dip 0.5: reactive current injection, P back within about 0.5 s after clearing) and `bess_soc` (no discharge at SOCmin, charging stops at SOCmax) and compare with the numbers in B3.8.
 
 ## B4. Plant controllers (WPPC, SPPC, BESSC: WECC REPC_A)
@@ -3940,9 +3969,9 @@ The delay resolution is the simulation step. With a larger `sim.Ts`, the delays 
 |---|---|---|
 | HPPC | 0.1 s | `controllerParameters`, `ctrl.hppc.Ts = 0.1` |
 | WPPC, SPPC, BESSC | 0.02 s | `plantCtrl`, `c.Ts = 0.02` |
-| WT, PV, BESS asset controllers | `p.sim.Ts` (1 ms) | `assetCtrl(p.sim.Ts, ...)` |
+| WT, PV, BESS asset controllers | `p.sim.Ts` of the run (1 ms) | `assetCtrl(p.sim.Ts, ...)` for the defaults; `deriveParameters` sets it again per case; the models read the global `HPP_Ts` |
 
-Each controller model reads its `Ts` from its model workspace (`Ts = pDefault.ctrl.<c>.Ts`, from `HPP_parameters()`), uses solver `FixedStepDiscrete` with `FixedStep = Ts`, and its inports have `SampleTime = Ts` (`buildController` / `ctrlHeader` in `buildHPP.m`; confirmed in the model workspaces of `models/ctrl/HPPC.slx`, `WPPC.slx`, `WT_ctrl.slx`). `controllerParameters` asserts that each `Ts` is an integer multiple of `sim.Ts`.
+The HPPC and plant controller models read their `Ts` from their model workspace (`Ts = pDefault.ctrl.<c>.Ts`, from `HPP_parameters()`), use solver `FixedStepDiscrete` with `FixedStep = Ts`, and their inports have `SampleTime = Ts` (`ctrlHeader`; confirmed in the model workspaces of `models/ctrl/HPPC.slx`, `WPPC.slx` on 19 Nov 2026). Since 2026-12-02 the asset controllers use the global variable `HPP_Ts` (= the run's `p.sim.Ts`) in the same places instead (`ctrlHeader.m`, `ctrlStep.m`, `lagBlk.m` in `utilities/build/private`), so their rate follows `sim.Ts` when a case changes it. `deriveParameters` asserts that each `Ts` is an integer multiple of `sim.Ts` (error `deriveParameters:rate`).
 
 The link blocks run at 1 ms; the receiving controller samples the delayed signal at its own rate ("The receiving controller samples it at its own rate", `docs/design.md` section 6). A controller output is held between its samples. The top model is single-tasking, so these rate transitions need no Rate Transition blocks (inferred, B1.5).
 
@@ -3955,7 +3984,7 @@ The link blocks run at 1 ms; the receiving controller samples the delayed signal
 
 #### Consequences
 
-- `Ts` is not part of `par`; it is a fixed setting of each controller (and of its DLL). Changing it means changing `controllerParameters` and recompiling; the HPPC gains in discrete form depend on `Ts`.
+- `Ts` is not part of `par`; it is a fixed setting of each controller (and of its DLL). For the HPPC and the plant controllers, changing it means changing `controllerParameters` and recompiling; the HPPC gains in discrete form depend on `Ts`. The asset controllers' rate follows `p.sim.Ts`, a compile-time value that a case may change (recompile or another Rapid Accelerator target).
 - Because the HPPC samples every 100 ms, a one-step (1 ms) delay before it can postpone its reaction by a whole HPPC period when an event falls exactly on a sample instant (B6.4).
 
 ### B6.4 One-step measurement memories and algebraic loops
@@ -4068,7 +4097,7 @@ They are consistent with the dead time along the forward path (inferred arithmet
 3. Write `makeLink`: a masked subsystem with steps in series — `gain:<expr>`, `memory`, `delay:p.comm.<name>@<init>` — and an icon listing them.
 4. Write `buildDelayVariant`: Variant Subsystem with a Fixed Delay (length parameter) and a Variable Delay (length input from a tunable Constant, upper limit maxDelay/Ts), both at `p.sim.Ts` with the given initial condition, controlled by `HPP_delays`, activation at update diagram.
 5. Measurement paths into controllers: gain → memory → delay; set-point paths: delay → gain (sender side: unit gain only). TSO delays start at the initial set-point, voltage delays at 1.
-6. Controllers: HPPC 0.1 s, plant 20 ms, assets at the simulation step; inports at `Ts`; assert each `Ts` is a multiple of `sim.Ts`; single-tasking top model.
+6. Controllers: HPPC 0.1 s, plant 20 ms, assets at the simulation step (global `HPP_Ts`); inports at `Ts` (`HPP_Ts` in the asset controllers); assert each `Ts` is a multiple of `sim.Ts` in `deriveParameters`; single-tasking top model.
 7. Set `AlgebraicLoopMsg = error` and check that the model compiles with all delays at 0.
 8. Write `delayMode` (auto → variable when a case set has `comm.*` columns) and a delay sweep case set (`comm_delay`).
 
@@ -4217,7 +4246,7 @@ Found by reading the code against the docs (19 Nov 2026). None of these is fixed
 | `params/HPP_parameters.m` help | example `p.ctrl.Kp = 0.8` | that field no longer exists |
 | `params/simulationParameters.m` | refers to `p.ctrl.Ts` | each controller has its own `Ts` |
 | `utilities/build/buildHPP.m` comments | "one MATLAB Function block logic", "placeholder logic", "unless Force=true", old `makeLink` delay text, "constants for now" in `buildTSO` | stale; `controllerSpecs` / `buildController` are no longer called |
-| Simscape run time | ~40 s per run (guide), 107–127 s (design.md), "about 5×" (`networkCode.m`) | depends on case and load; one consistent figure should be measured |
+| Simscape run time | ~40 s per run (guide), 107–127 s (design.md), "about 5×" (`networkCode.m`) | resolved 2026-12-02: about 38–40 s per 60 s case in Rapid Accelerator (phasor, Simscape logging off), against 1.5–2 s with the nodal network; the older figures were normal mode or with the Simscape log on. `networkCode.m` still says "about 5 times slower" |
 
 ### Behaviour worth checking or fixing
 
@@ -4225,8 +4254,8 @@ Found by reading the code against the docs (19 Nov 2026). None of these is fixed
 |---|---|
 | Plant measurement filters do nothing (**verified**) | `lagBlk` implements $y_k = p\,y_{k-1} + (1-p)\,u_k$ with $p = 1 - T_s/T$. The plant filters `Tfltr` = `Tp` = 0.02 s equal the plant sample time 0.02 s, so $p = 0$ and the output equals the input. Either intended (no filtering) or the constants should be larger. |
 | Plant Q feed-forward switch | wired to a constant, so it cannot be switched by a parameter |
-| `checkModelBuild` compares only N | a different feeder split with the same N would leave the Simscape variant on the old layout |
-| Controller `Ts` from model defaults | a case set that changes `ctrl.*.Ts` would have no effect *(inferred)* |
+| `checkModelBuild` compares only N | a different feeder split with the same N would leave the Simscape variant on the old layout. (Since 2026-12-02 it also warns when the build code changed, and `buildHPP()` rebuilds when the default parameters changed, but a case that changes the split is still not caught.) |
+| Controller `Ts` from model defaults | a case set that changes `ctrl.hppc.Ts` or a plant controller `Ts` would have no effect *(inferred)*. The asset controllers no longer have this limit: since 2026-12-02 they follow `sim.Ts` through `HPP_Ts` |
 | Possible start-up glitch | in the voltage links the Memory sits before the Delay and starts at 0, so the plant controllers may read V_meas = 0 once at t = 20 ms *(not verified)* |
 | `caseLabels` | would print PF values with "MW"; no current set is affected |
 | Asset solver setting | the asset models are set to ode4; the top model's ode1 governs as referenced models run with the top solver *(inferred, not measured)* |
@@ -4235,3 +4264,20 @@ Found by reading the code against the docs (19 Nov 2026). None of these is fixed
 ### Values without a recorded source
 
 The FRT requirement and the ±0.33 pu Q range at the POC are used in the code without a cited source in the repository; the chapters mark them *(inferred)*. The `comm_delay` timings (Q_poc 50 % after 0.03 s without delays, 0.25–0.57 s with them) come from a test run on 19 Nov 2026 whose log is not in the repository (verified against that log).
+
+### Changes since the first version
+
+Build and run features added after 19 Nov 2026 that this handbook now describes. Short entries; the chapters named give the details.
+
+| Date | Change | Where |
+|---|---|---|
+| 2026-11-25 | Rapid Accelerator works with the Simscape network (phasor and EMT); `rapidTarget` no longer refuses it. Its compile-time values come from `variantVars`, not from `p`. | A3.6, B2.6 |
+| 2026-12-02 | `scripts/runBatch.m`: several runs in one MATLAB session, for example a background `matlab -batch`. | A1.3 |
+| 2026-12-02 | `runCase` option `RefMode="accelerator"` (`p.sim.refMode`): referenced models as cached Accelerator targets in normal-mode runs. | A1.3, A2.2 |
+| 2026-12-02 | The asset controllers, the PLL and FreqMeter models and the converter control outputs run at the global `HPP_Ts` (= `p.sim.Ts`); the asset models have no `Tsim` any more. `deriveParameters` sets `p.ctrl.wt/pv/bess.Ts = p.sim.Ts` and asserts all rates (`deriveParameters:rate`). A case may now change `sim.Ts` (`grid_machine` cases 12–15). | A2.2, A3.7, B1.5, B3.2, B6.3 |
+| 2026-12-02 | No Simscape log: `buildTop` sets `SimscapeLogType = "none"` on `HPP.slx`. `runCase(..., LogFast=true)` still logs selected fast signals. | A3.3 |
+| 2026-12-02 | An interrupted (Ctrl-C) Rapid Accelerator build is not remembered as a failure; the next run builds again. | B2.6 |
+| 2026-12-02 | Incremental build: `buildHPP` rebuilds a generated model only when its sources changed (`buildFingerprint`, `models/build_fingerprints.json`); option `Rebuild=true`; `checkModelBuild:outdated` warning. | A3.2, A3.11 |
+| 2026-12-02 | The `Network` block is its own file, `models/HPP_Network.slx` (Subsystem Reference), built by `buildNetworkModel.m`; shared helpers in `utilities/build/private`. | A3.1, A3.6 |
+| 2026-12-02 | `checkModels` remembers a clean result (`hpp_checkmodels.mat` in the cache folder): 0.08 s when unchanged. | A3.10 |
+| 2026-12-03 | `experiments/` (Simscape frequency-and-time tests) removed. Local result folders from earlier tests (`results/emt_test`, `grid_machine`, `network_compare`, `layout-1wt-1pv`, `nominal_integration_2026-11-25`, `freq_step_before_emt_2026-11-26`, `emt_nominal_5s.mat`) were deleted; numbers quoted from them in this handbook and in `docs/design.md` stay valid as records. | A1.4, A1.5, B2.6 |
