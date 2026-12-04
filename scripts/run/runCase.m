@@ -195,15 +195,20 @@ function out = runCase(setName, caseId, opts)
     end
 
     title = setName + " case " + k;  if ~isempty(win), title = title + " (window)"; end
-    pr = Progress(title, 0);                            % estimate: this case last time
+    % estimate: this case last time, in the same tier, network and mode
+    pr = Progress(title, 0, Key=title + " (" + p.sim.tier + ", " + p.net.solverType + ", " + mode + ")");
     if isempty(win)
         pr.step("simulating " + p.sim.Tstop + " s (" + modeName(mode) + ")");
     else
         pr.step("simulating " + win.tOp + "-" + min(win.tEvent + win.post, p.sim.Tstop) + ...
             " s from the operating point (" + modeName(mode) + ")");
     end
+    tA = 0;  tB = p.sim.Tstop;
+    if ~isempty(win), tA = win.tOp;  tB = min(win.tEvent + win.post, p.sim.Tstop); end
+    live = liveProgress(in.ModelName, TStart=tA, TStop=tB, Mode=mode, Expected=pr.StepEst); %#ok<NASGU>
     lastwarn("");
     out = sim(in);
+    clear live
     if mode == "rapid", assertTuned(title); end
     pr.done();
     if logFast

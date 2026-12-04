@@ -172,7 +172,11 @@ function out = runSweep(setName, opts)
         else
             % per case: rapidTarget rebuilds only if this case changes a
             % compile-time value (layout, time step, delays, network model)
-            pr = Progress("Case set " + setName, numel(in));
+            % estimates per tier, network and mode; the builds (rapidTarget)
+            % are left out of them (endStep before the next build)
+            key = "Case set " + setName + " (" + tier + ", " + pBase.net.solverType + ", rapid";
+            if ~isempty(win), key = key + ", window"; end
+            pr = Progress("Case set " + setName, numel(in), Key=key + ")");
             labels = caseLabels(cases);
             for k = 1:numel(in)
                 st = rapidTarget(ps{k});
@@ -180,7 +184,10 @@ function out = runSweep(setName, opts)
                 pr.step(labels(k));
                 inR(k) = withWindow(inR(k), ps(k), win, "rapid", false);
                 lastwarn("");
+                live = liveProgress(mdl, Mode="rapid", Expected=pr.StepEst); %#ok<NASGU>
                 out(k) = sim(inR(k), "ShowSimulationManager", "off");
+                clear live
+                pr.endStep();
                 assertTuned(setName + ": " + labels(k));
             end
             pr.done();
@@ -192,7 +199,9 @@ function out = runSweep(setName, opts)
             fprintf("[%s] cases %d-%d in normal mode%s instead of Rapid Accelerator.\n", setName, k0, numel(in), how);
             if fr, restore = quietFastRestart(); end %#ok<NASGU>
             in(rest) = withWindow(in(rest), ps(rest), win, "normal", fr);
+            live = liveProgress(mdl, TStart=tStartOf(win), TStop=ps{rest(1)}.sim.Tstop); %#ok<NASGU>
             out(rest) = sim(in(rest), "ShowProgress", "on", "UseFastRestart", onOff(fr));
+            clear live
         end
         saveSweep(opts.Save, out, cases, resName, win, allCases);
         return
@@ -208,7 +217,9 @@ function out = runSweep(setName, opts)
         out = parsim(in, "ShowProgress", "on", "UseFastRestart", onOff(opts.FastRestart), ...
                          "TransferBaseWorkspaceVariables", "off");
     else
+        live = liveProgress(mdl, TStart=tStartOf(win), TStop=ps{1}.sim.Tstop); %#ok<NASGU>
         out = sim(in, "ShowProgress", "on", "UseFastRestart", onOff(opts.FastRestart));   % serial
+        clear live
     end
 
     saveSweep(opts.Save, out, cases, resName, win, allCases);
@@ -219,6 +230,11 @@ function in = withWindow(in, ps, win, mode, fastRestart)
     if ~isempty(win)
         in = operatingPoints(in, ps, win, mode, FastRestart=fastRestart);
     end
+end
+
+function t = tStartOf(win)
+    % start time of the runs: 0, or the operating point of the event window
+    t = 0;  if ~isempty(win), t = win.tOp; end
 end
 
 function mustBeWindow(w)
