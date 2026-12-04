@@ -13,7 +13,8 @@ function sig = compileSignature(p)
 %   With the synchronous-machine grid source (Simscape network, grid.source
 %   2) also the machine data: the Simscape machine, field, inertia, damper
 %   and load blocks take them at compile time (sm.S = sys.Ssys, the
-%   standard data, the initial point, sys.H, sys.D, grid.Vpoc). A target
+%   standard data, the initial point, sys.H, sys.D, grid.Vpoc). So does the
+%   EMT transformers' start flux (grid.E, or sm.V0 with the machine). A target
 %   built for other values would ignore the whole p of a run (Simulink:
 %   "Unable to tune the variable 'p'"), so a change rebuilds instead.
 
@@ -21,7 +22,14 @@ function sig = compileSignature(p)
     sig = struct("tier", string(p.sim.tier), "N", [p.wt.N, p.pv.N, p.bess.N], "Ts", p.sim.Ts, ...
         "delays", delaySignature(p), "network", p.net.solverType, "pll", p.pll.type, ...
         "simscape", [mode, Tsolver, emtSolverCode(p), gridSourceCode(p)], "refMode", string(p.sim.refMode), ...
-        "machine", machineData(p), "plants", plantSignature(p));
+        "machine", machineData(p), "plants", plantSignature(p), "flux0", flux0(p), ...
+        "magnetizing", p.net.magnetizing);
+end
+
+function v = flux0(p)
+    % the EMT transformers' start flux (buildNetworkModel trBlock: grid
+    % source voltage at t = 0, compile-time)
+    if gridSourceCode(p) == 2, v = p.grid.sm.V0; else, v = p.grid.E; end
 end
 
 function s = plantSignature(p)

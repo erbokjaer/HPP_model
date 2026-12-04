@@ -50,7 +50,7 @@ function s = networkSolverData(p)
         if hasPlantTr(t)
             nextBus = nextBus + 1;  col = nextBus;
             Zp = impedance(d.plant.uk, d.plant.XR) * Sb / d.plant.S;
-            Y(col, col) = Y(col, col) + magnetizing(d.plant, Sb);   % at the collector side
+            Y(col, col) = Y(col, col) + magnetizing(d.plant, Sb, n.magnetizing);   % at the collector side
             if hasExport(t)
                 nextBus = nextBus + 1;  hv = nextBus;               % HV side, start of the export
                 Y = addSeries(Y, col, hv, Zp);
@@ -112,7 +112,7 @@ function s = networkSolverData(p)
     % HPP transformer and grid (Ssc = SCR * Pmax_poc)
     Zm = impedance(n.main.uk, n.main.XR) * Sb / n.main.S;
     Y = addSeries(Y, bus, poc, Zm);
-    Y(bus, bus) = Y(bus, bus) + magnetizing(n.main, Sb);           % at the 33 kV side
+    Y(bus, bus) = Y(bus, bus) + magnetizing(n.main, Sb, n.magnetizing);   % at the 33 kV side
     Zg = impedance(1, p.grid.XR) * Sb / (p.grid.SCR * p.grid.Pmax_poc);
     Y(poc, poc) = Y(poc, poc) + 1/Zg;
 
@@ -147,10 +147,12 @@ function y = shuntReactor(e, Sb)
     if e.Qsh > 0, y = 1 / ((Sb / e.Qsh) * complex(1 / e.XRsh, 1)); end
 end
 
-function y = magnetizing(d, Sb)
+function y = magnetizing(d, Sb, on)
     % shunt admittance of a magnetizing branch (Rm, Xm in pu on the
-    % transformer rating d.S) in pu on the system base Sb
-    y = (1/d.Rm - 1i/d.Xm) * d.S / Sb;
+    % transformer rating d.S) in pu on the system base Sb; when the
+    % branches are off (p.net.magnetizing) Xm = Rm = 1e6 pu, as the
+    % Simscape phasor model (it needs a finite branch)
+    if on, y = (1/d.Rm - 1i/d.Xm) * d.S / Sb; else, y = (1e-6 - 1e-6i) * d.S / Sb; end
 end
 
 function Y = addSeries(Y, a, b, Z)
