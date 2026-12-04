@@ -2,7 +2,7 @@ function sig = compileSignature(p)
 %COMPILESIGNATURE  The values of p that are fixed when HPP.slx is compiled.
 %
 %   The tier (p.sim.tier: the top model, topModel), the layout (number of
-%   units), the time step, the delay mode with the
+%   units; each plant's transformer, export and connection bus), the time step, the delay mode with the
 %   delays (fixed) or the size of the delay buffers (variable), and the
 %   variant choices: network model, Simscape mode (phasor / EMT, with its
 %   solver step, simscapeMode) and PLL. All other values are tunable
@@ -21,7 +21,15 @@ function sig = compileSignature(p)
     sig = struct("tier", string(p.sim.tier), "N", [p.wt.N, p.pv.N, p.bess.N], "Ts", p.sim.Ts, ...
         "delays", delaySignature(p), "network", p.net.solverType, "pll", p.pll.type, ...
         "simscape", [mode, Tsolver, emtSolverCode(p), gridSourceCode(p)], "refMode", string(p.sim.refMode), ...
-        "machine", machineData(p));
+        "machine", machineData(p), "plants", plantSignature(p));
+end
+
+function s = plantSignature(p)
+    % the plants' connection structure (plantLayout, connect): the nodal
+    % network's node indices and the Simscape network's blocks follow it
+    [tr, ex, nPi] = plantLayout(p);
+    s = [tr, ex, nPi, arrayfun(@(t) p.net.(t).connect, ["wt", "pv", "bess"]), ...
+         arrayfun(@(t) p.net.(t).export.Qsh > 0, ["wt", "pv", "bess"])];
 end
 
 function m = machineData(p)

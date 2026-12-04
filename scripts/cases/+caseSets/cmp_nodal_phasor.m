@@ -10,8 +10,8 @@ function cases = cmp_nodal_phasor()
 %   Run it with runCompare("cmp_nodal_phasor"): every case on each model in
 %   UserData.compare, saved to results/cmp_nodal_phasor_<model>/, then
 %   plotCompare overlays the models. cmp_phasor_emt uses the same events.
-    x = 20;
-    T = {"sim.Tstop", 10+x};  t0 = 5+x;
+
+    T = {"sim.Tstop", 10};  t0 = 5;
     cases = caseList({
         "dip 0.5"                  [T, {"grid.dip.t0", t0, "grid.dip.depth", 0.5}]
         "+0.5 Hz LFSM-O"           [T, {"grid.fev.t0", t0, "grid.fev.df", 0.010}]

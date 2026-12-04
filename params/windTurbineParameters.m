@@ -7,9 +7,10 @@ function wt = windTurbineParameters()
     % stand for nAgg identical real units at the same place (its transformer
     % is scaled with nAgg). Changing N requires rebuilding the model with
     % buildHPP; the collector data are in networkParameters.
-    % Test layout: 1 feeder with 2 units of 15 turbines each = 150 MW; it
-    % stands for 15 identical feeders of 2 turbines (net.wt.cable.nPar = 15).
-    % Full layout, e.g.: nFeeders = 15, nPerFeeder = 2, nAgg = 1, nPar = 1.
+    % Test layout: 1 feeder with 1 unit of 15 turbines = 75 MW; the
+    % modelled feeder stands for net.wt.cable.nPar identical feeders (the
+    % wind layout: onshore, remote or offshore, networkParameters).
+    % Fuller layout, e.g.: nFeeders = 3, nPerFeeder = 5, nAgg = 1, nPar = 1.
     wt.Pn         = 5e6;    % [W]  rated power per turbine
     wt.nAgg       = 15;     % [-]  turbines represented by one unit
     wt.nFeeders   = 1;      % [-]  feeders in the model
