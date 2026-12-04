@@ -4,7 +4,7 @@
 %  the cases in a set with their numbers and names.
 tic
 % Settings
-setName  = "cmp_nodal_phasor";                % case set in scripts/cases/+caseSets, or "all": every set
+setName  = "cmp_phasor_emt";                % case set in scripts/cases/+caseSets, or "all": every set
                                       % (runSweep per set, then plotAllResults below)
 caseIds  = [2];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
 rerun    = true;                      % false = reuse saved results where they exist
