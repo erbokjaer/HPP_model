@@ -71,9 +71,17 @@ function net = networkParameters()
     net.bess.connect = 1;
 
     % ---- HPP transformer 33/132 kV (tap changer: later) ----
-    % Magnetizing branch (both network models): Rm = 1000 pu gives 0.1 %
-    % no-load loss, Xm = 500 pu 0.2 % magnetizing current (typical for
-    % large power transformers). The Simscape model needs a finite branch.
+    % Magnetizing branch (Rm = 1000 pu: 0.1 % no-load loss, Xm = 500 pu:
+    % 0.2 % magnetizing current, typical for large power transformers) of
+    % the HPP and plant transformers, in all network models (nodal, Simscape
+    % phasor and EMT) or in none: net.magnetizing. Off by default: in EMT a
+    % linear lossless core keeps the DC flux of a voltage step (dip, phase
+    % jump) for minutes (tau = Xm/(w R) ~ 100 s, a 50 Hz ripple of ~0.5 MW
+    % in P_poc, Q_poc after a 0.5 dip); RMS cannot show it. Its steady
+    % effect is 0.5 Mvar and 0.25 MW at the HPP transformer. Off: none in
+    % EMT, Xm = Rm = 1e6 pu (250 W, 250 var) in the nodal and phasor models
+    % (Simscape phasor mode does not initialize without a branch).
+    net.magnetizing = false;
     net.main = struct("S", 250e6, "uk", 0.12, "XR", 40, "Rm", 1000, "Xm", 500);
 end
 

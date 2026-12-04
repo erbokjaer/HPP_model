@@ -635,7 +635,7 @@ function buildNetworkSimscape(sys, p, tier)
         xP = fp(1) + 200;  yP = round(mean(yPlant));
         meterBlock(sys, tags(t) + " meter", [0 0 90 80], lib);
         if hasTr
-            trBlock(sys, tags(t) + " transformer", pn + ".plant", pn + ".Vcol", pn + ".plant.V2", [0 0 90 70], lib);
+            trBlock(sys, tags(t) + " transformer", pn + ".plant", pn + ".Vcol", pn + ".plant.V2", [0 0 90 70], lib, isEMT, p.net.magnetizing);
             alignPhys(sys + "/" + tags(t) + " transformer", xP + 60, yP);
             lc = nodeLabel(sys, tags(t) + "_collector", H(tags(t) + " transformer").LConn(1), "left");
             last = tags(t) + " transformer";
@@ -713,7 +713,7 @@ function buildNetworkSimscape(sys, p, tier)
 
     % (2) HPP bus -- HPP transformer -- POC meter -- Zg -- E
     yH = yG + 120;  blks = strings(0);
-    trBlock(sys, "HPP transformer", "p.net.main", "p.net.Vhpp", "p.grid.Vpoc", [0 0 100 80], lib);
+    trBlock(sys, "HPP transformer", "p.net.main", "p.net.Vhpp", "p.grid.Vpoc", [0 0 100 80], lib, isEMT, p.net.magnetizing);
     alignPhys(sys + "/HPP transformer", xH + 120, yH);
     blks(end+1) = nodeLabel(sys, "HPP_bus", H("HPP transformer").LConn(1), "left");
     meterBlock(sys, "POC meter", [0 0 90 80], lib);
@@ -1447,22 +1447,49 @@ function titles = plantTitles(p)
     end
 end
 
-function trBlock(sys, name, d, V1, V2, pos, lib)
+function trBlock(sys, name, d, V1, V2, pos, lib, isEMT, mag)
     % two-winding Yg/Yg transformer: d = parameter struct path with S, uk, XR;
     % leakage and winding resistance split equally; magnetizing branch
-    % from d.Rm, d.Xm (needed in frequency-and-time mode; same branch in the nodal model)
+    % from d.Rm, d.Xm when mag (p.net.magnetizing; the nodal model has the
+    % same branch then). Without it: none in EMT; in phasor mode Xm = Rm =
+    % 1e6 pu (the frequency-and-time initial conditions do not converge
+    % without a branch; 250 W and 250 var at 250 MVA, the nodal model has
+    % the same)
+    % EMT with the branch: the core flux starts at its steady state. Otherwise energising
+    % at t = 0 leaves a DC flux that decays only with Xm/(w R) (~80 s): DC in
+    % the abc currents, a grid-frequency ripple in P and Q. Simscape's own
+    % start flux is half the amplitude and in phase with the voltage (90 deg
+    % off). The block's flux target phi only acts with saturation, so the
+    % core is "saturable" with a straight curve i = phi/Xm (the same
+    % magnetizing reactance). The plant starts from zero output, so at t = 0
+    % every transformer (Yg/Yg) sees about the grid source voltage, a sine
+    % at angle 0 (ideal source and machine, tested): v_a = V sin(wt). The
+    % block's flux has the opposite sign of the integral of v (tested: with
+    % -V cos the DC flux doubled), so phi(0) = V [1 -1/2 -1/2] pu, V =
+    % p.grid.E (ideal) or p.grid.sm.V0 (machine), both 1 pu by default.
     r = "(" + d + ".uk/sqrt(1+" + d + ".XR^2))";
     add_block(lib("Passive/Transformers/Two-Winding Transformer (Three-Phase)"), sys + "/" + name, ...
         "SRated", d + ".S", "FRated", "HPP_f0", "VRated1", V1, "VRated2", V2, ...
         "Winding1Connection", "ee.enum.windingconnection.Yg", "Winding2Connection", "ee.enum.windingconnection.Yg", ...
         "pu_Rw1", r + "/2", "pu_Rw2", r + "/2", "leakage_reactance_option", "ee.enum.transformer_leakage.include", ...
         "pu_Xl1", r + "*" + d + ".XR/2", "pu_Xl2", r + "*" + d + ".XR/2", ...
-        "magnetizing_reactance_option", "ee.enum.transformer_magnetizingReactance.include", "pu_Xm", d + ".Xm", ...
-        "magnetizing_resistance_option", "ee.enum.transformer_magnetizingResistance.include", "pu_Rm", d + ".Rm", ...
         "Position", pos);
+    if mag, inc = "include"; Xm = d + ".Xm"; Rm = d + ".Rm";
+    elseif isEMT, inc = "exclude"; Xm = d + ".Xm"; Rm = d + ".Rm";
+    else, inc = "include"; Xm = "1e6"; Rm = "1e6";
+    end
+    set_param(sys + "/" + name, ...
+        "magnetizing_reactance_option", "ee.enum.transformer_magnetizingReactance." + inc, "pu_Xm", Xm, ...
+        "magnetizing_resistance_option", "ee.enum.transformer_magnetizingResistance." + inc, "pu_Rm", Rm);
     % run-time parameters: transformer data change without recompiling
     for c = ["SRated", "VRated1", "VRated2", "pu_Rw1", "pu_Rw2", "pu_Xl1", "pu_Xl2", "pu_Rm", "pu_Xm"]
         set_param(sys + "/" + name, c + "_conf", "runtime");
+    end
+    if isEMT && mag
+        set_param(sys + "/" + name, "saturation_option", "ee.enum.transformer_saturation.include", ...
+            "current_data", "[0 1 2 4]/" + d + ".Xm", "magnetic_flux_data", "[0 1 2 4]", ...
+            "current_data_conf", "runtime", "magnetic_flux_data_conf", "runtime", "phi_specify", "on", "phi_priority", "High", ...
+            "phi", "((HPP_gridSource == 1)*p.grid.E + (HPP_gridSource == 2)*p.grid.sm.V0)*[1 -0.5 -0.5]");
     end
 end
 

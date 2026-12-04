@@ -544,7 +544,7 @@ Note the difference between `Pn` (converter rating, sets the per-unit base and t
 
 **Why `plant.S = 0` as "none".** Every plant type has the same struct shape, so `networkSolverData` and `buildHPP` loop over the three types with the same code. A zero rating is the flag (`hasPlantTr = n.(t).plant.S > 0`). `Rm`, `Xm`, `XR` = 1 avoid divisions by zero if a value is used by mistake (inferred).
 
-**Why the magnetizing branch.** The Simscape frequency-and-time model needs a finite magnetizing branch. To make both network models describe the same transformers, the nodal model got the same branch as a shunt (design.md section 5). Rm = 1000 pu gives 0.1 % no-load loss and Xm = 500 pu 0.2 % magnetizing current, "typical for large power transformers". Before the branch was added to the nodal model, P_poc differed by 0.84 MW between the two models. Part B2 covers the physics.
+**Why the magnetizing branch (and why it is off).** `p.net.magnetizing` (default false) puts it in all network models or in none (phasor and nodal then keep Xm = Rm = 10⁶ pu: Simscape phasor mode does not initialize without a branch); in EMT a linear lossless core keeps the DC flux of a dip or phase jump for minutes, a 50 Hz ripple in P_poc and Q_poc (design.md section 5). It was added when the Simscape frequency-and-time model needed a finite magnetizing branch (a converter current source fed a unit transformer directly; no longer the case). To make both network models describe the same transformers, the nodal model got the same branch as a shunt (design.md section 5). Rm = 1000 pu gives 0.1 % no-load loss and Xm = 500 pu 0.2 % magnetizing current, "typical for large power transformers". Before the branch was added to the nodal model, P_poc differed by 0.84 MW between the two models. Part B2 covers the physics.
 
 ### A2.8 `commParameters` → `p.comm`
 
@@ -1275,7 +1275,7 @@ Implementation details worth knowing:
 
 - `eeLibrary()` builds a lookup from `ee_lib` block paths with line breaks replaced by spaces, because many library paths contain newlines. `load_system("ee_lib")` is called first.
 - R, L, C and transformer data are set as **run-time** parameters (`R_conf = "runtime"` etc.; `trBlock` sets `<param>_conf = "runtime"` for all its ratings), so they change without recompiling in normal mode with Fast Restart.
-- The transformer blocks include the magnetizing branch (`Rm`, `Xm`), needed in frequency-and-time mode; the nodal model has the same branch as a shunt (B2).
+- The transformer blocks include the magnetizing branch (`Rm`, `Xm`) when `p.net.magnetizing` is true (default false); the nodal model then has the same branch as a shunt (B2).
 - The library Transmission Line (Three-Phase) block is avoided (a non-physical 100 Hz power ripple in this mode, comment in `piBlock` and design §5); unit transformers are series R-L because real transformer blocks made the network 3.5 times slower (design §5).
 - Rapid Accelerator works with the Simscape network (phasor and EMT) since 2026-11-25. Until then its data and grid source were fixed when the program was built, so `rapidTarget` refused it (design §13). The cause was that `p` fed Simscape compile-time values; these now come from the model-workspace variables of `variantVars` (`HPP_Tnet`, `HPP_f0`, ...), and everything else in `p` stays tunable. `rapidTarget` has no Simscape fallback any more (B2.6).
 
