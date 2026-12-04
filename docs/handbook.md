@@ -11,6 +11,10 @@ Status: 19 Nov 2026, commit `6c925ce` plus the uncommitted changes of that day (
 
 Partial update, 3 Dec 2026 (branch `cleanup`, after `b194e4d`): the statements on the asset rates (`HPP_Ts`), Rapid Accelerator with the Simscape network, Simscape logging, the incremental build (`buildFingerprint`, `HPP_Network.slx`), the `checkModels` cache, `runBatch`, the `RefMode` option and the removed `experiments/` folder were brought in line with the code. These changes are listed in "Changes since the first version" at the end of Appendix X. Other parts still describe the state of 19 Nov 2026 (for example the line numbers in `buildHPP.m`, whose builders are now separate files in `utilities/build/`).
 
+**RMS/EMT split, 3 Dec 2026 (branch `rms-emt-split`).** The single model `HPP.slx` has become two tiers: `HPP_RMS.slx` and `HPP_EMT.slx`, each with its own network (`HPP_Network_RMS.slx`, `HPP_Network_EMT.slx`) and its own asset models (`<type>_asset_RMS.slx`, `<type>_asset_EMT.slx`). The tier is `p.sim.tier` (option `Tier`), and it replaces `net.simscapeMode` / `SimscapeMode`. Where this handbook names `HPP.slx`, `HPP_Network.slx` or `WT_asset`, read the file of the tier in question. The RMS assets have no PLL and no converter control. See `docs/rms-emt-split.md` and design.md 14.12.
+
+**Folders, 4 Dec 2026.** The network files are in `models/network/`. `scripts/` has four subfolders on the path: `cases/` (with the package `+caseSets/`, so its parent on the path is now `scripts/cases`), `run/`, `model/` and `results/`; `scripts/` itself is no longer on the path. Paths in this handbook are updated; descriptions of `scripts` as the package's parent mean `scripts/cases`.
+
 `README.md` is the short user guide and `docs/design.md` the decision log; this handbook explains both in depth.
 
 ## Contents
@@ -42,7 +46,7 @@ This chapter covers how the project is put together as software: which concerns 
 |---|---|---|
 | Parameters | *What is the plant?* Ratings, layout, network data, controller settings, events. | `params/` |
 | Models | *How does the plant behave?* Block diagrams of controllers, assets, network. | `models/` (`HPP.slx`, `ctrl/`, `assets/`), generated or checked by `utilities/` |
-| Case sets | *Which variations do we want to look at?* | `scripts/+caseSets/` |
+| Case sets | *Which variations do we want to look at?* | `scripts/cases/+caseSets/` |
 | Running and results | *How do we run, store and look at them?* | `scripts/` (run, results, plots), `buildfile.m`, `main.m`, `hpc/` |
 
 `utilities/` holds the tools that create and check models (`buildHPP.m`, `modelInterfaces.m`) and the project startup file. `docs/` holds `design.md`. Until 2026-12-03 an `experiments/` folder held standalone test models that the main model did not use; it was removed then (A1.5). `results/` and `work/` are output folders and are not under version control.
@@ -58,7 +62,7 @@ Keeping them apart means a change in one place cannot silently break another, an
 **Alternatives.** The project started (initial commit `22df7cb`, 2026-11-13) with the same four-way split, but with one controller model and a handful of parameter files. It was never organised as one big script or as a model with values typed into block dialogs. No alternative layout is recorded as tried and dropped. The split itself is the starting decision (inferred: the standard MATLAB-project layout for parameter studies, chosen up front).
 
 **Consequences.**
-- To change the plant, edit `params/`. To change behaviour, edit a controller or asset model (or `buildHPP.m` for `HPP.slx`). To study something new, add a file to `scripts/+caseSets/`. Never mix these steps.
+- To change the plant, edit `params/`. To change behaviour, edit a controller or asset model (or `buildHPP.m` for `HPP.slx`). To study something new, add a file to `scripts/cases/+caseSets/`. Never mix these steps.
 - A case set can only change things that exist as fields of `p` (section A4.6). If a study needs a new knob, the knob is first added as a parameter (A2), then used in a model, then varied in a case set.
 
 ### A1.2 One struct `p`: the only variable the models read
@@ -68,11 +72,11 @@ Keeping them apart means a change in one place cannot silently break another, an
 `p` has one sub-struct per component (`p.sim`, `p.wt`, `p.pv`, `p.bess`, `p.grid`, `p.net`, `p.comm`, `p.pc`, `p.hppc`) plus derived parts (`p.ctrl`, `p.<type>.ap`, `p.net.solver`, `p.comm.steps`) and `p.meta` (variant name and creation time). Chapter A2 lists every field.
 
 There are three ways `p` reaches the models:
-1. **Top model `HPP.slx`.** Blocks in `HPP.slx` use expressions such as `p.grid.Pref`, `p.sim.Ts` or `p.ctrl.hppc.Pbase` directly. For a run, `runCase` and `runSweep` put `p` into the `Simulink.SimulationInput` object with `in.setVariable("p", p)` (`scripts/runCase.m` ~line 91, `scripts/runSweep.m` ~line 91). For interactive work, `projectStartup.m` loads a default `p` into the base workspace.
+1. **Top model `HPP.slx`.** Blocks in `HPP.slx` use expressions such as `p.grid.Pref`, `p.sim.Ts` or `p.ctrl.hppc.Pbase` directly. For a run, `runCase` and `runSweep` put `p` into the `Simulink.SimulationInput` object with `in.setVariable("p", p)` (`scripts/run/runCase.m` ~line 91, `scripts/run/runSweep.m` ~line 91). For interactive work, `projectStartup.m` loads a default `p` into the base workspace.
 2. **Controller models (`models/ctrl/*.slx`).** They never see `p`. They see one struct `par`, a *model argument* (explained in A2.15). The Model block in `HPP.slx` sets it to `p.ctrl.<name>.par`.
 3. **Asset models (`models/assets/*.slx`).** They see one struct `ap`, also a model argument. Instance k of a type gets `p.<type>.ap(k)`. Inside the asset model, the referenced asset controller gets `par = ap.ctrl`.
 
-There are two exceptions, and both are deliberate. The *variant control variables* `HPP_network` (1 nodal, 2 Simscape) and `HPP_delays` (1 fixed, 2 variable) are set per run in the model workspace of `HPP.slx` (`in.setVariable(..., "Workspace", "HPP")`). They choose which variant of a Variant Subsystem is compiled, so they have to be plain scalar variables, not fields of a struct (inferred). They are computed from `p` (`networkCode(p.net.solverType)`, `delayMode(p, ...)`), so `p` is still the single source of truth. Later work added more such variables; `scripts/variantVars.m` lists them all with where they live. Three are global variables, because referenced models cannot read the model workspace of `HPP.slx`: `HPP_pll`, `HPP_Tconv` and `HPP_Ts`. `HPP_Ts = p.sim.Ts` is the sample time of the asset controllers and of the PLL and FreqMeter models. `setVariants` puts it on each `SimulationInput`, and `projectStartup.m` sets the default for runs from the editor. The model workspace of `HPP.slx` also stores `buildInfo` (the N it was built for, read by `checkModelBuild`).
+There are two exceptions, and both are deliberate. The *variant control variables* `HPP_network` (1 nodal, 2 Simscape) and `HPP_delays` (1 fixed, 2 variable) are set per run in the model workspace of `HPP.slx` (`in.setVariable(..., "Workspace", "HPP")`). They choose which variant of a Variant Subsystem is compiled, so they have to be plain scalar variables, not fields of a struct (inferred). They are computed from `p` (`networkCode(p.net.solverType)`, `delayMode(p, ...)`), so `p` is still the single source of truth. Later work added more such variables; `scripts/model/variantVars.m` lists them all with where they live. Three are global variables, because referenced models cannot read the model workspace of `HPP.slx`: `HPP_pll`, `HPP_Tconv` and `HPP_Ts`. `HPP_Ts = p.sim.Ts` is the sample time of the asset controllers and of the PLL and FreqMeter models. `setVariants` puts it on each `SimulationInput`, and `projectStartup.m` sets the default for runs from the editor. The model workspace of `HPP.slx` also stores `buildInfo` (the N it was built for, read by `checkModelBuild`).
 
 **Why one struct.**
 - *Reproducibility.* Each saved result (`results/<set>/case_NNN.mat`) stores `out`, `p` and `caseInfo`. Because `p` is complete, a result file says exactly what was simulated. A scattered set of workspace variables could not be saved this reliably.
@@ -99,7 +103,7 @@ params/*Parameters.m  --HPP_parameters()-->  p (components)
 deriveParameters(p): N, Prated, comm.steps, p.ctrl (controllerParameters),
                      p.<type>.ap(k), p.net.solver (networkSolverData)
       |
-scripts/+caseSets/<set>.m  --defineCases(set)-->  table (columns = field paths, NaN = default)
+scripts/cases/+caseSets/<set>.m  --defineCases(set)-->  table (columns = field paths, NaN = default)
       |
 applyCase(p, row): set fields, check paths exist, deriveParameters again
       |
@@ -120,7 +124,7 @@ loadResults -> plotResults / summarizeResults / plotAllResults (reportFigures) -
 `main.m` is a thin front end over this path. Its settings block chooses the set, the cases, `rerun`, `mode` (`"rapid"` or `"normal"`), `fastRestart`, `network`, `delays`, the signals and the plotting. It then calls `defineCases`, `runCase` (or `loadResults`), `summarizeResults` and `plotResults`. In the working copy, `setName = "all"` runs `runSweep` for every set and then `plotAllResults` (uncommitted change, see the note at the end of A1.11). `buildfile.m` runs the same steps as build tasks (`check` → `model` → `rapid` → `sweeps` → `figures`). `hpc/` runs the same `runCase(set, i)` as one LSF job per case. Chapters A5 and A6 cover these.
 
 Two run options added on 2026-12-02 (not yet covered by a chapter):
-- `scripts/runBatch.m` runs a list of runs in one MATLAB session, each a cell array of `runCase` arguments (`{setName, caseId, Name, Value, ...}`). The session pays the start-up cost once (about 30 s for the first run, 6–9 s for later ones, measured 2026-12-01), runs with the same compile-time settings reuse the compiled model with Fast Restart (normal mode), and a failing run is reported while the batch goes on. It is meant for a background process: `matlab -batch "openProject('HPP_model.prj'); runBatch({...})"`.
+- `scripts/run/runBatch.m` runs a list of runs in one MATLAB session, each a cell array of `runCase` arguments (`{setName, caseId, Name, Value, ...}`). The session pays the start-up cost once (about 30 s for the first run, 6–9 s for later ones, measured 2026-12-01), runs with the same compile-time settings reuse the compiled model with Fast Restart (normal mode), and a failing run is reported while the batch goes on. It is meant for a background process: `matlab -batch "openProject('HPP_model.prj'); runBatch({...})"`.
 - `runCase` option `RefMode="accelerator"` (default `p.sim.refMode = "normal"`; `runSweep` has no such option but follows `p.sim.refMode` through `setVariants`): in normal-mode runs, the referenced models (assets, controllers, PLL, FreqMeter) run as cached Accelerator targets instead of being compiled with `HPP` at every start. Warm runs start about 3 s faster and simulate about 25 % faster; after an edit of such a model its target is rebuilt (a few minutes). It is set on the `SimulationInput` only (`setVariants`); `HPP.slx` is not changed. Rapid Accelerator compiles everything anyway.
 
 **Why this flow.** Every run goes through `applyCase(HPP_parameters(), row)`. Normal runs, parallel runs, Rapid Accelerator runs and HPC jobs therefore build `p` the same way, and a case is defined only by its row. There is no path where a run picks up a value that was not in its row or in the defaults.
@@ -143,7 +147,7 @@ What the project defines (read from `resources/project/`):
 
 There is also a leftover "Toolbox1" deployment configuration (`MyToolbox.mltbx`, `Toolbox1\release`) in `resources/project/root/`. It belongs to MATLAB's toolbox-packaging feature and nothing uses it. It was probably created by opening the packaging dialog once (inferred). It is harmless.
 
-**Project membership.** Members are: the root files `README.md`, `main.m`, `buildfile.m`, `.gitignore`, and the folders `docs/` (`design.md`), `params/` (all 13 files), `models/` (`HPP.slx`, `ctrl/` with 7 models, `assets/` with 3 models), `scripts/` (all scripts and `+caseSets/` with all 11 sets), `utilities/` (`buildHPP.m`, `modelInterfaces.m`, `projectStartup.m`), `hpc/` (`submit.sh`, `job.lsf`) and `results/` (only `.gitkeep`). `experiments/` was **not** a project member and not on the path, although its files were in git (`experiments/simscapeGrid/ftGridTest.m` and two test models, added in `8a6d58d`). The folder was removed on 2026-12-03; the repository has no `experiments/` folder now. The git status at the time of writing shows a staged membership entry for `scripts/plotAllResults.m`: the file existed before but had not been added to the project.
+**Project membership.** Members are: the root files `README.md`, `main.m`, `buildfile.m`, `.gitignore`, and the folders `docs/` (`design.md`), `params/` (all 13 files), `models/` (`HPP.slx`, `ctrl/` with 7 models, `assets/` with 3 models), `scripts/` (all scripts and `+caseSets/` with all 11 sets), `utilities/` (`buildHPP.m`, `modelInterfaces.m`, `projectStartup.m`), `hpc/` (`submit.sh`, `job.lsf`) and `results/` (only `.gitkeep`). `experiments/` was **not** a project member and not on the path, although its files were in git (`experiments/simscapeGrid/ftGridTest.m` and two test models, added in `8a6d58d`). The folder was removed on 2026-12-03; the repository has no `experiments/` folder now. The git status at the time of writing shows a staged membership entry for `scripts/results/plotAllResults.m`: the file existed before but had not been added to the project.
 
 **Why a project.**
 - *Path without `addpath`.* Opening the project puts the right folders on the path and removes them when it closes. README: "Always open the project first... No script uses `cd` or `addpath`." A grep over the code confirms there is no `addpath` and no `cd(` in any `.m` file (at the time of writing, `experiments/` was the exception; it has since been removed).
@@ -160,7 +164,7 @@ There is also a leftover "Toolbox1" deployment configuration (`MyToolbox.mltbx`,
 
 Points to note:
 - `models/ctrl` and `models/assets` are listed separately because MATLAB does not add subfolders by itself. `HPP.slx` refers to the controller and asset models by name (Model blocks with `ModelName`), so all model folders must be on the path.
-- `scripts/+caseSets/` is a *package folder* (its name starts with `+`). Package folders must **not** be on the path themselves. Their *parent* (`scripts`) is on the path, and the functions inside are called with the package prefix: `caseSets.handpicked()`, `feval("caseSets." + setName)`. `listCaseSets` finds them with `what("caseSets")`.
+- `scripts/cases/+caseSets/` is a *package folder* (its name starts with `+`). Package folders must **not** be on the path themselves. Their *parent* (`scripts`) is on the path, and the functions inside are called with the package prefix: `caseSets.handpicked()`, `feval("caseSets." + setName)`. `listCaseSets` finds them with `what("caseSets")`.
 - `hpc/` is not on the path. It holds only a bash script and an LSF job file, nothing MATLAB calls. The jobs run `matlab -batch "openProject('HPP_model.prj'); runCase(...)"`, so they use the project path like any other session. No reason is recorded. The plausible reason (inferred) is that only folders with MATLAB code the models or scripts call belong on the path. The same reasoning keeps `docs/`, `results/` and `work/` off the path.
 - `experiments/` was off the path and outside the project. It held the standalone Simscape frequency-and-time tests (`simscapeGrid/ftGridTest.m` with the models `ftGrid_N5_RL.slx`, `ftGrid_N5_T.slx`), meant to be opened and run by hand; keeping them off the path kept `which`, `listCaseSets` and the model checks clean (inferred). The folder was removed on 2026-12-03; the Simscape network of the main model (now in `HPP_Network.slx`) covers what these tests were for (inferred). Their results are kept in B2.6.
 
@@ -189,7 +193,7 @@ end
 
 **Why.** The default `p` must exist before anyone opens `HPP.slx` by hand. The README and `main.m` are the entry points for a person (git log `0e70343` era note: "projectStartup opens README.md and main.m in the Editor in desktop sessions"). Batch runs must not depend on startup side effects, which is why runs pass `p` explicitly.
 
-**Consequences.** The base-workspace `p` is only a convenience. After editing a parameter file, reload with `p = HPP_parameters();` (README). Scripts never read the base `p`. One exception, for an internal reason: `rapidTarget` temporarily assigns `p` in the base workspace for the Rapid Accelerator build and restores the old value afterwards (`scripts/rapidTarget.m` ~line 120). That is A5's topic.
+**Consequences.** The base-workspace `p` is only a convenience. After editing a parameter file, reload with `p = HPP_parameters();` (README). Scripts never read the base `p`. One exception, for an internal reason: `rapidTarget` temporarily assigns `p` in the base workspace for the Rapid Accelerator build and restores the old value afterwards (`scripts/run/rapidTarget.m` ~line 120). That is A5's topic.
 
 ### A1.7 Cache and code generation folder `work/`
 
@@ -215,12 +219,12 @@ The build fingerprints of the generated models are not in `work/` but in `models
 
 | File | Use |
 |---|---|
-| `scripts/runCase.m` ~125 | `results/<set>/case_NNN.mat` |
-| `scripts/runSweep.m` ~163 | `results/<set>/sweep.mat` |
-| `scripts/loadResults.m` ~28 | reads `results/<set>/` |
-| `scripts/plotAllResults.m` ~42 | `results/figures/...` |
-| `scripts/rapidTarget.m` ~147 | fingerprint file / model files |
-| `scripts/checkModels.m` ~37 | default model root `models/` |
+| `scripts/run/runCase.m` ~125 | `results/<set>/case_NNN.mat` |
+| `scripts/run/runSweep.m` ~163 | `results/<set>/sweep.mat` |
+| `scripts/results/loadResults.m` ~28 | reads `results/<set>/` |
+| `scripts/results/plotAllResults.m` ~42 | `results/figures/...` |
+| `scripts/run/rapidTarget.m` ~147 | fingerprint file / model files |
+| `scripts/model/checkModels.m` ~37 | default model root `models/` |
 | `utilities/build/buildHPP.m` ~72 | model folders |
 | `utilities/projectStartup.m`, `main.m` | README, `results/` |
 
@@ -298,7 +302,7 @@ results/*   !results/.gitkeep   hpc/logs/
 
 ### Recreating it
 
-1. Create the folders `params/`, `models/ctrl/`, `models/assets/`, `scripts/+caseSets/`, `utilities/`, `docs/`, `hpc/` and `results/` (with `.gitkeep`).
+1. Create the folders `params/`, `models/ctrl/`, `models/assets/`, `scripts/cases/+caseSets/`, `utilities/`, `docs/`, `hpc/` and `results/` (with `.gitkeep`).
 2. Create a MATLAB project in the root (`HPP_model.prj`) and pick the "fixed path" (many small XML files) metadata format, which is the default for new projects.
 3. Add all folders except `work/` to the project. Add `params`, `models`, `models/ctrl`, `models/assets`, `scripts`, `utilities` to the project path (not `hpc`, not `+caseSets`).
 4. In project settings, set the Simulink cache folder and the code generation folder to `work`.
@@ -556,7 +560,7 @@ Note the difference between `Pn` (converter rating, sets the per-unit base and t
 
 Derived: `p.comm.steps.<path> = round(p.comm.<path> / p.sim.Ts)` for the five paths: `tso` 200, `meas_hppc` 20, `hppc_to_plant` 50, `meas_plant` 20, `plant_to_asset` 20 steps.
 
-**What `delays` means** (comment in `commParameters.m`, `scripts/delayMode.m`):
+**What `delays` means** (comment in `commParameters.m`, `scripts/model/delayMode.m`):
 - `"fixed"`: delay lengths are block parameters, fixed when the model is compiled. Fastest (Rapid Accelerator ~1.5 s per 60 s case). A case with other delays needs a rebuild or recompile.
 - `"variable"`: variable-length delays. The length is a tunable input, so delays change between runs up to `maxDelay`. About 0.6–1 s slower per 60 s run in Rapid Accelerator (2.2–2.6 s instead of 1.5–1.7 s).
 - `"auto"` (default): `delayMode` picks `"variable"` when the case set has a `comm.*` column (other than `comm.maxDelay`, `comm.delays`), otherwise `"fixed"`. `runCase`, `runSweep` and `main.m` can override this (option `Delays`).
@@ -840,11 +844,11 @@ In `HPP.slx`, the Model block for the HPPC sets `par` to `p.ctrl.hppc.par`, and 
 
 ### A2.16 The block-expression rule and the derived fields it requires
 
-**The rule.** In block dialog parameters that use `par` or `ap`, only `+ - * /`, parentheses, numbers and field access are allowed. No `^`, `sqrt`, comparisons (`==`, `>`), function calls, `[a b]` vectors or indexing. Code *inside* MATLAB Function blocks is not restricted. (README "Rules for hand edits", `scripts/checkModels.m` help.)
+**The rule.** In block dialog parameters that use `par` or `ap`, only `+ - * /`, parentheses, numbers and field access are allowed. No `^`, `sqrt`, comparisons (`==`, `>`), function calls, `[a b]` vectors or indexing. Code *inside* MATLAB Function blocks is not restricted. (README "Rules for hand edits", `scripts/model/checkModels.m` help.)
 
 **Why.** Compiled simulation (model reference accelerator, Rapid Accelerator) and code generation (the future DLLs) keep a block parameter that depends on a model argument tunable only if the expression is simple arithmetic. Otherwise the build fails, or the value is frozen at build time. design.md section 13: "The first builds failed on `par.PF^2`, `sqrt`, comparisons (`par.RefFlag == 1`, `double(par.MqG == 1)`) and a Transfer Fcn denominator `[ap.gen.Tg 1]`." MATLAB Function code is exempt because it is compiled as code: `par` is an input struct there, and any MATLAB expression on it becomes generated C.
 
-**How `checkModels` enforces it** (`scripts/checkModels.m` ~lines 122–165). For each block dialog parameter that references `par`/`ap` (MATLAB Function blocks skipped), it strips whitespace, flags any name followed by `(` (function call or indexing), removes names with field access, numbers and the allowed operators, and reports whatever is left. The finding table gives block path and fix: "compute it in `params/controllerParameters.m` as a new `par` field ... and use only that field here; or move the calculation into a MATLAB Function block".
+**How `checkModels` enforces it** (`scripts/model/checkModels.m` ~lines 122–165). For each block dialog parameter that references `par`/`ap` (MATLAB Function blocks skipped), it strips whitespace, flags any name followed by `(` (function call or indexing), removes names with field access, numbers and the allowed operators, and reports whatever is left. The finding table gives block path and fix: "compute it in `params/controllerParameters.m` as a new `par` field ... and use only that field here; or move the calculation into a MATLAB Function block".
 
 **Derived fields that exist because of the rule:**
 
@@ -905,7 +909,7 @@ Default cascade (Q control): asset 1.1/10 = 0.11 s, plant Q 1.1/1 = 1.1 s, HPPC 
 
 ## A3. Model generation and model files
 
-This chapter explains how the Simulink models are made, which of them are generated and which are maintained by hand, and how the generator (`utilities/build/buildHPP.m`, about 2,900 lines) works function by function. It also covers the interface definition (`utilities/build/modelInterfaces.m`), the checks on hand-maintained models (`scripts/checkModels.m`, `scripts/checkModelBuild.m`) and what still has to happen before the controllers become IEEE/CIGRE DLLs for PSCAD. The physics inside the network and the assets, and the control laws, are in Part B; here they appear only as far as the code structure needs them.
+This chapter explains how the Simulink models are made, which of them are generated and which are maintained by hand, and how the generator (`utilities/build/buildHPP.m`, about 2,900 lines) works function by function. It also covers the interface definition (`utilities/build/modelInterfaces.m`), the checks on hand-maintained models (`scripts/model/checkModels.m`, `scripts/model/checkModelBuild.m`) and what still has to happen before the controllers become IEEE/CIGRE DLLs for PSCAD. The physics inside the network and the assets, and the control laws, are in Part B; here they appear only as far as the code structure needs them.
 
 ### A3.1 The model files and who owns them
 
@@ -1240,7 +1244,7 @@ Creates `Network` as a Variant Subsystem (emptied with the `allVariants` filter 
 | `Nodal` | `HPP_network == 1` | `buildNetwork` |
 | `Simscape` | `HPP_network == 2` | `buildNetworkSimscape` |
 
-`VariantActivationTime = "update diagram"`: the inactive choice is not compiled. `networkCode(name)` (`scripts/networkCode.m`) maps `"nodal"` → 1 and `"simscape"` → 2. `runCase(..., Network=...)`, `runSweep(..., Network=...)` and `main.m` set `HPP_network` per run through `SimulationInput.setVariable(..., "Workspace", "HPP")`, so no rebuild is needed to switch. Both choices have the same ports and output buses:
+`VariantActivationTime = "update diagram"`: the inactive choice is not compiled. `networkCode(name)` (`scripts/model/networkCode.m`) maps `"nodal"` → 1 and `"simscape"` → 2. `runCase(..., Network=...)`, `runSweep(..., Network=...)` and `main.m` set `HPP_network` per run through `SimulationInput.setVariable(..., "Workspace", "HPP")`, so no rebuild is needed to switch. Both choices have the same ports and output buses:
 
 - network bus: `V_re`, `V_im` (all asset terminals, one step old), `P_plant`, `Q_plant` (3 × 1, W / var), `V_bus` (pu), `f` (pu, Step from `p.grid.fev`);
 - POC bus: `P_poc` (W), `Q_poc` (var), `V_poc` (pu).
@@ -1448,7 +1452,7 @@ To add a port: change the model, change `modelInterfaces.m`, change the wiring i
 
 Port dimensions and data types are not part of `modelInterfaces` and are not checked.
 
-### A3.10 scripts/checkModels.m
+### A3.10 scripts/model/checkModels.m
 
 #### What
 
@@ -1479,7 +1483,7 @@ Verification recorded in `4a15dea`: no findings on the current models; three del
 - The field check uses the default struct (`ap(1)` for assets), so a field present only in some instances would not be caught. (Today all instances are identical.)
 - The expression check looks at the whole parameter string only when it contains `par.` / `ap.`; an expression that uses `Ts` with a function, for example, is not checked (not needed for tunability of the arguments).
 
-### A3.11 scripts/checkModelBuild.m
+### A3.11 scripts/model/checkModelBuild.m
 
 `checkModelBuild(p)` loads `HPP`, reads `buildInfo` from its model workspace and errors if it is missing (`checkModelBuild:noInfo`: "Rebuild it with buildHPP") or if `[p.wt.N, p.pv.N, p.bess.N]` differs from the stored counts (`checkModelBuild:mismatch`, with both sets of numbers). Since 2026-12-02 it also warns (`checkModelBuild:outdated`) when the build code or layout files of `HPP.slx` or `HPP_Network.slx` changed since the last build, or when a file has no fingerprint yet (`buildFingerprint("codeChanged", ...)`; parameters are not compared, since every run passes its own). `runCase` and `runSweep` call it before every run.
 
@@ -1536,7 +1540,7 @@ Consequences for development now: keep new controller logic within the interface
 8. Write `buildTSO`, `buildHppcSub` (groups per bus, links per port, BESS port mapping), `buildPlantSub` (controller, links, N asset rows with Selectors by global index, Muxes, measurement bus, `SOC_plant`), `buildLogging` and `logSignalNames`.
 9. Write `buildTop`: solver ode1, fixed step `p.sim.Ts`, single-tasking, decimation, `AlgebraicLoopMsg = error`; place blocks by ports; lines forward, Goto/From backward; root outports; `buildInfo`, `HPP_network`, `HPP_delays` in the model workspace; save.
 10. Write `buildHPP` itself: option checks, controllers before assets, never overwrite without `All=true, Overwrite=true`, a fingerprint per generated model (`buildFingerprint`, `models/build_fingerprints.json`) so unchanged models are skipped, `checkModels` only when something is built, then `buildNetworkModel` (`HPP_Network.slx`) and `buildTop` (`HPP.slx`), each only when its sources changed.
-11. Write `scripts/checkModels.m` (load without UI, port / expression / field checks, table and report, `Strict`) and `scripts/checkModelBuild.m` (compare `buildInfo` with `p`), and call them from `buildHPP`, `rapidTarget`, `runCase`, `runSweep` and the Run Build `check` task.
+11. Write `scripts/model/checkModels.m` (load without UI, port / expression / field checks, table and report, `Strict`) and `scripts/model/checkModelBuild.m` (compare `buildInfo` with `p`), and call them from `buildHPP`, `rapidTarget`, `runCase`, `runSweep` and the Run Build `check` task.
 12. Verify: `checkModels()` reports nothing; `buildHPP()` leaves the ten source models unchanged; a nominal run gives the reference results (chapter B7).
 
 ## A4. Case system
@@ -1545,13 +1549,13 @@ A *case* is one simulation: the default parameters plus a few changed values. A 
 
 ### A4.1 Overview and data model
 
-**What.** A case set is a MATLAB function in the package folder `scripts/+caseSets/` that returns a **table**:
+**What.** A case set is a MATLAB function in the package folder `scripts/cases/+caseSets/` that returns a **table**:
 - each **column** is a field path in `p`, written as a string (`"grid.Pref"`, `"pc.wppc.Qmax"`, `"grid.dip.depth"`);
 - each **row** is one case;
 - **`NaN`** in a cell means "keep the default";
 - rows may have **names** (`RowNames`), which become case labels.
 
-README: "A case set is a function in `scripts/+caseSets/` that returns a table. Each column is a field path in `p` (for example `"grid.Pref"`), each row is one case, and `NaN` means "keep the default". Rows may have names."
+README: "A case set is a function in `scripts/cases/+caseSets/` that returns a table. Each column is a field path in `p` (for example `"grid.Pref"`), each row is one case, and `NaN` means "keep the default". Rows may have names."
 
 **Why a table of field paths with NaN defaults.**
 - *Only differences are listed.* A case says what it changes, nothing else. Defaults live in one place (`params/`), and a change to a default reaches every case that does not override it.
@@ -1562,7 +1566,7 @@ README: "A case set is a function in `scripts/+caseSets/` that returns a table. 
 
 **Alternatives.** Before `caseList` (`527ab97`), `handpicked` built the table directly with every value written out for every case. Adding a parameter then meant editing every row. `caseList` produces the same table from a list of name-value pairs per case. Struct arrays of overrides or one script per case were not used (no reason recorded). A table is easy to display, index by row name or number, and subset (`cases(caseIds, :)` in `main.m`) (inferred).
 
-### A4.2 The package folder `scripts/+caseSets/`
+### A4.2 The package folder `scripts/cases/+caseSets/`
 
 **What.** A folder whose name starts with `+` is a MATLAB *package*. Its functions are called with the prefix: `caseSets.handpicked()`. One function per set, file name = set name.
 
@@ -1651,7 +1655,7 @@ cases = defineCases("grid_Pref_Pbess")
 p = applyCase(HPP_parameters(), cases(k, :));
 ```
 
-**What** (`scripts/applyCase.m`):
+**What** (`scripts/cases/applyCase.m`):
 1. For each column name of the one-row table:
    - take the value (unwrap a cell if the column is a cell);
    - if it is a numeric scalar `NaN`, skip it (**NaN = default**);
@@ -1670,7 +1674,7 @@ p = applyCase(HPP_parameters(), cases(k, :));
 **Other limits.**
 - Per-instance values cannot be set from a case: a path like `wt.ap(1).gen.Tg` is not a plain field path (`ap(1)` is not a field name), and `ap` is derived anyway.
 - Changing a layout field (`wt.nFeeders`, `wt.nPerFeeder`) changes N. `checkModelBuild` then stops the run, because `HPP.slx` was built for another N. Layout changes need `buildHPP` and are not case-set material. `nAgg` and `cable.nPar` do *not* change N and can be varied.
-- `runSweep` with Fast Restart refuses columns that are fixed at compile time: `net.solverType`, `sim.Ts`, `comm.maxDelay`, `comm.delays`, anything ending in `.nFeeders`, `.nPerFeeder`, `.N`, and with fixed delays any `comm.*` (`checkTunable`, `scripts/runSweep.m` ~line 187). (The `.N` entry is redundant in practice, because `N` is derived and overwritten anyway.)
+- `runSweep` with Fast Restart refuses columns that are fixed at compile time: `net.solverType`, `sim.Ts`, `comm.maxDelay`, `comm.delays`, anything ending in `.nFeeders`, `.nPerFeeder`, `.N`, and with fixed delays any `comm.*` (`checkTunable`, `scripts/run/runSweep.m` ~line 187). (The `.N` entry is redundant in practice, because `N` is derived and overwritten anyway.)
 
 **Debugging a case in the editor** (README): `c = defineCases("handpicked"); p = applyCase(HPP_parameters(), c("noBess", :));` then open `HPP.slx` and press Run. The base-workspace `p` is then the case's `p`.
 
@@ -1876,7 +1880,7 @@ All cases: `q = {"grid.Qstep.dQ", 30e6}`, a +30 Mvar Q_ref step at 40 s (default
 
 ### Recreating it
 
-1. Create the package folder `scripts/+caseSets/` (parent `scripts/` on the path).
+1. Create the package folder `scripts/cases/+caseSets/` (parent `scripts/` on the path).
 2. Write `caseList` (N×2 cell → table with row names, NaN for unset, checks for shape, unique names, pairs, numeric scalars), `caseGrid` (`ndgrid`, first parameter fastest, unnamed rows) and `caseOAT` (one non-NaN per row, rows named by `caseLabels`).
 3. Write `caseLabels` (row names if any; otherwise `name=value` after the first dot, `P*` in MW, `"nominal"` for an empty row).
 4. Write `listCaseSets` (`what("caseSets")`, sorted; print counts when there is no output).
@@ -2215,7 +2219,7 @@ The reason: in real HPPs, vendors supply their assets together with their own pl
 
 This chapter covers the electrical network between the converters and the grid: the nodal phasor solver (default), how the converters couple to it, the measurement points, the grid Thevenin equivalent and the grid events. It then covers the alternative Simscape Electrical network in frequency-and-time mode, its validation against the nodal model, and the known numerical artefacts.
 
-Sources: `params/networkParameters.m`, `params/gridParameters.m`, `params/networkSolverData.m`, `params/deriveParameters.m`, `utilities/build/buildHPP.m` (functions `buildNetworkVariants` ~line 2410, `buildNetwork` ~line 367, `buildNetworkSimscape` ~line 2439, `trBlock`, `piBlock`, `meterBlock`, `vMeterBlock`, `convBlock`, `phasorBody`, `buildAsset`, `buildTSO`), `scripts/networkCode.m`, `experiments/simscapeGrid/ftGridTest.m` (removed 2026-12-03), `docs/design.md` sections 5, 8, 10, 11, 13, commits `54bf4da`, `8a6d58d`, `08685a1`, `fb180ee`, the memory note "grid-simscape-ft".
+Sources: `params/networkParameters.m`, `params/gridParameters.m`, `params/networkSolverData.m`, `params/deriveParameters.m`, `utilities/build/buildHPP.m` (functions `buildNetworkVariants` ~line 2410, `buildNetwork` ~line 367, `buildNetworkSimscape` ~line 2439, `trBlock`, `piBlock`, `meterBlock`, `vMeterBlock`, `convBlock`, `phasorBody`, `buildAsset`, `buildTSO`), `scripts/model/networkCode.m`, `experiments/simscapeGrid/ftGridTest.m` (removed 2026-12-03), `docs/design.md` sections 5, 8, 10, 11, 13, commits `54bf4da`, `8a6d58d`, `08685a1`, `fb180ee`, the memory note "grid-simscape-ft".
 
 ### B2.1 Overview: two network models in one Variant Subsystem
 
@@ -2493,7 +2497,7 @@ From `docs/design.md` section 5 and commit `8a6d58d`, default layout, both model
 
 #### Why it is slower
 
-Current figures (2026-12-02, Rapid Accelerator, Simscape logging off): about 38–40 s per 60 s case with the Simscape phasor network, against about 1.5–2 s per 60 s case with the nodal network. Earlier measurements, kept as history: about 40 s per further run in normal mode with Fast Restart at first (`docs/design.md` section 11); 107–127 s per case in normal mode in the Rapid Accelerator test of 2026-11-19 (section 13); 150–180 s per 60 s phasor case in Rapid Accelerator on 2026-11-25, before the Simscape log was switched off. `scripts/networkCode.m` says "about 5 times slower"; in Rapid Accelerator the current figures give about 20 times. The nodal model's network costs one 13 × 13 complex product per step; Simscape solves a three-phase physical network with a state per inductor and capacitor, sensors and Simulink–PS converters, through its own solver (inferred explanation). Measurements from the standalone tests (memory note, `experiments/simscapeGrid/ftGridTest.m`; the test script and its models were removed on 2026-12-03, the results are kept here):
+Current figures (2026-12-02, Rapid Accelerator, Simscape logging off): about 38–40 s per 60 s case with the Simscape phasor network, against about 1.5–2 s per 60 s case with the nodal network. Earlier measurements, kept as history: about 40 s per further run in normal mode with Fast Restart at first (`docs/design.md` section 11); 107–127 s per case in normal mode in the Rapid Accelerator test of 2026-11-19 (section 13); 150–180 s per 60 s phasor case in Rapid Accelerator on 2026-11-25, before the Simscape log was switched off. `scripts/model/networkCode.m` says "about 5 times slower"; in Rapid Accelerator the current figures give about 20 times. The nodal model's network costs one 13 × 13 complex product per step; Simscape solves a three-phase physical network with a state per inductor and capacitor, sensors and Simulink–PS converters, through its own solver (inferred explanation). Measurements from the standalone tests (memory note, `experiments/simscapeGrid/ftGridTest.m`; the test script and its models were removed on 2026-12-03, the results are kept here):
 
 - 5 converters: 2.3 s per simulated second (0.61 s with `DoFixedCost` on and `MaxNonlinIter` 1, identical results); 20 converters ran out of memory (16 GB machine).
 - Unit transformers as transformer blocks: 1.13 s per simulated second against 0.32 s with series R-L at 33 kV (same P/Q within 0.4 MW); in HPP the network was 3.5 times slower with real transformer blocks (`docs/design.md` section 5).
@@ -2628,7 +2632,7 @@ One asset can stand for `nAgg` identical physical units at the same node (aggreg
 
 #### Ports
 
-The ports are defined once in `utilities/build/modelInterfaces.m`. `HPP.slx` connects by port number, and `scripts/checkModels.m` compares the hand-maintained models against this list.
+The ports are defined once in `utilities/build/modelInterfaces.m`. `HPP.slx` connects by port number, and `scripts/model/checkModels.m` compares the hand-maintained models against this list.
 
 **Asset controllers** (`WT_ctrl`, `PV_ctrl`, `BESS_ctrl`), model argument `par`:
 
@@ -3126,7 +3130,7 @@ All numbers below are from `docs/design.md` and the commit messages, measured at
 
 #### Stage 3 (wind asset only, 2026-11-16), case set `wt_frt`
 
-`wt_frt` (`scripts/+caseSets/wt_frt.m`): grid source voltage dips for 150 ms (`p.grid.dip.dur` = 0.15 s), "no dip", "dip 0.5", "dip 0.8", "dip 0.5 SCR3". Today the dip starts at 45 s (`grid.dip.t0` = 45 in the case set), after the plant has ramped up following the wind step.
+`wt_frt` (`scripts/cases/+caseSets/wt_frt.m`): grid source voltage dips for 150 ms (`p.grid.dip.dur` = 0.15 s), "no dip", "dip 0.5", "dip 0.8", "dip 0.5 SCR3". Today the dip starts at 45 s (`grid.dip.t0` = 45 in the case set), after the plant has ramped up following the wind step.
 
 - Steady state identical to stage 2 (P_poc 146.358 MW, Q_poc −21.3 Mvar).
 - Dip 0.5: V_poc ≈ 0.53 pu, the wind plant injects ≈ 50 Mvar, P_poc ≈ 92 MW; after clearing P ramps back at `dipmax` = 1 pu/s and is back at 146.4 MW within about 0.6 s.
@@ -3145,7 +3149,7 @@ All numbers below are from `docs/design.md` and the commit messages, measured at
 
 #### Stage 5 (HPPC closed loops)
 
-- `wt_frt`: P_poc back at 150 MW 0.10 s (dip 0.5), 0.46 s (dip 0.8), 0.45 s (dip 0.5, SCR 3) after clearing, no overshoot (step 1). After step 3: P_poc relative to the no-dip case back within 1.5 MW 0.13 / 0.51 / 0.29 s after clearing. The report figure statements (`scripts/reportFigures.m`, `frt_vq`, `frt_p`): "reactive current injection supports the POC voltage" and "P recovers within 0.5 s after clearing, without overshoot (HPPC P loop frozen during the dip)".
+- `wt_frt`: P_poc back at 150 MW 0.10 s (dip 0.5), 0.46 s (dip 0.8), 0.45 s (dip 0.5, SCR 3) after clearing, no overshoot (step 1). After step 3: P_poc relative to the no-dip case back within 1.5 MW 0.13 / 0.51 / 0.29 s after clearing. The report figure statements (`scripts/results/reportFigures.m`, `frt_vq`, `frt_p`): "reactive current injection supports the POC voltage" and "P recovers within 0.5 s after clearing, without overshoot (HPPC P loop frozen during the dip)".
 - `bess_soc` (stage 5 step 3): SOC0 0.15 → BESS discharge derated to 14.6 MW (29.7 at SOC 0.5) by the HPPC; at SOCmin 0 MW.
 
 #### Availability step
@@ -3890,7 +3894,7 @@ From `hppcParameters.m`, plus fields added by `controllerParameters.m`.
 
 This chapter covers the timing of the control hierarchy: the communication delay of each signal path, the controller sample rates, the one-step measurement memories and the algebraic-loop reason for them, the initial conditions of the delays, the fixed and variable delay implementations (the physical side; the run/compile side is chapter A5), and the measured effect of the delays.
 
-Sources: `params/commParameters.m`, `params/deriveParameters.m`, `params/controllerParameters.m`, `params/simulationParameters.m`, `utilities/build/buildHPP.m` (`makeLink` ~line 1313, `buildDelayVariant` ~line 1370, `buildHppcSub`, `buildPlantSub`, `buildNetwork`, `buildAsset`, `buildController`), `scripts/delayMode.m`, `scripts/+caseSets/comm_delay.m`, `docs/design.md` sections 6, 8 (stage 1) and 11, commits `41a0b4f`, `ae5559d`, `fb180ee`, `ac18a90`.
+Sources: `params/commParameters.m`, `params/deriveParameters.m`, `params/controllerParameters.m`, `params/simulationParameters.m`, `utilities/build/buildHPP.m` (`makeLink` ~line 1313, `buildDelayVariant` ~line 1370, `buildHppcSub`, `buildPlantSub`, `buildNetwork`, `buildAsset`, `buildController`), `scripts/model/delayMode.m`, `scripts/cases/+caseSets/comm_delay.m`, `docs/design.md` sections 6, 8 (stage 1) and 11, commits `41a0b4f`, `ae5559d`, `fb180ee`, `ac18a90`.
 
 ### B6.1 Delay values per path
 
@@ -4064,7 +4068,7 @@ Variable-length delays were first tried and dropped in normal mode (commit `fb18
 
 #### What
 
-`scripts/+caseSets/comm_delay.m`: a +30 Mvar Q_ref step at 40 s (`grid.Qstep.dQ = 30e6`, Q control at the POC, the default) with six delay settings:
+`scripts/cases/+caseSets/comm_delay.m`: a +30 Mvar Q_ref step at 40 s (`grid.Qstep.dQ = 30e6`, Q control at the POC, the default) with six delay settings:
 
 | Case | Changes |
 |---|---|
@@ -4138,7 +4142,7 @@ Notes on the table:
 
 ### B7.3 Verification per case set
 
-All results are from the default layout and the nodal network, as recorded in design.md (section 8) and in the report figure statements in `scripts/reportFigures.m`. The figure statements are checked against the results when the cases are rerun (design.md section 12). No new runs were made for this handbook.
+All results are from the default layout and the nodal network, as recorded in design.md (section 8) and in the report figure statements in `scripts/results/reportFigures.m`. The figure statements are checked against the results when the cases are rerun (design.md section 12). No new runs were made for this handbook.
 
 #### `hppc_p`: P control and ramp limit (120 s runs, P_ref step at 40 s)
 
@@ -4270,7 +4274,7 @@ Build and run features added after 19 Nov 2026 that this handbook now describes.
 | Date | Change | Where |
 |---|---|---|
 | 2026-11-25 | Rapid Accelerator works with the Simscape network (phasor and EMT); `rapidTarget` no longer refuses it. Its compile-time values come from `variantVars`, not from `p`. | A3.6, B2.6 |
-| 2026-12-02 | `scripts/runBatch.m`: several runs in one MATLAB session, for example a background `matlab -batch`. | A1.3 |
+| 2026-12-02 | `scripts/run/runBatch.m`: several runs in one MATLAB session, for example a background `matlab -batch`. | A1.3 |
 | 2026-12-02 | `runCase` option `RefMode="accelerator"` (`p.sim.refMode`): referenced models as cached Accelerator targets in normal-mode runs. | A1.3, A2.2 |
 | 2026-12-02 | The asset controllers, the PLL and FreqMeter models and the converter control outputs run at the global `HPP_Ts` (= `p.sim.Ts`); the asset models have no `Tsim` any more. `deriveParameters` sets `p.ctrl.wt/pv/bess.Ts = p.sim.Ts` and asserts all rates (`deriveParameters:rate`). A case may now change `sim.Ts` (`grid_machine` cases 12–15). | A2.2, A3.7, B1.5, B3.2, B6.3 |
 | 2026-12-02 | No Simscape log: `buildTop` sets `SimscapeLogType = "none"` on `HPP.slx`. `runCase(..., LogFast=true)` still logs selected fast signals. | A3.3 |

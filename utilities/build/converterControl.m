@@ -1,37 +1,31 @@
 function converterControl(cc)
-%CONVERTERCONTROL  Contents of an asset's "Converter control" subsystem.
+%CONVERTERCONTROL  Contents of an EMT asset's "Converter control" subsystem.
 %   converterControl(cc) fills the (emptied) subsystem cc: the converter
-%   control of a grid-following converter, between the asset controller
-%   (current commands ip, iq) and the network's converter model. It works
-%   from one measurement of the network: the filter voltage v and the
-%   converter current i, space phasors in the network frame (rotating at
-%   w0), asset pu, at the converter-control rate HPP_Tconv (the network
-%   step in EMT, p.sim.Ts otherwise; in EMT they are instantaneous, in the
-%   phasor and nodal network phasors). Five blocks:
+%   control of a grid-following converter (EMT tier only: <type>_asset_EMT),
+%   between the asset controller (current commands ip, iq) and the average-
+%   value VSC of the Simscape EMT network. It works from one measurement of
+%   the network: the filter voltage v and the converter current i, space
+%   phasors in the network frame (rotating at w0), asset pu, at the
+%   converter-control rate HPP_Tconv (the EMT network step). Four blocks:
 %   - PLL (PLL_asset, argument ap.pll) on v at HPP_Tconv: th_pll, the angle
 %     of the PLL frame in the network frame, and f_pll;
 %   - current loop at HPP_Tconv: i and v into the PLL frame; reference
 %     i* = (ip - j iq) + j Cf v (grid current + filter capacitor current),
 %     limited to |i*| <= Imax keeping its angle; PI per axis (kp, ki,
 %     clamping) with decoupling j L1 i and feed-forward of v; |v_c| <=
-%     VdcNet; v_c stays in the PLL frame; i* through a first-order lag
-%     aC / (s + aC) (ap.conv.aCur), the closed loop's response, back to
-%     the network frame;
+%     VdcNet; v_c stays in the PLL frame;
 %   - to the network: m_abc = Inverse Park(v_c / VdcNet, w0 t + th_pll)
-%     for the converter (VSC) of the EMT network; i_mag, i_ang of the
-%     lagged i* for the current source of the phasor network (there the
-%     filter currents follow the voltages algebraically: a PI loop on them
-%     is unstable at any step, so the lag stands for the closed loop);
+%     for the converter (VSC) of the EMT network;
 %   - measurement filter: v and i through a first-order filter (time
 %     constant ap.conv.Tmeas) at HPP_Tconv, then to p.sim.Ts for the asset
 %     controller (anti-aliasing; a pass-through when HPP_Tconv = p.sim.Ts);
 %   - terminal quantities at p.sim.Ts: V_term = |v|, the grid current
-%     i - j Cf v (with the LCL filter of the Simscape network, ap.conv.lcl)
-%     and P + j Q = v conj(grid current).
+%     i - j Cf v (behind the LCL filter's capacitor) and P + j Q = v
+%     conj(grid current).
 %   Parameters: ap.conv (converterParameters, deriveParameters), ap.pll.
 %   Ports: in 1 ip 2 iq (asset pu, PLL frame, p.sim.Ts) 3 v_re 4 v_im
 %   5 i_re 6 i_im; out 1 th_pll 2 f_pll 3 V_term 4 P 5 Q (p.sim.Ts) 6 m_abc
-%   7 i_mag 8 i_ang (HPP_Tconv).
+%   (HPP_Tconv).
     cc = string(cc);
     for b = string(find_system(cc, "SearchDepth", 1, "Type", "block"))'
         if b ~= cc, delete_block(b); end
@@ -46,21 +40,20 @@ function converterControl(cc)
     for k = 1:6
         add_block("simulink/Sources/In1", cc + "/" + ins(k), "Port", num2str(k), "Position", [0 0 30 14]);
     end
-    outs = ["th_pll", "f_pll", "V_term", "P", "Q", "m_abc", "i_mag", "i_ang"];
-    for k = 1:8
+    outs = ["th_pll", "f_pll", "V_term", "P", "Q", "m_abc"];
+    for k = 1:6
         add_block("simulink/Sinks/Out1", cc + "/" + outs(k), "Port", num2str(k), "Position", [0 0 30 14]);
     end
     pllBlock(cc + "/PLL", [0 0 120 100], T);
     loopBlock(cc + "/current loop", [0 0 140 300], T);
     modulationBlock(cc + "/modulation", [0 0 120 70], T);
-    currentRefBlock(cc + "/current reference", [0 0 120 70]);
     filterBlock(cc + "/measurement filter", [0 0 120 160], T);
     terminalBlock(cc + "/terminal quantities", [0 0 140 160]);
     for k = 1:2
         add_block("simulink/Signal Attributes/Rate Transition", cc + "/" + outs(k) + " to Tsim", ...
             "OutPortSampleTime", "HPP_Ts", "Position", [0 0 30 24]);
     end
-    cm.ref = ["vcq", "ic_re", "ic_im", "i_ang"];
+    cm.ref = "vcq";
     cm.meas = ["v_re", "v_im", "i_re", "i_im", "th", "f", "v_re_f", "v_im_f", "i_re_f", "i_im_f", "P", "Q"];
     y = inGotos(cc, ["v_re", "v_im", "i_re", "i_im"], 30, 300, cm);
     R = {
@@ -68,9 +61,7 @@ function converterControl(cc)
         [stg("@th", 0), stg("th_pll to Tsim"), stg("th_pll")]
         [stg("@f", 0), stg("f_pll to Tsim"), stg("f_pll")]
         [stg("ip", 0), stg("current loop", 1, {2, "iq"; 3, "@th"; 4, "@v_re"; 5, "@v_im"; 6, "@i_re"; 7, "@i_im"}, ...
-         {2, "vcq"; 3, "ic_re"; 4, "ic_im"}), stg("modulation", 1, {2, "@vcq"; 3, "@th"}), stg("m_abc")]
-        [stg("@ic_re", 0), stg("current reference", 1, {2, "@ic_im"}, {2, "i_ang"}), stg("i_mag")]
-        [stg("@i_ang", 0), stg("i_ang")]
+         {2, "vcq"}), stg("modulation", 1, {2, "@vcq"; 3, "@th"}), stg("m_abc")]
         [stg("@v_re", 0), stg("measurement filter", 1, {2, "@v_im"; 3, "@i_re"; 4, "@i_im"}, ...
          {2, "v_im_f"; 3, "i_re_f"; 4, "i_im_f"}), stg(">v_re_f")]
         [stg("@v_re_f", 0), stg("terminal quantities", 1, {2, "@v_im_f"; 3, "@i_re_f"; 4, "@i_im_f"}, {2, "P"; 3, "Q"}), ...
@@ -79,8 +70,8 @@ function converterControl(cc)
         [stg("@Q", 0), stg("Q")]};
     stackRows(cc, 260, 20, R, cm);
     set_param(cc, "BackgroundColor", "[0.92 0.96 1.0]", "Description", ...
-        "Converter control of the asset (converterControl.m): PLL, current loop, modulation with the PLL angle " + ...
-        "(EMT) and the lagged current reference (phasor network) at HPP_Tconv " + ...
+        "Converter control of the EMT asset (converterControl.m): PLL, current loop and modulation with the " + ...
+        "PLL angle at HPP_Tconv " + ...
         "from the network's measurement of the filter voltage and converter current; the measurement " + ...
         "filtered to p.sim.Ts for the asset controller (V_term, P, Q).");
     capturedLayouts(cc);
@@ -120,9 +111,8 @@ end
 
 function loopBlock(b, pos, T)
     % current loop: in 1 ip 2 iq (p.sim.Ts) 3 th 4 v_re 5 v_im 6 i_re
-    % 7 i_im (HPP_Tconv); out 1 vcd 2 vcq (converter voltage, PLL frame)
-    % 3 ic_re 4 ic_im (lagged current reference i*, network frame), pu
-    newBlock(b, pos, ["ip", "iq", "th", "v_re", "v_im", "i_re", "i_im"], ["vcd", "vcq", "ic_re", "ic_im"]);
+    % 7 i_im (HPP_Tconv); out 1 vcd 2 vcq (converter voltage, PLL frame), pu
+    newBlock(b, pos, ["ip", "iq", "th", "v_re", "v_im", "i_re", "i_im"], ["vcd", "vcq"]);
     for x = ["ip", "iq"]
         add_block("simulink/Signal Attributes/Rate Transition", b + "/RT " + x, "OutPortSampleTime", T, "Position", [0 0 30 24]);
     end
@@ -132,9 +122,7 @@ function loopBlock(b, pos, T)
     rotateBlock(b + "/i to PLL frame", [0 0 80 80], false);
     refBlock(b + "/reference", [0 0 100 120]);
     voltageBlock(b + "/converter voltage", [0 0 120 190], T);
-    lagBlock(b + "/current lag", [0 0 120 80], T);
-    rotateBlock(b + "/i* to network frame", [0 0 80 80], true);
-    cm.ref = ["iq_set", "id_ref", "iq_ref", "vcq_pll", "id_lag", "iq_lag"];
+    cm.ref = ["iq_set", "id_ref", "iq_ref", "vcq_pll"];
     cm.meas = ["th", "v_re", "v_im", "i_re", "i_im", "c", "s", "v_d", "v_q", "i_d", "i_q"];
     y = inGotos(b, ["th", "v_re", "v_im", "i_re", "i_im"], 30, 260, cm);
     R = {
@@ -146,36 +134,10 @@ function loopBlock(b, pos, T)
         [stg("ip", 0), stg("RT ip"), stg("reference", 1, {2, "@iq_set"; 3, "@v_d"; 4, "@v_q"}, {2, "iq_ref"}), stg(">id_ref")]
         [stg("@id_ref", 0), stg("converter voltage", 1, {2, "@iq_ref"; 3, "@v_d"; 4, "@v_q"; 5, "@i_d"; 6, "@i_q"}, ...
          {2, "vcq_pll"}), stg("vcd")]
-        [stg("@vcq_pll", 0), stg("vcq")]
-        [stg("@id_ref", 0), stg("current lag", 1, {2, "@iq_ref"}, {2, "iq_lag"}), stg(">id_lag")]
-        [stg("@id_lag", 0), stg("i* to network frame", 1, {2, "@iq_lag"; 3, "@c"; 4, "@s"}, {2, "ic_im_n"}), stg("ic_re")]
-        [stg("@ic_im_n", 0), stg("ic_im")]};
+        [stg("@vcq_pll", 0), stg("vcq")]};
     stackRows(b, 200, 20, R, cm);
     set_param(b, "Description", "Current loop at the converter-control rate: measurements into the PLL frame, " + ...
-        "reference and current limit, converter voltage (PI loop, PLL frame, for the EMT converter), the " + ...
-        "current reference through the closed loop's lag back to the network frame (phasor current source).");
-end
-
-function lagBlock(b, pos, T)
-    % the closed current loop for the phasor network's current source: a
-    % first-order lag aC / (s + aC) per axis, y = y[k-1] + aCur (u - y[k-1])
-    % at HPP_Tconv, starting at 0; in 1 id* 2 iq*; out 1 id 2 iq
-    newBlock(b, pos, ["id*", "iq*"], ["id", "iq"]);
-    add_block("simulink/Signal Routing/Mux", b + "/u", "Inputs", "2", "Position", [100 30 105 100]);
-    add_line(b, "id*/1", "u/1", "autorouting", "smart");  add_line(b, "iq*/1", "u/2", "autorouting", "smart");
-    add_block("simulink/Math Operations/Sum", b + "/u - y", "Inputs", "|+-", "IconShape", "round", "Position", [150 55 170 75]);
-    add_block("simulink/Math Operations/Gain", b + "/a", "Gain", "ap.conv.aCur", "Position", [200 50 240 80]);
-    add_block("simulink/Math Operations/Sum", b + "/y", "Inputs", "|++", "IconShape", "round", "Position", [280 55 300 75]);
-    add_block("simulink/Discrete/Unit Delay", b + "/y[k-1]", "SampleTime", T, "InitialCondition", "[0; 0]", ...
-        "Position", [280 115 310 145], "Orientation", "left");
-    add_line(b, "u/1", "u - y/1");  add_line(b, "u - y/1", "a/1");  add_line(b, "a/1", "y/1");
-    add_line(b, "y/1", "y[k-1]/1", "autorouting", "smart");  add_line(b, "y[k-1]/1", "y/2", "autorouting", "smart");
-    add_line(b, "y[k-1]/1", "u - y/2", "autorouting", "smart");
-    add_block("simulink/Signal Routing/Demux", b + "/y demux", "Outputs", "2", "Position", [350 30 355 100]);
-    add_line(b, "y/1", "y demux/1", "autorouting", "smart");
-    add_line(b, "y demux/1", "id/1", "autorouting", "smart");  add_line(b, "y demux/2", "iq/1", "autorouting", "smart");
-    set_param(b, "Description", "The closed current loop for the current source of the phasor network: " + ...
-        "first-order lag aC / (s + aC) (aC = 2 pi ap.conv.fBW, exact pole: a = ap.conv.aCur) per axis, PLL frame.");
+        "reference and current limit, converter voltage (PI loop, PLL frame).");
 end
 
 function refBlock(b, pos)
@@ -259,20 +221,6 @@ function modulationBlock(b, pos, T)
         "voltage in the PLL frame: m_abc = Inverse Park(vc / VdcNet, w0 t + th_pll).");
 end
 
-function currentRefBlock(b, pos)
-    % in 1 ic_re 2 ic_im; out 1 i_mag = |i*| 2 i_ang = angle(i*): the
-    % current of the phasor network's current source (asset pu, network
-    % frame)
-    newBlock(b, pos, ["ic_re", "ic_im"], ["i_mag", "i_ang"]);
-    add_block("simulink/Math Operations/Math Function", b + "/|i*|", "Operator", "hypot", "Position", [120 30 160 60]);
-    add_block("simulink/Math Operations/Trigonometric Function", b + "/angle", "Operator", "atan2", "Position", [120 80 160 110]);
-    add_line(b, "ic_re/1", "|i*|/1", "autorouting", "smart");  add_line(b, "ic_im/1", "|i*|/2", "autorouting", "smart");
-    add_line(b, "ic_im/1", "angle/1", "autorouting", "smart");  add_line(b, "ic_re/1", "angle/2", "autorouting", "smart");
-    add_line(b, "|i*|/1", "i_mag/1", "autorouting", "smart");  add_line(b, "angle/1", "i_ang/1", "autorouting", "smart");
-    set_param(b, "Description", "Current reference for the current source of the phasor network (an ideal " + ...
-        "current loop): i_mag = |i*|, i_ang = angle(i*), network frame, asset pu.");
-end
-
 function filterBlock(b, pos, T)
     % first-order filter of v and i at HPP_Tconv (a = ap.conv.aMeas:
     % y = y[k-1] + a (u - y[k-1]), starting at v = 1, i = 0), then to
@@ -305,11 +253,11 @@ end
 
 function terminalBlock(b, pos)
     % in 1 v_re 2 v_im 3 i_re 4 i_im (p.sim.Ts); out 1 V_term 2 P 3 Q:
-    % |v|, P + j Q = v conj(i2), grid current i2 = i - j Cf lcl v
+    % |v|, P + j Q = v conj(i2), grid current i2 = i - j Cf v
     newBlock(b, pos, ["v_re", "v_im", "i_re", "i_im"], ["V_term", "P", "Q"]);
     add_block("simulink/Math Operations/Math Function", b + "/|v|", "Operator", "hypot", "Position", [0 0 40 40]);
     for x = ["v_im", "v_re"]
-        add_block("simulink/Math Operations/Gain", b + "/Cf " + x, "Gain", "ap.conv.Cf*ap.conv.lcl", "Position", [0 0 60 20]);
+        add_block("simulink/Math Operations/Gain", b + "/Cf " + x, "Gain", "ap.conv.Cf", "Position", [0 0 60 20]);
     end
     add_block("simulink/Math Operations/Sum", b + "/i2_re", "Inputs", "|++", "IconShape", "round", "Position", [0 0 20 20]);
     add_block("simulink/Math Operations/Sum", b + "/i2_im", "Inputs", "|+-", "IconShape", "round", "Position", [0 0 20 20]);
@@ -331,7 +279,7 @@ function terminalBlock(b, pos)
         [stg("@v_re", 0), stg("v_re i2_im", 1, {2, "@i2_im"}), stg(">Q2")]
         [stg("@v_im", 0), stg("v_im i2_re", 1, {2, "@i2_re"}), stg("Q sum", 1, {2, "@Q2"}), stg("Q")]}, cm);
     set_param(b, "Description", "Terminal quantities for the asset controller: V_term = |v|, grid current i - j Cf v " + ...
-        "(the filter capacitor of the Simscape network), P + j Q = v conj(grid current) [asset pu].");
+        "(the LCL filter's capacitor), P + j Q = v conj(grid current) [asset pu].");
 end
 
 %% ------------------------------------------------------------ helpers

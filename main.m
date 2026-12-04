@@ -4,16 +4,18 @@
 %  the cases in a set with their numbers and names.
 tic
 % Settings
-setName  = "nominal";                % case set in scripts/+caseSets, or "all": every set
+setName  = "nominal";                % case set in scripts/cases/+caseSets, or "all": every set
                                       % (runSweep per set, then plotAllResults below)
 caseIds  = [];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
 rerun    = true;                      % false = reuse saved results where they exist
 mode     = "normal";                   % "rapid": compiled once, ~1.5-2 s per 60 s case (fastest);
                                       % "normal": for debugging with scopes inside the models
 fastRestart = true;                   % normal mode only: keep the model compiled between runs
-network  = "simscape";                % "nodal" (RMS, fastest) or "simscape" (Simscape Electrical)
-simscapeMode = "phasor";                 % Simscape network only: "phasor" or "emt" (time domain,
-                                      % 50 us step, the first build takes several minutes)
+tier     = "rms";                        % "" = the set's own tier; "rms" (HPP_RMS.slx: the assets as
+                                      % IEC 61400-27-1 / WECC define them, no PLL) or "emt"
+                                      % (HPP_EMT.slx: converter control and VSC in the Simscape
+                                      % EMT network, 10 us step; the first build takes minutes)
+network  = "simscape";                % RMS tier only: "nodal" (fastest) or "simscape" (phasor)
 window   = [];                        % [] = run from t = 0; [pre post] = event window: start pre s
                                       % before the set's first event from a saved operating point,
                                       % stop post s after it (Inf = to the stop time), e.g. [1 Inf]
@@ -28,7 +30,7 @@ plotPurpose = "debug";                % "debug": every signal of every set (resu
                                       % "both"; "none": no plots
 plotMode    = "show";                 % "save" (in the background), "showAndSave" or "show"
 
-runOpts = {"Network", network, "SimscapeMode", simscapeMode, "Delays", delays, "Window", window};
+runOpts = {"Tier", tier, "Network", network, "Delays", delays, "Window", window};
 
 if setName == "all"
     %% Run every case set (or load), then plotAllResults
@@ -54,6 +56,15 @@ if setName == "all"
             plotAllResults(Purpose=pp, Mode=plotMode);
         end
     end
+elseif isfield(defineCases(setName).Properties.UserData, "compare")
+    %% Comparison set (cmp_*): every case on each model it lists (nodal,
+    %  phasor, emt), one figure per case with the models overlaid; tier and
+    %  network above do not apply
+    if rerun
+        runCompare(setName, Mode=mode, FastRestart=fastRestart && mode == "normal");
+    end
+    toc
+    plotCompare(setName, Cases=caseIds, Theme=theme);
 else
     %% Select cases
     allCases = defineCases(setName);

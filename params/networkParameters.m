@@ -17,23 +17,17 @@ function net = networkParameters()
 
     net.Vhpp = 33e3;          % [V]  HPP collector busbar (POC voltage: p.grid.Vpoc)
 
-    % Network model used when a run does not choose one (default). Both are
-    % in HPP.slx as variants of the Network block; the choice is made per
-    % run (runCase/runSweep option Network, main.m setting network), no
-    % rebuild needed:
-    %   "simscape": Simscape Electrical blocks in frequency-and-time mode
-    %               (buildNetworkSimscape), unit transformers as series R-L
+    % Network model of the RMS tier (p.sim.tier = "rms") when a run does
+    % not choose one (default). Both are variants of the Network block of
+    % HPP_RMS.slx; the choice is made per run (runCase/runSweep option
+    % Network, main.m setting network), no rebuild needed:
+    %   "simscape": Simscape Electrical blocks in frequency-and-time
+    %               (phasor) mode (buildNetworkSimscape), step net.phasorTs
     %   "nodal":    the nodal solver Z = inv(Y) (networkSolverData, buildNetwork)
+    % The EMT tier always uses the Simscape network in time mode (step
+    % net.emtTs; deriveParameters sets "simscape").
     net.solverType = "nodal";
 
-    % Mode of the Simscape network (compile-time, in compileSignature; each
-    % mode has its own Rapid Accelerator target). Same network, only the
-    % Solver Configuration differs (docs/design.md, section 14.9):
-    %   "phasor": frequency-and-time mode, local solver step net.phasorTs
-    %   "emt":    time mode (three-phase instantaneous), local solver step
-    %             net.emtTs; the measured voltage phasors pass a one-cycle
-    %             moving average, so EMT ripple stays out of the controllers
-    net.simscapeMode = "phasor";
     net.phasorTs = 1e-3;      % [s]  local solver step in phasor mode (p.sim.Ts must be a multiple);
                               %      also the step of the converters' current loops there
     net.emtTs = 10e-6;        % [s]  local solver step in EMT mode (p.sim.Ts must be a multiple)

@@ -1,9 +1,10 @@
 function I = modelInterfaces()
-%MODELINTERFACES  Ports and parameters that HPP.slx expects of each controller and asset model.
+%MODELINTERFACES  Ports and parameters that HPP_RMS.slx / HPP_EMT.slx expect of each controller and asset model.
 %
 %   I = modelInterfaces()   struct with one field per model (HPPC, WPPC,
 %                           SPPC, BESSC, WT_ctrl, PV_ctrl, BESS_ctrl,
-%                           WT_asset, PV_asset, BESS_asset), each with
+%                           <type>_asset_RMS, <type>_asset_EMT for WT,
+%                           PV, BESS), each with
 %       folder   "ctrl" or "assets" (under models/)
 %       in, out  port names in port order (HPP.slx connects by port number)
 %       arg      model argument name: "par" (controllers) or "ap" (assets)
@@ -49,16 +50,24 @@ function I = modelInterfaces()
     I.PLL_asset = iface("ctrl", ["V_re", "V_im"], ["th", "f"], "pll", "pll.asset");
     I.FreqMeter = iface("ctrl", ["V_re", "V_im", "f_sys"], ["f", "RoCoF"], "m", "pll.hppc");
 
-    % asset models (plant side): set-points, the network's measurement for
-    % the converter control (filter voltage v, converter current i, network
-    % frame, asset pu, at the converter-control rate), the primary source
-    assetIn = ["P_set", "Q_set", "v_re", "v_im"];
-    measIn = ["i_re", "i_im"];
-    assetOut = ["P", "Q", "P_avail", "ip", "iq", "th_pll"];   % current (asset pu) and PLL angle
-    modOut = ["m_abc", "i_mag", "i_ang"];                     % modulation (EMT), current reference (phasor)
-    I.WT_asset   = iface("assets", [assetIn, "P_wind_avail", measIn], [assetOut, modOut], "ap", "wt.ap(1)");
-    I.PV_asset   = iface("assets", [assetIn, "P_pv_avail", measIn],   [assetOut, modOut], "ap", "pv.ap(1)");
-    I.BESS_asset = iface("assets", [assetIn, measIn], [assetOut, "SOC", modOut], "ap", "bess.ap(1)");
+    % asset models (plant side), per tier (buildAsset):
+    %   RMS: set-points, the terminal voltage V (network frame, one network
+    %        step old), the primary source; out P, Q, P_avail, the current I
+    %        (asset pu), (SOC)
+    %   EMT: set-points, the network's measurement for the converter control
+    %        (filter voltage v, converter current i, network frame, asset pu,
+    %        at the converter-control rate), the primary source; out P, Q,
+    %        P_avail, (SOC), the modulation m_abc for the VSC
+    src = struct("WT", "P_wind_avail", "PV", "P_pv_avail", "BESS", "");
+    ap = struct("WT", "wt.ap(1)", "PV", "pv.ap(1)", "BESS", "bess.ap(1)");
+    for t = ["WT", "PV", "BESS"]
+        s = src.(t);  s = s(s ~= "");
+        soc = repmat("SOC", 1, t == "BESS");
+        I.(t + "_asset_RMS") = iface("assets", ["P_set", "Q_set", "V_re", "V_im", s], ...
+            ["P", "Q", "P_avail", "I_re", "I_im", soc], "ap", ap.(t));
+        I.(t + "_asset_EMT") = iface("assets", ["P_set", "Q_set", "v_re", "v_im", s, "i_re", "i_im"], ...
+            ["P", "Q", "P_avail", soc, "m_abc"], "ap", ap.(t));
+    end
 end
 
 function s = iface(folder, in, out, arg, src)

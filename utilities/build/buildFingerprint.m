@@ -1,24 +1,24 @@
 function varargout = buildFingerprint(action, name)
 %BUILDFINGERPRINT  What a generated model was built from, so unchanged
-%   models are not rebuilt (buildHPP) and an outdated HPP.slx is noticed
+%   models are not rebuilt (buildHPP) and an outdated top model is noticed
 %   (checkModelBuild).
 %
 %   [upToDate, why] = buildFingerprint("check", name)
 %       true when models/build_fingerprints.json holds a fingerprint for
-%       the model name ("HPP", "WPPC", "PLL", ...) that matches its sources
+%       the model name ("HPP_RMS", "WPPC", "PLL", ...) that matches its sources
 %       now; why says what differs (for the message)
 %   buildFingerprint("record", name)
 %       after a build: find the model's sources and store their fingerprint
-%   tf = buildFingerprint("codeChanged", "HPP")
-%       true when the build code or layout files of HPP.slx changed since
+%   tf = buildFingerprint("codeChanged", "HPP_RMS")
+%       true when the build code or layout files of HPP_RMS.slx changed since
 %       it was built (parameters not compared: runs set their own)
 %
 %   The sources of a model: the code files of its builder
 %   (requiredFilesAndProducts; slow, ~3-15 s, so only after a build), the
 %   layout files that code reads (models/layout, found by its
-%   "layout", "<name>" references) and the MATLAB release; for HPP.slx also
+%   "layout", "<name>" references) and the MATLAB release; for the top models also
 %   the default parameters HPP_parameters(), whose values it stores (the
-%   variant defaults; HPP_Network.slx: its structure follows p). The file list is stored with the fingerprint, so a
+%   variant defaults; HPP_Network_<TIER>.slx: its structure follows p). The file list is stored with the fingerprint, so a
 %   check only hashes those files: a new dependency can only come from a
 %   changed file, and a changed file already means "rebuild". Line endings
 %   are ignored (git on Windows). The controller and asset models read
@@ -68,8 +68,8 @@ end
 
 function b = builderOf(name)
     switch name
-        case "HPP",        b = "buildTop";
-        case "HPP_Network", b = "buildNetworkModel";
+        case {"HPP_RMS", "HPP_EMT"},                 b = "buildTop";
+        case {"HPP_Network_RMS", "HPP_Network_EMT"}, b = "buildNetworkModel";
         case "PLL",        b = "buildPllModel";
         case "FreqMeter",  b = "buildFreqMeterModel";
         case "HPPC",       b = "buildHppcCtrl";
@@ -107,7 +107,7 @@ end
 
 function [code, pars] = sources(root, name, files)
     % hash of the files' contents (a missing file counts as changed) and
-    % of the default parameters (HPP.slx only)
+    % of the default parameters (top models and networks only)
     parts = "release " + version("-release");
     for f = files(:)'
         p = fullfile(root, f);
@@ -120,7 +120,7 @@ function [code, pars] = sources(root, name, files)
     end
     code = sha(unicode2native(char(strjoin(parts, newline)), "UTF-8"));
     pars = "";
-    if any(name == ["HPP", "HPP_Network"])
+    if startsWith(name, "HPP_")
         q = HPP_parameters();
         q.meta = rmfield(q.meta, intersect(fieldnames(q.meta), "created"));   % time stamp of the call
         pars = sha(getByteStreamFromArray(q));
