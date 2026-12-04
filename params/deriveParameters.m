@@ -19,6 +19,13 @@ function p = deriveParameters(p)
         error("deriveParameters:tier", "p.sim.tier must be ""rms"" or ""emt"", not ""%s"".", tier);
     end
     if tier == "emt", p.net.solverType = "simscape"; end
+    % the swing equation (an aggregate RMS model of system inertia) is RMS
+    % only; in EMT the ideal grid source has an imposed frequency, and the
+    % synchronous-machine grid source gives inertia
+    if tier == "emt" && p.grid.sys.swing ~= 0
+        error("deriveParameters:emtSwing", "grid.sys.swing = 1 (swing equation) is RMS only. In the EMT " + ...
+            "tier use the imposed frequency (grid.fev, grid.fprof) or the machine grid source (grid.source).");
+    end
 
     for t = ["wt", "pv", "bess"]
         p.(t).N      = p.(t).nFeeders * p.(t).nPerFeeder;

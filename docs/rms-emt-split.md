@@ -24,6 +24,8 @@ The assets have three layers:
 
 The plant controllers (WECC REPC_A), the HPPC, the frequency meters (FreqMeter with its SRF-PLL), the links (delays, unit conversion), the grid and the grid source variants are shared. Both top models log the same signals, so plots and comparisons work unchanged.
 
+The grid frequency model (`Grid frequency`: imposed or swing equation) belongs to the ideal grid source. It sits next to the solver in the nodal network, and inside the grid source's `Ideal` choice in the Simscape networks. With the synchronous machine, f is the machine's speed. In the EMT tier the ideal source has the imposed frequency only (step, profile, phase jump). The swing equation (`grid.sys.swing = 1`) is RMS only; for inertia in EMT, use the machine.
+
 ## Interfaces
 
 | Asset model | In | Out |

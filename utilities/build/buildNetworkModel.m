@@ -1,8 +1,11 @@
 function buildNetworkModel(p, folder, tier)
 %BUILDNETWORKMODEL  Build models/HPP_Network_<TIER>.slx, the Network of
 %   HPP_<TIER>.slx as a subsystem file (Subsystem Reference, block
-%   "Network"): grid frequency (imposed or swing equation, grid source
-%   angle) and the network model with the grid source and grid machine.
+%   "Network"): the network model with the grid source. The grid frequency
+%   model (imposed or swing equation, the grid source's angle) belongs to
+%   the ideal grid source: in the nodal network next to the solver, in the
+%   Simscape network inside the grid source's Ideal choice (the machine
+%   has its own speed).
 %     RMS: Variant Subsystem nodal / Simscape phasor (HPP_network); the
 %          Simscape converter is a current source of the asset's current
 %          (i_mag, i_ang) with Cf and L2
@@ -46,7 +49,7 @@ function buildNetwork(sys)
     cm.ref  = ["I_re_wpp", "I_im_wpp", "I_re_spp", "I_im_spp", "I_re_bess", "I_im_bess", "I_re", "I_im", "E"];
     cm.meas = ["V_re", "V_im", "v_re", "v_im", "i_re", "i_im", "V_bus", "V_poc", "P_plant", "Q_plant", ...
                "P_poc", "Q_poc", "P_plant_pu", "Q_plant_pu", "P_poc_pu", "Q_poc_pu", ...
-               "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im"];
+               "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im", "theta", "f_sys"];
 
     % ---- current injections (system pu) and grid source voltage ----
     tags = ["wpp", "spp", "bess"];
@@ -113,8 +116,11 @@ function buildNetwork(sys)
         "V_bus_re = real(Vb);  V_bus_im = imag(Vb);"
         "V_poc_re = real(Vp);  V_poc_im = imag(Vp);"];
     ins = ["I_re", "I_im", "E", "Zre", "Zim", "Zg_ri", "brZre", "brZim", "brB", "theta"];
-    add_block("simulink/Sources/In1", sys + "/theta", "Port", "5", "Position", [0 0 30 14]);
     addMatlabFunction(sys + "/solve", "solve", ins, outs, body, "net", [0 0 160 360]);
+    % the grid frequency and the grid source's angle (imposed or swing
+    % equation, driven by P_poc one step old)
+    buildGridFrequency(sys + "/Grid frequency");
+    set_param(sys + "/Grid frequency", "Position", [0 0 160 90]);
     % the structure (node indices) stays fixed at compile time; the numbers
     % (impedances, charging, grid) are tunable constants, so grid strength,
     % cable and transformer data change without recompiling
@@ -127,9 +133,10 @@ function buildNetwork(sys)
     outTags = ["V_re", "V_im", "P_plant_pu", "Q_plant_pu", "V_bus", "P_poc_pu", "Q_poc_pu", "V_poc", ...
                "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im"];
     outsS = [num2cell((2:12)'), num2cell(outTags(2:12)')];
-    sidesS = [{2, "@I_im"; 3, "@E"}; num2cell((4:9)'), num2cell(ins(4:9)'); {10, "theta"}];
-    rowsS = {[stg("@I_re", 0), stg("solve", 1, sidesS, outsS), stg(">" + outTags(1))]};
-    [~, hS, rS] = ctrlSection(sys, "Network solution, V = Z (I_inj + I_grid)", rowsS, rIn + 90, 20, cm, areaColor("asset"));
+    sidesS = [{2, "@I_im"; 3, "@E"}; num2cell((4:9)'), num2cell(ins(4:9)'); {10, "@theta"}];
+    rowsS = {[stg("@I_re", 0), stg("solve", 1, sidesS, outsS), stg(">" + outTags(1))]
+             [stg("@P_poc", 0), stg("Grid frequency", 1, {}, {2, "theta"}), stg(">f_sys")]};
+    [~, hS, rS] = ctrlSection(sys, "Network solution, V = Z (I_inj + I_grid), grid frequency", rowsS, rIn + 90, 20, cm, areaColor("asset"));
 
     % ---- output buses: terminal voltages one step old (generator "PLL";
     %      avoids an algebraic loop), powers from system pu to W / var ----
@@ -144,14 +151,12 @@ function buildNetwork(sys)
     for s = ["P_plant", "Q_plant", "P_poc", "Q_poc"]
         nb(sys, "gain", s + " to SI", "Gain", "net.Sb");
     end
-    add_block("simulink/Sources/In1", sys + "/f grid", "Port", "4", "Position", [0 0 30 14]);
     add_block("simulink/Signal Routing/Bus Creator", sys + "/network bus", "Inputs", "10", "Position", [0 0 6 500]);
     add_block("simulink/Signal Routing/Bus Creator", sys + "/POC bus", "Inputs", "5", "Position", [0 0 6 250]);
     add_block("simulink/Sinks/Out1", sys + "/network", "Port", "1", "Position", [0 0 30 14]);
     add_block("simulink/Sinks/Out1", sys + "/POC meas", "Port", "2", "Position", [0 0 30 14]);
     add_block("simulink/Sinks/Out1", sys + "/f sys", "Port", "3", "Position", [0 0 30 14]);
     rowsO = {
-        [stg("f grid", 0), stg(">f_sys")]
         [stg("@f_sys", 0), stg("f sys")]
         [stg("@V_im", 0), stg("v_im prev"), stg(">v_im")]
         [stg("@P_plant_pu", 0), stg("P_plant to SI"), stg(">P_plant")]
@@ -198,8 +203,6 @@ function buildNetworkVariants(sys, p)
     for i = 1:3
         add_block("simulink/Sources/In1", sys + "/I " + tags(i), "Port", num2str(i), "Position", [40 40*i 70 40*i+14]);
     end
-    add_block("simulink/Sources/In1", sys + "/f grid", "Port", "4", "Position", [40 160 70 174]);
-    add_block("simulink/Sources/In1", sys + "/theta", "Port", "5", "Position", [40 200 70 214]);
     add_block("simulink/Sinks/Out1", sys + "/network", "Port", "1", "Position", [520 60 550 74]);
     add_block("simulink/Sinks/Out1", sys + "/POC meas", "Port", "2", "Position", [520 120 550 134]);
     add_block("simulink/Sinks/Out1", sys + "/f sys", "Port", "3", "Position", [520 180 550 194]);
@@ -211,11 +214,10 @@ end
 % ---------------------------------------------------------------------
 
 function buildNetworkBlock(sys, p, tier)
-    % Network: the grid frequency model (Grid frequency: imposed or swing
-    % equation, the grid source's angle) and the network model (RMS:
-    % Variant Subsystem nodal / Simscape phasor; EMT: Simscape EMT). The
-    % grid machine sits behind the grid impedance, so it belongs to the
-    % network.
+    % Network: the network model (RMS: Variant Subsystem nodal / Simscape
+    % phasor; EMT: Simscape EMT) with the grid source; the grid frequency
+    % model is inside it, with the ideal grid source (nodal: next to the
+    % solver; Simscape: in the grid source's Ideal choice).
     % In: 1-3 current injections per plant.
     % Out: 1 network bus (f = system frequency, for the plant meters),
     % 2 POC bus, 3 system frequency f [pu] (from the network model: the
@@ -227,66 +229,53 @@ function buildNetworkBlock(sys, p, tier)
     else
         buildNetworkVariants(sys + "/Network model", p);
     end
-    buildGridFrequency(sys + "/Grid frequency");
-    % layout: network model in the middle; inports level with its inputs
-    % 1-3; Grid frequency to the left below, its outputs f and theta level
-    % with the model inputs 4 (f grid) and 5 (theta), so those lines are
-    % straight; outports level with the model outputs; f sys below
-    H = 300;  setPos(sys + "/Network model", [420 40 640 40 + H]);
+    % layout: network model in the middle; inports level with its inputs,
+    % outports level with its outputs
+    H = 200;  setPos(sys + "/Network model", [420 40 640 40 + H]);
     yi = @(k) portY(sys + "/Network model", "in", k);
     yo = @(k) portY(sys + "/Network model", "out", k);
-    hg = 2 * (yi(5) - yi(4));                         % 2 outputs at hg/4, 3hg/4
-    setPos(sys + "/Grid frequency", [160, yi(4) - hg/4, 320, yi(4) - hg/4 + hg]);
     for i = 1:3
         add_block("simulink/Sources/In1", sys + "/I " + tags(i), "Port", num2str(i), ...
             "Position", [200, yi(i) - 7, 230, yi(i) + 7]);
     end
     add_block("simulink/Sinks/Out1", sys + "/network", "Port", "1", "Position", [760, yo(1) - 7, 790, yo(1) + 7]);
     add_block("simulink/Sinks/Out1", sys + "/POC meas", "Port", "2", "Position", [760, yo(2) - 7, 790, yo(2) + 7]);
-    yf = 40 + H + 60;
-    add_block("simulink/Sinks/Out1", sys + "/f sys", "Port", "3", "Position", [760, yf - 7, 790, yf + 7]);
+    add_block("simulink/Sinks/Out1", sys + "/f sys", "Port", "3", "Position", [760, yo(3) - 7, 790, yo(3) + 7]);
     for i = 1:3
         ln(sys, "I " + tags(i) + "/1", sprintf("Network model/%d", i), "I " + tags(i));
     end
-    ln(sys, "Grid frequency/1", "Network model/4", "f");
-    ln(sys, "Grid frequency/2", "Network model/5", "theta");
     ln(sys, "Network model/1", "network/1", "network");
     ln(sys, "Network model/2", "POC meas/1", "POC meas");
-    % P_poc back to the swing equation and f to the f sys outport via local
-    % Goto / From, so no line loops under the model or crosses theta
-    grey = "[0.855 0.855 0.855]";
-    g1 = addGoto(sys, "POC_fb", grey);  gp = get_param(sys + "/" + g1, "Position");  w1 = gp(3) - gp(1);
-    set_param(sys + "/" + g1, "Position", [690, yo(2) + 25, 690 + w1, yo(2) + 47]);
-    ln(sys, "Network model/2", g1 + "/1", "");
-    f1 = addFrom(sys, "POC_fb", grey);  yg = portY(sys + "/Grid frequency", "in", 1);
-    set_param(sys + "/" + f1, "Position", [120 - w1, yg - 11, 120, yg + 11]);
-    ln(sys, f1 + "/1", "Grid frequency/1", "");
-    % f sys: the system frequency the network uses (Grid frequency, or the
-    % grid machine's speed in the Simscape network with HPP_gridSource 2)
-    yo3 = yo(3);
-    set_param(sys + "/f sys", "Position", [760, yo3 - 7, 790, yo3 + 7]);
+    % f sys: the system frequency (the ideal grid source's Grid frequency,
+    % or the grid machine's speed in the Simscape network)
     ln(sys, "Network model/3", "f sys/1", "f");
     if tier == "emt", nm = "Simscape EMT"; else, nm = "nodal or Simscape phasor, chosen per run by HPP_network"; end
-    set_param(sys, "Description", upper(tier) + " tier. Grid and network: Grid frequency (imposed or swing " + ...
-        "equation, angle of the grid source) and Network model (" + nm + ").");
+    set_param(sys, "Description", upper(tier) + " tier. Network model (" + nm + ") with the grid source " + ...
+        "and its grid frequency (imposed or swing equation).");
 end
 
 % ---------------------------------------------------------------------
 
-function buildGridFrequency(sys)
+function buildGridFrequency(sys, swing)
     % Grid frequency f [pu] and grid source angle theta [rad] (stage 6), as a
     % loop diagram: imposed (p.grid.fev step + p.grid.fprof profile) or a
     % swing equation of an aggregated system behind the grid impedance
     % (p.grid.sys.swing = 1), driven by a disturbance and the change of
     % P_poc. theta rotates the grid source in the network (frame at f0).
     % Masked atomic subsystem (sample time p.sim.Ts): parameter g = p.grid
-    % (tunable). In: POC measurements (P_poc, one step old). Out: 1 f, 2 theta.
+    % (tunable). In: P_poc [W] (used one step old). Out: 1 f, 2 theta.
     % The profile holds its last value after its last point (before: 0).
+    % swing = false (EMT tier): imposed frequency only, no input; out 1 f,
+    % 2 theta (the swing equation is an aggregate RMS model; with inertia
+    % in EMT use the synchronous-machine grid source)
+    if nargin < 2, swing = true; end
+    if ~swing
+        gridFrequencyImposed(sys);
+        return
+    end
     newSubsystem(sys);
     y = 120;
-    add_block("simulink/Sources/In1", sys + "/POC meas", "Port", "1");  portAt(sys, "POC meas", [20 y]);
-    add_block("simulink/Signal Routing/Bus Selector", sys + "/POC sel", "Position", [80 y-15 85 y+15], "ShowName", "off");
-    set_param(sys + "/POC sel", "OutputSignals", "P_poc");
+    add_block("simulink/Sources/In1", sys + "/P_poc", "Port", "1");  portAt(sys, "P_poc", [60 y]);
     pb(sys, "udelay", "P_poc[k-1]", [120 y], "InitialCondition", "0");
     add_block("simulink/Sources/Digital Clock", sys + "/t", "SampleTime", "p.sim.Ts", "Position", [20 y+200 60 y+230]);
     gfActivation(box(sys, "active", "t", "active", [200 y+170 300 y+200], "swing equation on (swing = 1) and t >= tOn"));
@@ -303,7 +292,7 @@ function buildGridFrequency(sys)
         "th = wrap(th[k-1] + 2 pi f0 (f - 1) Ts); theta = wrap(th + dphi (t >= pjump.t0))"));
     add_block("simulink/Sinks/Out1", sys + "/f", "Port", "1");      portAt(sys, "f", [1000 y+20]);
     add_block("simulink/Sinks/Out1", sys + "/theta", "Port", "2");  portAt(sys, "theta", [1000 y+110]);
-    ln(sys, "POC meas/1", "POC sel/1");  ln(sys, "POC sel/1", "P_poc[k-1]/1");
+    ln(sys, "P_poc/1", "P_poc[k-1]/1");
     ln(sys, "P_poc[k-1]/1", "HPP change/1", "P_poc");
     ln(sys, "t/1", "active/1", "t");  ln(sys, "active/1", "HPP change/2", "active");  ln(sys, "active/1", "swing equation/3");
     ln(sys, "t/1", "disturbance/1");  ln(sys, "t/1", "imposed/1");  ln(sys, "t/1", "grid source angle/2");
@@ -320,6 +309,35 @@ function buildGridFrequency(sys)
     mk.Display = "disp('grid frequency')";
     set_param(sys, "BackgroundColor", areaColor("interface"));
     gridFrequencyLayouts(sys);
+end
+
+function gridFrequencyImposed(sys)
+    % the grid frequency of the EMT tier: imposed (p.grid.fev step +
+    % p.grid.fprof profile) and the grid source angle; masked atomic
+    % subsystem at p.sim.Ts as buildGridFrequency. Out: 1 f, 2 theta.
+    newSubsystem(sys);
+    y = 120;
+    add_block("simulink/Sources/Digital Clock", sys + "/t", "SampleTime", "p.sim.Ts", "Position", [20 y+100 60 y+130]);
+    gfImposed(box(sys, "imposed", "t", "f_imp", [160 y-20 300 y+20], "1 + fev.df (t >= fev.t0) + profile(t)"));
+    gfAngle(box(sys, "grid source angle", ["f", "t"], "theta", [420 y+60 560 y+120], ...
+        "th = wrap(th[k-1] + 2 pi f0 (f - 1) Ts); theta = wrap(th + dphi (t >= pjump.t0))"));
+    add_block("simulink/Sinks/Out1", sys + "/f", "Port", "1");      portAt(sys, "f", [640 y]);
+    add_block("simulink/Sinks/Out1", sys + "/theta", "Port", "2");  portAt(sys, "theta", [640 y+90]);
+    ln(sys, "t/1", "imposed/1", "t");  ln(sys, "t/1", "grid source angle/2");
+    ln(sys, "imposed/1", "f/1", "f");  ln(sys, "imposed/1", "grid source angle/1");
+    ln(sys, "grid source angle/1", "theta/1", "theta");
+    set_param(sys, "TreatAsAtomicUnit", "on", "SystemSampleTime", "p.sim.Ts");
+    mk = Simulink.Mask.create(sys);
+    mk.addParameter("Name", "g", "Prompt", "Grid data", "Value", "p.grid", "Evaluate", "on", "Tunable", "on");
+    mk.Description = "Grid frequency [pu] and angle [rad], imposed (p.grid.fev, p.grid.fprof, p.grid.pjump); " + ...
+        "EMT tier: no swing equation (use the synchronous-machine grid source for inertia).";
+    mk.Display = "disp('grid frequency (imposed)')";
+    set_param(sys, "BackgroundColor", areaColor("interface"));
+    d = fullfile(currentProject().RootFolder, "models", "layout", "grid_frequency");
+    for lv = ["imposed", "grid source angle"]
+        f = fullfile(d, lv + ".json");
+        if isfile(f), applyLayout(sys + "/" + lv, f); end
+    end
 end
 
 function gridFrequencyLayouts(sys)
@@ -507,11 +525,11 @@ function buildNetworkSimscape(sys, p, tier)
     H = @(b) get_param(sys + "/" + b, "PortHandles");
     PL = @(a, b) add_line(sys, a, b);                     % physical line, straight when aligned
     f0 = "p.grid.f0";
-    cm.ref  = ["t", "E_mag", "E_ph", reshape(ctag' + "_" + tags, 1, []), "Ire_" + tags, "Iim_" + tags];
+    cm.ref  = ["t", "E_mag", reshape(ctag' + "_" + tags, 1, []), "Ire_" + tags, "Iim_" + tags];
     cm.meas = ["P_" + tags, "Q_" + tags, ...
                "vre_" + (1:nA), "vim_" + (1:nA), "ire_" + (1:nA), "iim_" + (1:nA), "v_re", "v_im", "i_re", "i_im", ...
                "P_plant", "Q_plant", "V_bus", "P_poc", "Q_poc", "V_poc", ...
-               "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im", "f_net", "f_grid_in"];
+               "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im", "f_net"];
     hMid = [];
 
     % ================= inputs: the converters' commands =================
@@ -654,10 +672,8 @@ function buildNetworkSimscape(sys, p, tier)
         "After", "p.grid.dip.depth", "SampleTime", "0", "Position", [0 0 30 30]);
     nb(sys, "sum", "E grid", "Inputs", "+-+");  set_param(sys + "/E grid", "Position", [0 0 30 110]);
     nb(sys, "gain", "to V", "Gain", "p.grid.Vpoc");
-    add_block("simulink/Sources/In1", sys + "/theta", "Port", "5", "Position", [0 0 30 14]);   % grid angle (Grid frequency)
-    rows = {[stg("E0", 0), stg("E grid", 1, {2, "dip start"; 3, "dip end"}), stg("to V"), stg(">E_mag")]
-            [stg("theta", 0), stg(">E_ph")]};
-    [yG, hDip] = ctrlSection(sys, "Grid voltage E with dips (line rms) and phase", rows, xH + 40, 20, cm, areaColor("interface"));
+    rows = {[stg("E0", 0), stg("E grid", 1, {2, "dip start"; 3, "dip end"}), stg("to V"), stg(">E_mag")]};
+    [yG, hDip] = ctrlSection(sys, "Grid voltage E with dips (line rms)", rows, xH + 40, 20, cm, areaColor("interface"));
 
     % (2) HPP bus -- HPP transformer -- POC meter -- Zg -- E
     yH = yG + 120;  blks = strings(0);
@@ -674,8 +690,8 @@ function buildNetworkSimscape(sys, p, tier)
     mp = get_param(H("POC meter").RConn(1), "Position");
     alignPhys(sys + "/grid", mp(1) + 260, mp(2));
     PL(H("POC meter").RConn(1), H("grid").LConn(1));
-    gi = ["E_mag", "E_ph", "f_grid_in"];
-    for j = 1:3
+    gi = ["E_mag", "P_poc"];
+    for j = 1:2
         f = addFrom(sys, gi(j), tagColor(cm, gi(j)));
         q = get_param(get_param(sys + "/grid", "PortHandles").Inport(j), "Position");
         fpp = get_param(sys + "/" + f, "Position");  w = fpp(3) - fpp(1);
@@ -732,7 +748,6 @@ function buildNetworkSimscape(sys, p, tier)
     gpos = get_param(hGrid, "Position");  xo = gpos(3) + 300;
     add_block("simulink/Signal Routing/Mux", sys + "/P_plant all", "Inputs", "3", "Position", [0 0 6 90]);
     add_block("simulink/Signal Routing/Mux", sys + "/Q_plant all", "Inputs", "3", "Position", [0 0 6 90]);
-    add_block("simulink/Sources/In1", sys + "/f grid", "Port", "4", "Position", [0 0 30 14]);
     add_block("simulink/Signal Routing/Bus Creator", sys + "/network bus", "Inputs", "10", "Position", [0 0 6 500]);
     add_block("simulink/Signal Routing/Bus Creator", sys + "/POC bus", "Inputs", "5", "Position", [0 0 6 250]);
     add_block("simulink/Sinks/Out1", sys + "/network", "Port", "1", "Position", [0 0 30 14]);
@@ -750,7 +765,6 @@ function buildNetworkSimscape(sys, p, tier)
     rows = [rowsM; {
         [stg("@P_wpp", 0), stg("P_plant all", 1, {2, "@P_spp"; 3, "@P_bess"}), stg(">P_plant")]
         [stg("@Q_wpp", 0), stg("Q_plant all", 1, {2, "@Q_spp"; 3, "@Q_bess"}), stg(">Q_plant")]
-        [stg("f grid", 0), stg(">f_grid_in")]
         [stg("@v_re", 0), stg("network bus", 1, {2, "@v_im"; 3, "@P_plant"; 4, "@Q_plant"; 5, "@V_bus"; 6, "@f_net"; ...
          7, "@V_bus_re"; 8, "@V_bus_im"; 9, "@i_re"; 10, "@i_im"}), stg("network")]
         [stg("@f_net", 0), stg("f sys")]
@@ -769,12 +783,13 @@ end
 function gridSourceVariant(vs, lib, tier)
     % The grid behind the POC meter, a Variant Subsystem chosen per run by
     % HPP_gridSource (gridSourceCode, p.grid.source):
-    %   Ideal   (1): E behind Zg; E [V line rms] and its angle from the
-    %                inputs (Grid frequency, dips); f = f grid
+    %   Ideal   (1): E behind Zg; E [V line rms, with dips] from the input,
+    %                its angle and f from the Grid frequency block inside
+    %                (imposed or swing equation on P_poc)
     %   Machine (2): an aggregated synchronous machine with exciter and
     %                governor behind a line (gridMachineChoice); f = its speed
-    % In: 1 E_mag [V], 2 E_ph [rad], 3 f grid [pu]; out 1 f [pu] at p.sim.Ts;
-    % physical port ~ on the left.
+    % In: 1 E_mag [V], 2 P_poc [W]; out 1 f [pu] at p.sim.Ts; physical port
+    % ~ on the left.
     add_block("simulink/Ports & Subsystems/Variant Subsystem", vs, "Position", [0 0 120 120]);
     for b = string(find_system(vs, "SearchDepth", 1, "MatchFilter", @Simulink.match.allVariants, "Type", "Block"))'
         if b ~= vs, delete_block(b); end
@@ -796,19 +811,40 @@ function gridSourceVariant(vs, lib, tier)
     add_line(c, h("~").RConn(1), h("grid Zg").LConn(1));
     add_line(c, h("grid Zg").RConn(1), h("grid E").RConn(1));
     add_line(c, h("grid E").LConn(3), h("gE").LConn(1), "autorouting", "on");
-    nm = ["E in", "E ph"];  un = ["V", "rad"];  src = ["E_mag", "E_ph"];
+    % E: magnitude from the input (dips); angle and f from the grid
+    % frequency model (imposed or swing equation on P_poc), flipped so its
+    % angle output meets the angle converter
+    nm = ["E in", "E ph"];  un = ["V", "rad"];
     for j = 1:2
         pp = get_param(h("grid E").LConn(j), "Position");
         add_block("nesl_utility/Simulink-PS Converter", c + "/" + nm(j), "Unit", un(j), "Orientation", "left", ...
             "Position", [pp(1) + 40, pp(2) - 10, pp(1) + 60, pp(2) + 10]);
         add_line(c, h(nm(j)).RConn(1), h("grid E").LConn(j));
-        set_param(c + "/" + src(j), "Position", [pp(1) + 120, pp(2) - 7, pp(1) + 150, pp(2) + 7], "Orientation", "left");
-        add_line(c, src(j) + "/1", nm(j) + "/1");
     end
-    set_param(c + "/f grid", "Position", [40 50 70 64]);  set_param(c + "/f", "Position", [420 50 450 64]);
-    add_line(c, "f grid/1", "f/1");
+    pp = get_param(h("grid E").LConn(1), "Position");
+    set_param(c + "/E_mag", "Position", [pp(1) + 120, pp(2) - 7, pp(1) + 150, pp(2) + 7], "Orientation", "left");
+    add_line(c, "E_mag/1", "E in/1");
+    pp = get_param(h("grid E").LConn(2), "Position");
+    % (EMT tier: imposed frequency only, P_poc unused)
+    isEMT = tier == "emt";
+    buildGridFrequency(c + "/Grid frequency", ~isEMT);
+    set_param(c + "/Grid frequency", "Orientation", "left", ...
+        "Position", [pp(1) + 120, pp(2) - 67.5, pp(1) + 280, pp(2) + 22.5]);
+    if isEMT
+        set_param(c + "/P_poc", "Position", [40 90 70 104]);
+        add_block("simulink/Sinks/Terminator", c + "/P_poc unused", "Position", [100 87 115 107]);
+        add_line(c, "P_poc/1", "P_poc unused/1");
+    else
+        yq = portY(c + "/Grid frequency", "in", 1);
+        set_param(c + "/P_poc", "Position", [pp(1) + 330, yq - 7, pp(1) + 360, yq + 7], "Orientation", "left");
+        add_line(c, "P_poc/1", "Grid frequency/1");
+    end
+    add_line(c, "Grid frequency/2", "E ph/1");
+    set_param(c + "/f", "Position", [40 50 70 64], "Orientation", "left");
+    add_line(c, "Grid frequency/1", "f/1", "autorouting", "smart");
     set_param(c, "VariantControl", "HPP_gridSource == 1", "Description", ...
-        "Ideal grid: E (magnitude E_mag, angle E_ph from Grid frequency) behind Zg (SCR, X/R).");
+        "Ideal grid: E (magnitude E_mag with dips; angle and f from Grid frequency: imposed or swing equation " + ...
+        "on P_poc) behind Zg (SCR, X/R).");
     c = vs + "/Machine";
     add_block("built-in/Subsystem", c, "Position", [200 200 320 300]);
     gridPorts(c);
@@ -822,8 +858,7 @@ end
 function gridPorts(c)
     % the ports of the grid source and its choices
     add_block("simulink/Sources/In1", c + "/E_mag", "Port", "1", "Position", [20 20 50 34]);
-    add_block("simulink/Sources/In1", c + "/E_ph", "Port", "2", "Position", [20 60 50 74]);
-    add_block("simulink/Sources/In1", c + "/f grid", "Port", "3", "Position", [20 100 50 114]);
+    add_block("simulink/Sources/In1", c + "/P_poc", "Port", "2", "Position", [20 60 50 74]);
     add_block("simulink/Sinks/Out1", c + "/f", "Port", "1", "Position", [400 20 430 34]);
     add_block("nesl_utility/Connection Port", c + "/~", "Side", "Left", "Position", [20 240 50 260]);
 end
@@ -847,10 +882,10 @@ function gridMachineChoice(c, lib, tier)
     %   power Pe and Pm = Pe + (1 - w) / R (balanced at w = 1, as the swing
     %   equation's P_hold); from tOn P_ref = Pe(tOn); - dist.dP from
     %   dist.t0 (instant); torque = (Pm + D) Ssys / w0
-    % f = speed [pu] at p.sim.Ts. The inputs E_mag, E_ph, f grid are unused.
+    % f = speed [pu] at p.sim.Ts. The inputs E_mag, P_poc are unused.
     h = @(x) get_param(c + "/" + x, "PortHandles");
     sm = "p.grid.sm";  w0 = "(2*pi*HPP_f0)";
-    for x = ["E_mag", "E_ph", "f grid"]
+    for x = ["E_mag", "P_poc"]
         add_block("simulink/Sinks/Terminator", c + "/" + x + " unused");
         q = get_param(c + "/" + x, "Position");
         set_param(c + "/" + x + " unused", "Position", [q(3) + 30, q(2), q(3) + 45, q(4)]);
