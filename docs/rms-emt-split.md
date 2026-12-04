@@ -5,7 +5,7 @@ The plant model comes in two tiers, each a top model of its own. They share ever
 | | RMS tier | EMT tier |
 |---|---|---|
 | Top model | `models/HPP_RMS.slx` | `models/HPP_EMT.slx` |
-| Network | `models/HPP_Network_RMS.slx`: nodal (default) or Simscape phasor, chosen per run (`HPP_network`, `p.net.solverType`) | `models/HPP_Network_EMT.slx`: Simscape EMT (time mode) only |
+| Network | `models/network/HPP_Network_RMS.slx`: nodal (default) or Simscape phasor, chosen per run (`HPP_network`, `p.net.solverType`) | `models/network/HPP_Network_EMT.slx`: Simscape EMT (time mode) only |
 | Assets | `models/assets/<type>_asset_RMS.slx` | `models/assets/<type>_asset_EMT.slx` |
 | Steps | everything at `p.sim.Ts` (network: `p.net.phasorTs` if set) | network and converter control at `p.net.emtTs`, controllers at their own rates |
 | Used for | HPPC coordination, sweeps, long runs, grid-code studies | short event windows: fault ride-through, weak grid, PLL interaction |
@@ -35,7 +35,7 @@ The grid frequency model (`Grid frequency`: imposed or swing equation) belongs t
 
 Plant injection bus to the network:
 
-- RMS: I_re, I_im (system pu). The nodal network injects it directly. The Simscape phasor network converts it to magnitude and angle for each converter's current source, which has Cf and L2.
+- RMS: I_re, I_im (system pu). The nodal network injects it directly. The Simscape phasor network converts it to magnitude and angle for each converter's current source, which feeds L2 (as the nodal network, no Cf).
 - EMT: m_abc for each converter's VSC.
 
 ## What was removed
@@ -53,10 +53,19 @@ Plant injection bus to the network:
 
 `pll.asset` and `conv.*` are used by the EMT tier only. `buildHPP` builds both tiers (`Tiers=` restricts it); each top model and network has its own fingerprint and its own Rapid Accelerator target.
 
+## Comparing the models
+
+Two case sets compare the models on the same short events (0.5 pu dip, +0.5 Hz step, 20° phase jump, +30 Mvar Q step, all at 5 s: the runs start from zero output and the Q loops need a few seconds to settle), with the models listed in `cases.Properties.UserData.compare`:
+
+- `cmp_nodal_phasor`: the two RMS networks, nodal and Simscape phasor (10 s runs);
+- `cmp_phasor_emt`: RMS phasor and EMT (7 s runs).
+
+`runCompare(set)` runs every case on each model and saves to `results/<set>_<model>/` (`runSweep` option `ResultsName`); `plotCompare(set)` overlays the models, one figure per case (`Export=true`: `results/figures/compare/<set>/`).
+
 ## Open points
 
 - **Tg in the EMT assets.** The PI current loop is the current dynamics there, so Tg in series counts it twice. Kept for now.
-- **Cf in the RMS Simscape phasor network.** The phasor converter keeps Cf and L2, while the nodal network has L2 only (in the unit branch). The two RMS networks therefore differ by the filter capacitor's reactive power (about 5 % at 1 pu).
+- **Cf in the RMS Simscape phasor network**: removed 2026-12-04. It added about 6.5 Mvar capacitive at t = 0 that the nodal network does not have (0.05 pu of each converter's rating). Both RMS networks now have L2 and no Cf; EMT keeps the full LCL filter.
 - **Layouts.** The RMS asset uses the coded layout; the EMT asset uses the hand layout `models/layout/asset.json`. The new top models and the RMS asset need a hand layout pass.
 - **pll_scr** now runs in EMT. Its 60 s cases need an event window or fewer cases.
 - **IEC 61400-27-1 completeness** (Q limitation, grid protection, the MqG modes, Type 4B mechanics, the reference frame rotation, the IEC WPP control): later.

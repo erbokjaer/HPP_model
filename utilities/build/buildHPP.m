@@ -46,8 +46,8 @@ function buildHPP(opts)
 %     models/HPP_<TIER>.slx          top models (RMS, EMT): HPPC, plant
 %                                    controllers, N asset instances per
 %                                    type, delays; the same controllers
-%     models/HPP_Network_<TIER>.slx  their networks (RMS: nodal or Simscape
-%                                    phasor; EMT: Simscape EMT)
+%     models/network/HPP_Network_<TIER>.slx  their networks (RMS: nodal
+%                                    or Simscape phasor; EMT: Simscape EMT)
 %     models/ctrl/<name>.slx         7 controllers, each a future DLL:
 %                                    HPPC, WPPC, SPPC, BESSC, WT_ctrl,
 %                                    PV_ctrl, BESS_ctrl
@@ -101,7 +101,8 @@ function buildHPP(opts)
     dirs.ctrl   = fullfile(root, "models", "ctrl");
     dirs.assets = fullfile(root, "models", "assets");
     dirs.top    = fullfile(root, "models");
-    for d = [dirs.ctrl, dirs.assets]
+    dirs.network = fullfile(root, "models", "network");
+    for d = [dirs.ctrl, dirs.assets, dirs.network]
         if ~isfolder(d), mkdir(d); end
     end
 
@@ -147,7 +148,8 @@ function buildHPP(opts)
     genBuild = false(1, numel(gen));
     for g = 1:numel(gen)
         genBuild(g) = true;
-        if isfile(fullfile(dirs.top, gen(g) + ".slx")) && ~opts.Rebuild
+        if startsWith(gen(g), "HPP_Network_"), d = dirs.network; else, d = dirs.top; end
+        if isfile(fullfile(d, gen(g) + ".slx")) && ~opts.Rebuild
             [same, why] = buildFingerprint("check", gen(g));
             if same
                 genBuild(g) = false;
@@ -191,7 +193,7 @@ function buildHPP(opts)
         if startsWith(gen(g), "HPP_Network_")
             pr.step(gen(g) + " (network)");
             closeIfLoaded(topModel(tier));              % it holds the Network file open
-            buildNetworkModel(p, dirs.top, tier);
+            buildNetworkModel(p, dirs.network, tier);
         else
             pr.step(gen(g) + " (top model)");
             buildTop(p, dirs.top, tier);

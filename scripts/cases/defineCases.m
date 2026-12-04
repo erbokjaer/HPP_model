@@ -2,12 +2,12 @@ function cases = defineCases(setName)
 %DEFINECASES  Case table for a named case set (default: "nominal").
 %
 %   cases = defineCases()                    nominal case
-%   cases = defineCases("grid_Pref_Pbess")   any set in scripts/+caseSets
+%   cases = defineCases("grid_Pref_Pbess")   any set in scripts/cases/+caseSets
 %   listCaseSets()                           show the available sets
 %
 %   One row per case. Each column name is a field path in p, e.g.
 %   "grid.Pref" sets p.grid.Pref. NaN means "keep the default".
-%   To add a case set, add a function to scripts/+caseSets that returns
+%   To add a case set, add a function to scripts/cases/+caseSets that returns
 %   such a table (see caseGrid, caseOAT and caseSets.handpicked).
 
     arguments

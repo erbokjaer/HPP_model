@@ -1,5 +1,5 @@
 function buildNetworkModel(p, folder, tier)
-%BUILDNETWORKMODEL  Build models/HPP_Network_<TIER>.slx, the Network of
+%BUILDNETWORKMODEL  Build models/network/HPP_Network_<TIER>.slx, the Network of
 %   HPP_<TIER>.slx as a subsystem file (Subsystem Reference, block
 %   "Network"): the network model with the grid source. The grid frequency
 %   model (imposed or swing equation, the grid source's angle) belongs to
@@ -8,7 +8,7 @@ function buildNetworkModel(p, folder, tier)
 %   has its own speed).
 %     RMS: Variant Subsystem nodal / Simscape phasor (HPP_network); the
 %          Simscape converter is a current source of the asset's current
-%          (i_mag, i_ang) with Cf and L2
+%          (i_mag, i_ang) through L2
 %     EMT: Simscape EMT only; the converter is the average-value VSC with
 %          LCL filter driven by the asset's modulation m_abc
 %   In: 1-3 current injections per plant; out: 1 network bus, 2 POC bus,
@@ -1503,7 +1503,8 @@ end
 function convBlock(sys, name, Ib, Vn, Sa, pos, lib, tier)
     % converter of one asset in the Simscape network, by tier:
     %   RMS (phasor mode): a current source injecting the asset's current
-    %     i_mag e^(j i_ang) [asset pu], with Cf and L2 of the LCL filter;
+    %     i_mag e^(j i_ang) [asset pu] through L2 (no Cf: the RMS assets
+    %     have no filter, as in the nodal network);
     %     in 1 i_mag, 2 i_ang
     %   EMT: the average-value VSC driven by the modulation waves m_abc (the
     %     asset's PI current loop), with the LCL filter; in 1 m_abc
@@ -1531,7 +1532,7 @@ function convBlock(sys, name, Ib, Vn, Sa, pos, lib, tier)
     else
         vscChoice(c, Ib, Vn, Sa, lib, "Current");
         unused = "m_abc";
-        txt = "Converter (RMS, phasor mode): a current source injecting the asset's current, with Cf and L2.";
+        txt = "Converter (RMS, phasor mode): a current source injecting the asset's current, through L2 (no filter capacitor).";
     end
     % the inputs this tier does not use: gone (the hand layout had them
     % ending in terminators)
@@ -1554,8 +1555,9 @@ function vscChoice(c, Ib, Vn, Sa, lib, input)
     % asset rating Sa and the terminal voltage Vn); input "Current" (RMS
     % tier, phasor mode): a current source injecting the asset's current
     % i_mag e^(j i_ang) [system pu -> A rms, angle with a sine reference as
-    % the network frame, frequency f0], then Cf and L2 (the current dynamics
-    % are the asset's own: generator system / REGC_A). Measurements back to the asset: the filter
+    % the network frame, frequency f0], then L2 only (no Cf, as the nodal
+    % network: the RMS assets have no filter; the current dynamics are the
+    % asset's own: generator system / REGC_A). Measurements back to the asset: the filter
     % voltage v [pu] and the converter current i [system pu] as space phasors
     % in the network frame (Park Transform at theta = w0 t), one network
     % step old (the converter's computation delay; it also breaks the loop
@@ -1584,10 +1586,12 @@ function vscChoice(c, Ib, Vn, Sa, lib, input)
     end
     % LCL filter and sensors
     add_block(lib("Sensors & Transducers/Current Sensor (Three-Phase)"), c + "/i1 sensor");
-    add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), c + "/Cf", "component_structure", ...
-        "ee.enum.rlc.structure.SeriesRC", "R_conf", "runtime", "C_conf", "runtime", "R", "p.conv.RdUsed*" + Za, ...
-        "C", "p.conv.Cf/(" + Za + "*" + w0 + ")");
-    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/Cf gn");
+    if input == "ModWave"                                         % the filter capacitor: EMT only
+        add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), c + "/Cf", "component_structure", ...
+            "ee.enum.rlc.structure.SeriesRC", "R_conf", "runtime", "C_conf", "runtime", "R", "p.conv.RdUsed*" + Za, ...
+            "C", "p.conv.Cf/(" + Za + "*" + w0 + ")");
+        add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/Cf gn");
+    end
     seriesRL(c + "/L2", "p.conv.R2*" + Za, "p.conv.L2*" + Za + "/" + w0, 840, lib);
     add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), c + "/vn sensor");
     add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/vn gn");
@@ -1626,15 +1630,13 @@ function layoutConverter(c, input)
     % w0 t, pu) to the outputs, and the modulation input
     % name: position, rotation [deg], mirrored, side of the name
     if input == "Current"
-        % phasor: the current source with its inputs on the left, the
-        % filter as a straight line to the right with the voltage sensor and
-        % Cf hanging down; the measurement chain below
+        % phasor: the current source with its inputs on the left, L2 as a
+        % straight line to the right with the voltage sensor hanging down
+        % (no Cf); the measurement chain below
         P = {
         "m_abc",         [485 -147 515 -133],     0, "off", "normal"
         "i_mag",         [485 -112 515 -98],      0, "off", "normal"
         "i_ang",         [485 -77 515 -63],       0, "off", "normal"
-        "Cf",            [1075 -55 1115 -5],     90, "off", "alternate"
-        "Cf gn",         [1080 25 1110 40],     270, "on", "normal"
         "I source",      [705 -115 765 -55],      0, "off", "normal"
         "L2",            [1140 -95 1190 -55],     0, "off", "normal"
         "Park i1",       [570 55 640 115],        0, "off", "normal"
@@ -1751,7 +1753,7 @@ function layoutConverter(c, input)
     end
     % physical: ports that meet, straight lines, then the routed ones
     if input == "Current"
-        % current source -> i1 sensor -> (Cf, vn) -> L2 -> ~
+        % current source -> i1 sensor -> (vn) -> L2 -> ~
         s = h("I source");
         add_line(c, h("mag in").RConn(1), s.LConn(1));
         a = at("ang in", "RConn", 1);  q = get_param(s.LConn(2), "Position");
@@ -1773,8 +1775,13 @@ function layoutConverter(c, input)
         yF = at("L1", "RConn", 1);  yF = yF(2);              % the filter line
     end
     add_line(c, h("L2").RConn(1), h("~").RConn(1));
-    add_line(c, h("Cf").RConn(1), h("Cf gn").LConn(1));  add_line(c, h("vn sensor").RConn(2), h("vn gn").LConn(1));
-    for x = ["vn sensor", "Cf"]                              % branches onto it
+    add_line(c, h("vn sensor").RConn(2), h("vn gn").LConn(1));
+    branches = "vn sensor";
+    if input == "ModWave"
+        add_line(c, h("Cf").RConn(1), h("Cf gn").LConn(1));
+        branches = [branches, "Cf"];
+    end
+    for x = branches                                         % branches onto it
         a = at(x, "LConn", 1);
         add_line(c, [a; a(1), yF]);
     end

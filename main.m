@@ -4,7 +4,7 @@
 %  the cases in a set with their numbers and names.
 tic
 % Settings
-setName  = "nominal";                % case set in scripts/+caseSets, or "all": every set
+setName  = "nominal";                % case set in scripts/cases/+caseSets, or "all": every set
                                       % (runSweep per set, then plotAllResults below)
 caseIds  = [];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
 rerun    = true;                      % false = reuse saved results where they exist
@@ -56,6 +56,15 @@ if setName == "all"
             plotAllResults(Purpose=pp, Mode=plotMode);
         end
     end
+elseif isfield(defineCases(setName).Properties.UserData, "compare")
+    %% Comparison set (cmp_*): every case on each model it lists (nodal,
+    %  phasor, emt), one figure per case with the models overlaid; tier and
+    %  network above do not apply
+    if rerun
+        runCompare(setName, Mode=mode, FastRestart=fastRestart && mode == "normal");
+    end
+    toc
+    plotCompare(setName, Cases=caseIds, Theme=theme);
 else
     %% Select cases
     allCases = defineCases(setName);

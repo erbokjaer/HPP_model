@@ -18,20 +18,21 @@ function plan = buildfile
     plan.DefaultTasks = "rapid";
 
     plan("model").Dependencies = "check";
-    plan("model").Inputs = ["params/*.m", "utilities/build/**/*.m", "scripts/*.m", "models/layout/**", ...
+    plan("model").Inputs = ["params/*.m", "utilities/build/**/*.m", "scripts/cases/*.m", "scripts/run/*.m", "scripts/model/*.m", ...
+                            "scripts/results/*.m", "models/layout/**", ...
                             "models/ctrl/*.slx", "models/assets/*.slx"];
-    plan("model").Outputs = ["models/HPP_RMS.slx", "models/HPP_Network_RMS.slx", ...
-                             "models/HPP_EMT.slx", "models/HPP_Network_EMT.slx"];
+    plan("model").Outputs = ["models/HPP_RMS.slx", "models/network/HPP_Network_RMS.slx", ...
+                             "models/HPP_EMT.slx", "models/network/HPP_Network_EMT.slx"];
 
     plan("rapid").Dependencies = "model";
 
     plan("sweeps").Dependencies = "rapid";
-    plan("sweeps").Inputs = ["params/*.m", "scripts/+caseSets/*.m", "models/**/*.slx"];
+    plan("sweeps").Inputs = ["params/*.m", "scripts/cases/+caseSets/*.m", "models/**/*.slx"];
     plan("sweeps").Outputs = "results/" + reportSets() + "/sweep.mat";
 
     plan("figures").Dependencies = "sweeps";
-    plan("figures").Inputs = ["results/" + reportSets() + "/sweep.mat", "scripts/reportFigures.m", ...
-                              "scripts/plotAllResults.m"];
+    plan("figures").Inputs = ["results/" + reportSets() + "/sweep.mat", "scripts/results/reportFigures.m", ...
+                              "scripts/results/plotAllResults.m"];
     plan("figures").Outputs = "results/figures/report";
 end
 

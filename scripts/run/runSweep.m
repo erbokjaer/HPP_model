@@ -32,6 +32,9 @@ function out = runSweep(setName, opts)
 %                                                 UserData.tier, else p.sim.tier).
 %                                                 Another tier than the set's
 %                                                 saves to results/<set>_<tier>.
+%   out = runSweep(..., ResultsName="x")          save to results/x/ instead
+%                                                 (runCompare: one folder per
+%                                                 model of a comparison)
 %   out = runSweep(..., FastRestart=true)         normal mode, compile once and
 %                                                 reuse for all cases (about
 %                                                 8-10 s per case). Every
@@ -88,6 +91,7 @@ function out = runSweep(setName, opts)
         opts.Delays (1,1) string {mustBeMember(opts.Delays, ["", "auto", "fixed", "variable"])} = ""
         opts.Window double {mustBeWindow} = []
         opts.Tier (1,1) string {mustBeMember(opts.Tier, ["", "rms", "emt"])} = ""
+        opts.ResultsName (1,1) string = ""
     end
     rapid = opts.Mode == "rapid";
     if rapid && opts.FastRestart
@@ -97,6 +101,7 @@ function out = runSweep(setName, opts)
     cases = defineCases(setName);
     pBase = HPP_parameters();
     [tier, resName] = caseTier(cases, setName, opts.Tier, pBase);
+    if opts.ResultsName ~= "", resName = opts.ResultsName; end
     pBase.sim.tier = tier;
     if opts.Network ~= "", pBase.net.solverType = opts.Network; end
     pBase = deriveParameters(pBase);

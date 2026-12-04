@@ -1,5 +1,5 @@
 function names = listCaseSets()
-%LISTCASESETS  Names of the case sets in scripts/+caseSets.
+%LISTCASESETS  Names of the case sets in scripts/cases/+caseSets.
 %   With no output, prints each set with its number of cases.
 
     w = what("caseSets");
