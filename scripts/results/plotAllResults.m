@@ -25,6 +25,9 @@ function files = plotAllResults(setNames, opts)
 %     Width=17.8          report figure width [cm] (default 8.8)
 %     FontName, FontSize  report font (default Times New Roman, 8 pt)
 %
+%   Comparison sets (cmp_*, runCompare) are drawn by plotCompare, one
+%   figure per case with the models overlaid (debug only; saved in
+%   <folder>/compare/<set>/).
 %   Reads results/<set>/ (run the sets first, e.g. runSweep("freq_step",
 %   FastRestart=true)). Returns the saved files.
 
@@ -166,6 +169,27 @@ function files = debugMode(opts, folder, root)
               ["P_wpp", "P_avail_wpp"], ["P_spp", "P_avail_spp"], ["P_bess", "P_bess_set"], "SOC", ...
               "Q_wpp", "Q_spp", "Q_bess"};
     files = strings(0);
+    % comparison sets: their results are in <set>_<model>/; plotCompare
+    cmp = listCaseSets()';
+    cmp = cmp(arrayfun(@(x) isfield(defineCases(x).Properties.UserData, "compare"), cmp));
+    isCmpResult = @(s) any(startsWith(s, cmp + "_"));
+    if isempty(opts.Sets)
+        cmpSets = cmp(arrayfun(@(c) any(arrayfun(@(m) isfolder(fullfile(root, "results", c + "_" + m)), ...
+            compareModels(c))), cmp));
+    else
+        cmpSets = intersect(sets, cmp, "stable");
+    end
+    sets = sets(~ismember(sets, cmp) & ~arrayfun(isCmpResult, sets));
+    for c = cmpSets
+        try
+            [figs, f] = plotCompare(c, Export=opts.Save, Visible=opts.Show, ...
+                Folder=fullfile(folder, "compare", c));
+            files = [files, f]; %#ok<AGROW>
+            if ~opts.Show, close(figs); end
+        catch err
+            warning("plotAllResults:skip", "%s: %s", c, err.message);
+        end
+    end
     for s = sets
         try
             [out, cases] = loadResults(s);

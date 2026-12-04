@@ -36,6 +36,20 @@ if setName == "all"
     %% Run every case set (or load), then plotAllResults
     sets = listCaseSets();
     for s = sets(:)'
+        if isfield(defineCases(s).Properties.UserData, "compare")
+            % comparison set: on each of its models (runCompare)
+            models = compareModels(s);
+            if ~rerun && all(arrayfun(@(m) isfile(fullfile(resultsFolder(s + "_" + m), "sweep.mat")), models))
+                fprintf("Kept saved results of %s\n", s);
+                continue
+            end
+            try
+                runCompare(s, Mode=mode, FastRestart=fastRestart && mode == "normal");
+            catch err
+                fprintf(2, "%s: %s\n", s, err.message);
+            end
+            continue
+        end
         if ~rerun && isfile(fullfile(resultsFolder(s), "sweep.mat"))
             fprintf("Kept saved results of %s\n", s);
             continue
@@ -61,7 +75,7 @@ elseif isfield(defineCases(setName).Properties.UserData, "compare")
     %  phasor, emt), one figure per case with the models overlaid; tier and
     %  network above do not apply
     if rerun
-        runCompare(setName, Mode=mode, FastRestart=fastRestart && mode == "normal");
+        runCompare(setName, Mode=mode, FastRestart=fastRestart && mode == "normal", Cases=caseIds);
     end
     toc
     plotCompare(setName, Cases=caseIds, Theme=theme);
