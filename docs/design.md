@@ -112,17 +112,27 @@ Functions, stage 5: P control at POC with ramp limits, Q / V / PF control at POC
 
 Layout (revised 2026-11-16, stage 4b): every unit has its own unit transformer and is tapped off a radial feeder; the feeders of a plant end on its collector bus.
 
+**Wind layouts (2026-12-04).** `net.wt.layout` in `networkParameters` chooses the wind plant's connection; changing it rebuilds the network (`buildHPP`). Before, the wind plant had 10 kV feeders (one modelled feeder for 15 parallel ones) and a 10/33 kV, 170 MVA wind transformer, an old layout for a modern onshore plant.
+
 ```
-wind:  turbine 0.69 kV ─ 0.69/10 kV ─ tap ┐ 10 kV feeders ─ 10 kV wind bus ─ 10/33 kV ─┐
-PV:    station 0.6 kV  ─ 0.6/33 kV  ─ tap ┘ 33 kV feeders ─────────────────────────────┤ 33 kV HPP busbar ─ 33/132 kV ─ POC ─ grid
-BESS:  unit 0.69 kV    ─ 0.69/33 kV ─ short 33 kV cable ───────────────────────────────┘
+onshore (default):  turbine 0.69 kV ─ 0.69/33 kV ─ 33 kV feeders ─────────────────────────────────────────┐
+PV:                 station 0.6 kV  ─ 0.6/33 kV  ─ 33 kV feeders ─────────────────────────────────────────┤ 33 kV HPP busbar ─ 33/132 kV ─┐
+BESS:               unit 0.69 kV    ─ 0.69/33 kV ─ short 33 kV cable ─────────────────────────────────────┘                              │
+remote:             turbine 0.69 kV ─ 0.69/33 kV ─ 33 kV feeders ─ 33/132 kV ─ 15 km 132 kV overhead line ───────────────────────────────┤ HV busbar = POC ─ grid
+offshore:           turbine 0.69 kV ─ 0.69/66 kV ─ 66 kV array ─ 66/132 kV (offshore) ─ 30 km 132 kV cable ─ shunt reactor (onshore) ┘
 ```
+
+Every plant has the same fields: `plant` (transformer, `S` = 0: none; `V2` its HV voltage), `export` (line or cable after it: `len` = 0: none; `R`, `X`, `C` per km, `nPar`, `nPi` pi sections, shunt reactor `Qsh` with `XRsh` at the connection end) and `connect` (1: 33 kV HPP busbar, 2: the HV busbar at the POC). `plantLayout` checks them. The plant's measurement point (P_plant, Q_plant) is its connection bus, with the shunts there that belong to it (cable charging, reactor). The nodal and the Simscape networks are built from the same fields; the structure is part of `compileSignature`.
+
+| Wind layout | Collector | Transformer | Export |
+|---|---|---|---|
+| onshore | 33 kV, 630 mm² Al (R 0.05, X 0.10 Ω/km, C 0.35 µF/km), one modelled feeder for 3 | none | none, to the 33 kV HPP busbar |
+| remote | as onshore | 33/132 kV, 90 MVA, u_k 11 %, X/R 35 | 15 km 132 kV overhead line (R 0.06, X 0.40 Ω/km, C 9 nF/km), to the POC |
+| offshore | 66 kV array, 630 mm² Cu (R 0.04, X 0.12 Ω/km, C 0.25 µF/km), one modelled string for 2; 0.69/66 kV, u_k 8 % | offshore 66/132 kV, 90 MVA, u_k 12 %, X/R 40 | 30 km 132 kV three-core cable (R 0.03, X 0.12 Ω/km, C 0.20 µF/km, about 33 Mvar charging) in 6 pi sections; 25 Mvar shunt reactor (X/R 300) onshore; to the POC |
 
 | Item | Typical value (`networkParameters`) |
 |---|---|
-| Wind unit transformer | 0.69 / 10 kV, 5.6 MVA per turbine, u_k = 7 %, X/R = 7 |
-| Wind feeders | 10 kV, 630 mm² Al: R = 0.05 Ω/km, X = 0.095 Ω/km, C = 0.5 µF/km; 2 km to the first turbine, 1 km between turbines (about 10 MW per feeder) |
-| Wind transformer | 10 / 33 kV, 170 MVA, u_k = 10 %, X/R = 30 |
+| Wind | see the wind layouts above (until 2026-12-04: 0.69/10 kV unit transformers, 10 kV feeders, 10/33 kV 170 MVA wind transformer) |
 | PV unit transformer | 0.6 / 33 kV, 5.5 MVA per inverter station, u_k = 6 %, X/R = 7 |
 | PV feeders | 33 kV, 240 mm² Al: R = 0.10 Ω/km, X = 0.12 Ω/km, C = 0.25 µF/km; 2 km to the first station, 0.5 km between stations |
 | BESS | 0.69 / 33 kV, 33 MVA, u_k = 8 %; 0.3 km 33 kV cable to the HPP busbar |

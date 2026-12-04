@@ -98,11 +98,13 @@ function buildNetwork(sys)
         "V = Z * I;"
         "V_re = real(V(1:nA));"
         "V_im = imag(V(1:nA));"
-        "% power each plant delivers into the HPP busbar (its measurement point):"
-        "% flows of its plant branches at the busbar end, incl. bus-end charging"
+        "% power each plant delivers into its connection bus (HPP busbar or"
+        "% POC; its measurement point): flows of its plant branches at that"
+        "% end, incl. the shunts there (charging, the export's reactor)"
         "Vb = V(net.bus);"
-        "Ibr = (V(net.brFrom) - Vb) ./ complex(brZre, brZim) - 1i * brB .* Vb;"
-        "Sbr = Vb .* conj(Ibr);"
+        "Vt = V(net.brTo);"
+        "Ibr = (V(net.brFrom) - Vt) ./ complex(brZre, brZim) - complex(brG, brB) .* Vt;"
+        "Sbr = Vt .* conj(Ibr);"
         "P_plant = zeros(3, 1);  Q_plant = zeros(3, 1);"
         "for j = 1:numel(Sbr)"
         "    P_plant(net.brPlant(j)) = P_plant(net.brPlant(j)) + real(Sbr(j));"
@@ -115,7 +117,7 @@ function buildNetwork(sys)
         "% busbar and POC voltage phasors for the frequency measurement (PLLs)"
         "V_bus_re = real(Vb);  V_bus_im = imag(Vb);"
         "V_poc_re = real(Vp);  V_poc_im = imag(Vp);"];
-    ins = ["I_re", "I_im", "E", "Zre", "Zim", "Zg_ri", "brZre", "brZim", "brB", "theta"];
+    ins = ["I_re", "I_im", "E", "Zre", "Zim", "Zg_ri", "brZre", "brZim", "brB", "brG", "theta"];
     addMatlabFunction(sys + "/solve", "solve", ins, outs, body, "net", [0 0 160 360]);
     % the grid frequency and the grid source's angle (imposed or swing
     % equation, driven by P_poc one step old)
@@ -126,14 +128,14 @@ function buildNetwork(sys)
     % cable and transformer data change without recompiling
     d = sfroot().find("-isa", "Stateflow.EMChart", "Path", char(sys + "/solve")).find("-isa", "Stateflow.Data", "Name", "net");
     d.Tunable = false;
-    vals = ["net.Zre", "net.Zim", "[net.Zg_re, net.Zg_im]", "net.brZre", "net.brZim", "net.brB"];
-    for j = 1:6
+    vals = ["net.Zre", "net.Zim", "[net.Zg_re, net.Zg_im]", "net.brZre", "net.brZim", "net.brB", "net.brG"];
+    for j = 1:7
         kc(sys, ins(3 + j), vals(j));
     end
     outTags = ["V_re", "V_im", "P_plant_pu", "Q_plant_pu", "V_bus", "P_poc_pu", "Q_poc_pu", "V_poc", ...
                "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im"];
     outsS = [num2cell((2:12)'), num2cell(outTags(2:12)')];
-    sidesS = [{2, "@I_im"; 3, "@E"}; num2cell((4:9)'), num2cell(ins(4:9)'); {10, "@theta"}];
+    sidesS = [{2, "@I_im"; 3, "@E"}; num2cell((4:10)'), num2cell(ins(4:10)'); {11, "@theta"}];
     rowsS = {[stg("@I_re", 0), stg("solve", 1, sidesS, outsS), stg(">" + outTags(1))]
              [stg("@P_poc", 0), stg("Grid frequency", 1, {}, {2, "theta"}), stg(">f_sys")]};
     [~, hS, rS] = ctrlSection(sys, "Network solution, V = Z (I_inj + I_grid), grid frequency", rowsS, rIn + 90, 20, cm, areaColor("asset"));
@@ -519,8 +521,8 @@ function buildNetworkSimscape(sys, p, tier)
     load_system("ee_lib");
     lib = eeLibrary();
     types = ["wt", "pv", "bess"];  tags = ["wpp", "spp", "bess"];
-    titles = ["Wind plant: converters, unit impedances, 10 kV feeders, 10-33 kV transformer", ...
-              "PV plant: converters, unit impedances, 33 kV feeders", "BESS: converter, unit impedance, cable"];
+    titles = plantTitles(p);
+    [hasTrAll, hasExpAll] = plantLayout(p);
     N = arrayfun(@(t) p.(t).N, types);  nA = sum(N);
     H = @(b) get_param(sys + "/" + b, "PortHandles");
     PL = @(a, b) add_line(sys, a, b);                     % physical line, straight when aligned
@@ -563,7 +565,8 @@ function buildNetworkSimscape(sys, p, tier)
     xC = rIn + 120;  y = 20;  k = 0;  rMax = 0;
     for t = 1:3
         q = p.(types(t));  tt = types(t);  pn = "p.net." + tt;
-        hasTr = p.net.(tt).plant.S > 0;
+        hasTr = hasTrAll(t);  hasExp = hasExpAll(t);
+        if p.net.(tt).connect == 2, busLabel = "HV_bus"; else, busLabel = "HPP_bus"; end
         cab = pn + ".cable";
         Ib = "p.grid.Pbase/(sqrt(3)*" + pn + ".Vcol)";
         Zu = "(" + pn + ".unit.uk*" + pn + ".Vcol^2/(" + pn + ".unit.S*p." + tt + ".nAgg))";
@@ -632,19 +635,52 @@ function buildNetworkSimscape(sys, p, tier)
         xP = fp(1) + 200;  yP = round(mean(yPlant));
         meterBlock(sys, tags(t) + " meter", [0 0 90 80], lib);
         if hasTr
-            trBlock(sys, tags(t) + " transformer", pn + ".plant", pn + ".Vcol", "p.net.Vhpp", [0 0 90 70], lib);
+            trBlock(sys, tags(t) + " transformer", pn + ".plant", pn + ".Vcol", pn + ".plant.V2", [0 0 90 70], lib);
             alignPhys(sys + "/" + tags(t) + " transformer", xP + 60, yP);
             lc = nodeLabel(sys, tags(t) + "_collector", H(tags(t) + " transformer").LConn(1), "left");
-            tp = get_param(H(tags(t) + " transformer").RConn(1), "Position");
-            alignPhys(sys + "/" + tags(t) + " meter", tp(1) + 50, tp(2));
-            PL(H(tags(t) + " transformer").RConn(1), H(tags(t) + " meter").LConn(1));
-            blks = [blks, tags(t) + " transformer", lc]; %#ok<AGROW>
+            last = tags(t) + " transformer";
+            blks = [blks, last, lc]; %#ok<AGROW>
+            if hasExp
+                % export line / cable in nPi pi sections, then the shunt
+                % reactor at its connection end (plant side of the meter)
+                e = pn + ".export";
+                for j = 1:p.net.(tt).export.nPi
+                    nm = tags(t) + " export " + j;
+                    piBlock(sys, nm, e, e + ".len/" + e + ".nPi", f0, [0 0 80 50], lib);
+                    lp = get_param(H(last).RConn(1), "Position");
+                    alignPhys(sys + "/" + nm, lp(1) + 40, lp(2));
+                    PL(H(last).RConn(1), H(nm).LConn(1));
+                    last = nm;  blks(end+1) = nm; %#ok<AGROW>
+                end
+                set_param(sys + "/" + tags(t) + " export 1", "Description", "Export line / cable (" + e + ...
+                    "), pi sections; together " + e + ".len km");
+                if p.net.(tt).export.Qsh > 0
+                    Xsh = "(" + pn + ".plant.V2^2/" + e + ".Qsh)";        % [ohm] per phase (wye)
+                    nm = tags(t) + " shunt reactor";
+                    add_block(lib("Passive/RLC Assemblies/RLC (Three-Phase)"), sys + "/" + nm, "component_structure", ...
+                        "ee.enum.rlc.structure.SeriesRL", "R_conf", "runtime", "L_conf", "runtime", ...
+                        "R", Xsh + "/" + e + ".XRsh", "L", Xsh + "/(2*pi*" + f0 + ")", ...
+                        "Description", "shunt reactor of the export (" + e + ".Qsh at nominal voltage, X/R " + e + ".XRsh)");
+                    set_param(sys + "/" + nm, "BlockRotation", "90", "NamePlacement", "alternate");
+                    lp = get_param(H(last).RConn(1), "Position");
+                    set_param(sys + "/" + nm, "Position", [lp(1) + 20, lp(2) + 40, lp(1) + 60, lp(2) + 90]);
+                    add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), sys + "/" + nm + " gn");
+                    set_param(sys + "/" + nm + " gn", "BlockRotation", "270", "BlockMirror", "on");
+                    set_param(sys + "/" + nm + " gn", "Position", [lp(1) + 25, lp(2) + 120, lp(1) + 55, lp(2) + 135]);
+                    PL(H(last).RConn(1), H(nm).LConn(1));
+                    PL(H(nm).RConn(1), H(nm + " gn").LConn(1));
+                    blks = [blks, nm, nm + " gn"]; %#ok<AGROW>
+                end
+            end
+            tp = get_param(H(last).RConn(1), "Position");
+            alignPhys(sys + "/" + tags(t) + " meter", tp(1) + 90, tp(2));
+            PL(H(last).RConn(1), H(tags(t) + " meter").LConn(1));
         else
             alignPhys(sys + "/" + tags(t) + " meter", xP + 60, yP);
             lc = nodeLabel(sys, tags(t) + "_collector", H(tags(t) + " meter").LConn(1), "left");
             blks(end+1) = lc; %#ok<AGROW>
         end
-        lb = nodeLabel(sys, "HPP_bus", H(tags(t) + " meter").RConn(1), "right");
+        lb = nodeLabel(sys, busLabel, H(tags(t) + " meter").RConn(1), "right");
         mp = get_param(sys + "/" + tags(t) + " meter", "Position");
         pq = ["P_", "Q_"] + tags(t);
         for j = 1:2
@@ -684,6 +720,10 @@ function buildNetworkSimscape(sys, p, tier)
     tp = get_param(H("HPP transformer").RConn(1), "Position");
     alignPhys(sys + "/POC meter", tp(1) + 60, tp(2));
     PL(H("HPP transformer").RConn(1), H("POC meter").LConn(1));
+    if any(arrayfun(@(t) p.net.(t).connect == 2, types))
+        % the HV busbar (POC side of the meter): plants that connect there
+        blks(end+1) = tapLabel(sys, "HV_bus", H("HPP transformer").RConn(1));
+    end
     % the grid: E behind Zg, or a synchronous machine with exciter and
     % governor behind a line (gridSourceVariant, HPP_gridSource)
     gridSourceVariant(sys + "/grid", lib, tier);
@@ -1385,6 +1425,26 @@ function lib = eeLibrary()
     raw = find_system('ee_lib', 'LookUnderMasks', 'all', 'FollowLinks', 'on', 'BlockType', 'SimscapeBlock');
     all = string(strrep(raw, newline, ' '));
     lib = @(n) raw{all == "ee_lib/" + n};
+end
+
+function titles = plantTitles(p)
+    % area titles of the plants, from their layout
+    kv = @(v) sprintf("%g", v / 1e3);
+    names = ["Wind plant", "PV plant", "BESS"];
+    types = ["wt", "pv", "bess"];
+    titles = strings(1, 3);
+    for t = 1:3
+        d = p.net.(types(t));
+        s = names(t) + ": converters, unit impedances, " + kv(d.Vcol) + " kV feeders";
+        if d.plant.S > 0, s = s + ", " + kv(d.Vcol) + "-" + kv(d.plant.V2) + " kV transformer"; end
+        if d.export.len > 0
+            s = s + ", " + d.export.len + " km " + kv(d.plant.V2) + " kV export";
+            if d.export.Qsh > 0, s = s + " with shunt reactor"; end
+        end
+        if d.connect == 2, s = s + ", to the POC"; end
+        if types(t) == "wt", s = s + " (" + d.layout + ")"; end
+        titles(t) = s;
+    end
 end
 
 function trBlock(sys, name, d, V1, V2, pos, lib)

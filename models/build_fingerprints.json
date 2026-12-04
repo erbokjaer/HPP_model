@@ -99,8 +99,8 @@
   },
   "HPP_EMT": {
     "code": "5941b72feb387d0f1d6636a4bf4e2d556de85d56d9c4240919ed22e1213f6356",
-    "params": "9c8e74d9c40f94f29b3f154e048400ee90af94fcca12ab411a708f424d69cd04",
-    "built": "2026-12-04 12:01",
+    "params": "6dd9c2b98280aaef7a79426cb8bd8cdd45a6ebe9e540745fb79e7c1e90f48086",
+    "built": "2026-12-04 16:12",
     "files": [
       "scripts/model/delayMode.m",
       "scripts/model/emtSolverCode.m",
@@ -131,10 +131,11 @@
     ]
   },
   "HPP_Network_EMT": {
-    "code": "323c27858479589ae47c52b5eca156fba242d203c0004cb373c53fcf462c2c13",
-    "params": "9c8e74d9c40f94f29b3f154e048400ee90af94fcca12ab411a708f424d69cd04",
-    "built": "2026-12-04 12:20",
+    "code": "11f28fca74a446ff5651c3cef55d7d54081f5df63b4ae6d0e029dbfffff10e03",
+    "params": "6dd9c2b98280aaef7a79426cb8bd8cdd45a6ebe9e540745fb79e7c1e90f48086",
+    "built": "2026-12-04 16:12",
     "files": [
+      "params/plantLayout.m",
       "utilities/build/applyLayout.m",
       "utilities/build/buildNetworkModel.m",
       "utilities/build/private/addFrom.m",
@@ -183,10 +184,11 @@
     ]
   },
   "HPP_Network_RMS": {
-    "code": "323c27858479589ae47c52b5eca156fba242d203c0004cb373c53fcf462c2c13",
-    "params": "9c8e74d9c40f94f29b3f154e048400ee90af94fcca12ab411a708f424d69cd04",
-    "built": "2026-12-04 12:20",
+    "code": "11f28fca74a446ff5651c3cef55d7d54081f5df63b4ae6d0e029dbfffff10e03",
+    "params": "6dd9c2b98280aaef7a79426cb8bd8cdd45a6ebe9e540745fb79e7c1e90f48086",
+    "built": "2026-12-04 16:12",
     "files": [
+      "params/plantLayout.m",
       "utilities/build/applyLayout.m",
       "utilities/build/buildNetworkModel.m",
       "utilities/build/private/addFrom.m",
@@ -236,8 +238,8 @@
   },
   "HPP_RMS": {
     "code": "5941b72feb387d0f1d6636a4bf4e2d556de85d56d9c4240919ed22e1213f6356",
-    "params": "9c8e74d9c40f94f29b3f154e048400ee90af94fcca12ab411a708f424d69cd04",
-    "built": "2026-12-04 12:01",
+    "params": "6dd9c2b98280aaef7a79426cb8bd8cdd45a6ebe9e540745fb79e7c1e90f48086",
+    "built": "2026-12-04 16:12",
     "files": [
       "scripts/model/delayMode.m",
       "scripts/model/emtSolverCode.m",

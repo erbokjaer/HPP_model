@@ -9,12 +9,16 @@ function s = networkSolverData(p)
 %   Asset order (global index k): wind, PV, BESS; within a plant feeder by
 %   feeder, and along each feeder from the collector bus outwards.
 %   Nodes: asset terminals 1..nA (the converter filter node, behind L2),
-%   feeder taps nA+1..2nA (MV side of each
-%   unit transformer), plant collector buses (plants with a plant
-%   transformer), 33 kV HPP busbar (s.bus), POC (s.poc, last).
+%   feeder taps nA+1..2nA (MV side of each unit transformer), then per
+%   plant its collector bus (with a plant transformer), the HV side of
+%   that transformer and the nodes between export pi sections (with an
+%   export line or cable); then the 33 kV HPP busbar (s.bus) and the POC
+%   (s.poc, last; the HV busbar where plants with connect = 2 end).
 %   Plant branches (s.br*): the branches through which each plant feeds
-%   the HPP busbar; P_plant / Q_plant are the sums of their flows at the
-%   busbar end (the plant measurement points).
+%   its connection bus (s.brTo: HPP busbar or POC); P_plant / Q_plant are
+%   the sums of their flows at that end (the plant measurement points),
+%   with the shunts there that belong to the plant (cable charging, the
+%   export's shunt reactor).
 %
 %   The network solves V = Z * (I_assets + I_norton) with Z = inv(Y).
 %   Returned as real arrays so it can be a block parameter.
@@ -25,27 +29,58 @@ function s = networkSolverData(p)
     types = ["wt", "pv", "bess"];
     N  = arrayfun(@(t) p.(t).N, types);
     nA = sum(N);
-    hasPlantTr = arrayfun(@(t) n.(t).plant.S > 0, types);
-    nNodes = 2*nA + sum(hasPlantTr) + 2;
+    % nodes of each plant's own buses: collector (plant transformer), HV
+    % side of it when an export follows, and between export sections
+    [hasPlantTr, hasExport, nPi] = plantLayout(p);
+    nOwn = hasPlantTr + max(nPi - 1, 0) + (hasPlantTr & hasExport);
+    nNodes = 2*nA + sum(nOwn) + 2;
     bus = nNodes - 1;
     poc = nNodes;
 
     Y = zeros(nNodes);
     plantOf = zeros(nA, 1);
-    brFrom = zeros(0, 1);  brZ = zeros(0, 1);  brB = zeros(0, 1);  brPlant = zeros(0, 1);
+    brFrom = zeros(0, 1);  brTo = zeros(0, 1);  brZ = zeros(0, 1);  brB = zeros(0, 1);
+    brG = zeros(0, 1);  brPlant = zeros(0, 1);
     nextBus = 2*nA;
     k0 = 0;
     for t = 1:3
         d = n.(types(t));  q = p.(types(t));
         Zb = d.Vcol^2 / Sb;                                   % [ohm] base at the collector voltage
+        if d.connect == 2, to = poc; else, to = bus; end      % connection bus of the plant
         if hasPlantTr(t)
             nextBus = nextBus + 1;  col = nextBus;
             Zp = impedance(d.plant.uk, d.plant.XR) * Sb / d.plant.S;
-            Y = addSeries(Y, col, bus, Zp);
             Y(col, col) = Y(col, col) + magnetizing(d.plant, Sb);   % at the collector side
-            brFrom(end+1, 1) = col;  brZ(end+1, 1) = Zp;  brB(end+1, 1) = 0;  brPlant(end+1, 1) = t; %#ok<AGROW>
+            if hasExport(t)
+                nextBus = nextBus + 1;  hv = nextBus;               % HV side, start of the export
+                Y = addSeries(Y, col, hv, Zp);
+                % export: nPi pi sections, hv -> ... -> connection bus; the
+                % last one is the plant branch, with the bus-end charging
+                % and the shunt reactor at the connection bus
+                e = d.export;  ZbE = d.plant.V2^2 / Sb;  L = e.len / e.nPi;
+                Zs = complex(e.R, e.X) * L / e.nPar / ZbE;
+                Bs = w * e.C * L * e.nPar / 2 * ZbE;
+                ysh = shuntReactor(e, Sb);
+                a = hv;
+                for j = 1:e.nPi
+                    if j < e.nPi, nextBus = nextBus + 1;  b = nextBus; else, b = to; end
+                    Y = addSeries(Y, a, b, Zs);
+                    Y(a, a) = Y(a, a) + 1i*Bs;  Y(b, b) = Y(b, b) + 1i*Bs;
+                    if j == e.nPi
+                        Y(b, b) = Y(b, b) + ysh;
+                        brFrom(end+1, 1) = a;  brTo(end+1, 1) = b;  brZ(end+1, 1) = Zs; %#ok<AGROW>
+                        brB(end+1, 1) = Bs + imag(ysh);  brG(end+1, 1) = real(ysh); %#ok<AGROW>
+                        brPlant(end+1, 1) = t; %#ok<AGROW>
+                    end
+                    a = b;
+                end
+            else
+                Y = addSeries(Y, col, to, Zp);
+                brFrom(end+1, 1) = col;  brTo(end+1, 1) = to;  brZ(end+1, 1) = Zp; %#ok<AGROW>
+                brB(end+1, 1) = 0;  brG(end+1, 1) = 0;  brPlant(end+1, 1) = t; %#ok<AGROW>
+            end
         else
-            col = bus;
+            col = to;
         end
         Zt = impedance(d.unit.uk, d.unit.XR) * Sb / (d.unit.S * q.nAgg);
         % + the grid-side filter inductance L2, R2 of the converter (asset pu,
@@ -65,8 +100,9 @@ function s = networkSolverData(p)
                 Y = addSeries(Y, prev, nA + k, Zc);              % feeder segment (pi)
                 Y(prev, prev) = Y(prev, prev) + 1i*Bh;
                 Y(nA+k, nA+k) = Y(nA+k, nA+k) + 1i*Bh;
-                if i == 1 && ~hasPlantTr(t)                      % feeder ends on the HPP busbar
-                    brFrom(end+1, 1) = nA + k;  brZ(end+1, 1) = Zc;  brB(end+1, 1) = Bh;  brPlant(end+1, 1) = t; %#ok<AGROW>
+                if i == 1 && ~hasPlantTr(t)                      % feeder ends on the connection bus
+                    brFrom(end+1, 1) = nA + k;  brTo(end+1, 1) = col;  brZ(end+1, 1) = Zc; %#ok<AGROW>
+                    brB(end+1, 1) = Bh;  brG(end+1, 1) = 0;  brPlant(end+1, 1) = t; %#ok<AGROW>
                 end
                 prev = nA + k;
             end
@@ -87,9 +123,11 @@ function s = networkSolverData(p)
     s.poc     = poc;
     s.plantOf = plantOf;              % plant (1 wind, 2 PV, 3 BESS) of each asset
     s.Zre = real(Z);   s.Zim = imag(Z);
-    s.brFrom  = brFrom;               % plant branches into the HPP busbar
+    s.brFrom  = brFrom;               % plant branches into their connection bus
+    s.brTo    = brTo;                 % that bus (HPP busbar or POC)
     s.brZre   = real(brZ);  s.brZim = imag(brZ);
-    s.brB     = brB;                  % shunt susceptance at the busbar end
+    s.brB     = brB;                  % shunt susceptance at the bus end (charging, reactor)
+    s.brG     = brG;                  % shunt conductance there (the reactor's losses)
     s.brPlant = brPlant;
     s.Zg_re = real(Zg); s.Zg_im = imag(Zg);
     s.E     = p.grid.E;
@@ -100,6 +138,13 @@ function Z = impedance(zmag, XR)
     % complex impedance with magnitude zmag and ratio X/R
     R = zmag / sqrt(1 + XR^2);
     Z = complex(R, R * XR);
+end
+
+function y = shuntReactor(e, Sb)
+    % admittance [pu on Sb] of the export's shunt reactor (Qsh at nominal
+    % voltage, X/R XRsh); 0 without one
+    y = 0;
+    if e.Qsh > 0, y = 1 / ((Sb / e.Qsh) * complex(1 / e.XRsh, 1)); end
 end
 
 function y = magnetizing(d, Sb)
