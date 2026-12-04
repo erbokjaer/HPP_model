@@ -32,6 +32,10 @@ function out = runSweep(setName, opts)
 %                                                 UserData.tier, else p.sim.tier).
 %                                                 Another tier than the set's
 %                                                 saves to results/<set>_<tier>.
+%   out = runSweep(..., Cases=[1 3])              only these cases (numbers or
+%                                                 names); they replace their
+%                                                 entries in the saved results,
+%                                                 the other saved cases stay
 %   out = runSweep(..., ResultsName="x")          save to results/x/ instead
 %                                                 (runCompare: one folder per
 %                                                 model of a comparison)
@@ -92,6 +96,7 @@ function out = runSweep(setName, opts)
         opts.Window double {mustBeWindow} = []
         opts.Tier (1,1) string {mustBeMember(opts.Tier, ["", "rms", "emt"])} = ""
         opts.ResultsName (1,1) string = ""
+        opts.Cases = []
     end
     rapid = opts.Mode == "rapid";
     if rapid && opts.FastRestart
@@ -99,6 +104,12 @@ function out = runSweep(setName, opts)
     end
 
     cases = defineCases(setName);
+    allCases = cases;
+    if ~isempty(opts.Cases)
+        ids = opts.Cases;
+        if ~iscell(ids), ids = num2cell(ids); end
+        cases = cases(cellfun(@(c) selectCase(cases, c, setName), ids), :);
+    end
     pBase = HPP_parameters();
     [tier, resName] = caseTier(cases, setName, opts.Tier, pBase);
     if opts.ResultsName ~= "", resName = opts.ResultsName; end
@@ -183,7 +194,7 @@ function out = runSweep(setName, opts)
             in(rest) = withWindow(in(rest), ps(rest), win, "normal", fr);
             out(rest) = sim(in(rest), "ShowProgress", "on", "UseFastRestart", onOff(fr));
         end
-        saveSweep(opts.Save, out, cases, resName, win);
+        saveSweep(opts.Save, out, cases, resName, win, allCases);
         return
     end
 
@@ -200,7 +211,7 @@ function out = runSweep(setName, opts)
         out = sim(in, "ShowProgress", "on", "UseFastRestart", onOff(opts.FastRestart));   % serial
     end
 
-    saveSweep(opts.Save, out, cases, resName, win);
+    saveSweep(opts.Save, out, cases, resName, win, allCases);
 end
 
 function in = withWindow(in, ps, win, mode, fastRestart)
@@ -216,9 +227,22 @@ function mustBeWindow(w)
     end
 end
 
-function saveSweep(doSave, out, cases, setName, window)
+function saveSweep(doSave, out, cases, setName, window, allCases)
     if ~doSave, return, end
     f = fullfile(resultsFolder(setName, true), "sweep.mat");
+    if height(cases) < height(allCases) && isfile(f)
+        % a subset: keep the other saved cases (matched by label), in the
+        % set's order; a different window cannot be mixed
+        L = load(f, "out", "cases", "window");
+        if isequal(L.window, window)
+            lab = caseLabels(allCases);
+            keep = ~ismember(caseLabels(L.cases), caseLabels(cases)) & ismember(caseLabels(L.cases), lab);
+            out = [reshape(L.out(keep), [], 1); reshape(out, [], 1)];
+            cases = [L.cases(keep, :); cases];
+            [~, o] = sort(arrayfun(@(x) find(lab == x, 1), caseLabels(cases)));
+            out = out(o);  cases = cases(o, :);
+        end
+    end
     save(f, "out", "cases", "setName", "window");   % window: [] for runs from t = 0 (eventWindow)
     fprintf("Saved %s\n", f);
 end

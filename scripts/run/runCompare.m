@@ -3,6 +3,9 @@ function out = runCompare(setName, opts)
 %
 %   out = runCompare("cmp_nodal_phasor")
 %   out = runCompare("cmp_phasor_emt", Models="emt")   only one model
+%   out = runCompare(..., Cases=[2 4])                 only these cases (numbers
+%                                                      or names); the other
+%                                                      saved cases stay
 %   out = runCompare(..., Mode="normal")               default "rapid"
 %   out = runCompare(..., Mode="normal", FastRestart=true)
 %
@@ -19,6 +22,7 @@ function out = runCompare(setName, opts)
         opts.Models (1,:) string = strings(1, 0)
         opts.Mode (1,1) string {mustBeMember(opts.Mode, ["normal", "rapid"])} = "rapid"
         opts.FastRestart (1,1) logical = false
+        opts.Cases = []
     end
     models = compareModels(setName);
     if ~isempty(opts.Models), models = intersect(models, opts.Models, "stable"); end
@@ -26,7 +30,7 @@ function out = runCompare(setName, opts)
     for m = models
         [tier, net] = modelRun(m);
         t0 = tic;
-        out.(m) = runSweep(setName, Tier=tier, Network=net, Mode=opts.Mode, FastRestart=opts.FastRestart, ResultsName=setName + "_" + m);
+        out.(m) = runSweep(setName, Tier=tier, Network=net, Mode=opts.Mode, FastRestart=opts.FastRestart, Cases=opts.Cases, ResultsName=setName + "_" + m);
         fprintf("[%s] %s: %.0f s\n", setName, m, toc(t0));
     end
 end

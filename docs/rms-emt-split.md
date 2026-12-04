@@ -60,7 +60,7 @@ Two case sets compare the models on the same short events (0.5 pu dip, +0.5 Hz s
 - `cmp_nodal_phasor`: the two RMS networks, nodal and Simscape phasor (10 s runs);
 - `cmp_phasor_emt`: RMS phasor and EMT (7 s runs).
 
-`runCompare(set)` runs every case on each model and saves to `results/<set>_<model>/` (`runSweep` option `ResultsName`); `plotCompare(set)` overlays the models, one figure per case (`Export=true`: `results/figures/compare/<set>/`).
+`runCompare(set)` runs every case on each model and saves to `results/<set>_<model>/` (`runSweep` option `ResultsName`); `plotCompare(set)` overlays the models, one figure per case (`Export=true`: `results/figures/compare/<set>/`). `Cases=` (numbers or names) runs or plots only some cases; the other saved cases stay. `main.m` does this for a comparison set (with `caseIds`), and for `setName = "all"` it runs every comparison set on its models; `plotAllResults` (debug) draws them with `plotCompare`.
 
 ## Open points
 
