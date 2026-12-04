@@ -4,9 +4,9 @@
 %  the cases in a set with their numbers and names.
 tic
 % Settings
-setName  = "nominal";                % case set in scripts/cases/+caseSets, or "all": every set
+setName  = "cmp_nodal_phasor";                % case set in scripts/cases/+caseSets, or "all": every set
                                       % (runSweep per set, then plotAllResults below)
-caseIds  = [];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
+caseIds  = [2];                 % names or numbers, e.g. [1 4 7]; [] = all cases (ignored for "all")
 rerun    = true;                      % false = reuse saved results where they exist
 mode     = "normal";                   % "rapid": compiled once, ~1.5-2 s per 60 s case (fastest);
                                       % "normal": for debugging with scopes inside the models
@@ -15,7 +15,7 @@ tier     = "rms";                        % "" = the set's own tier; "rms" (HPP_R
                                       % IEC 61400-27-1 / WECC define them, no PLL) or "emt"
                                       % (HPP_EMT.slx: converter control and VSC in the Simscape
                                       % EMT network, 10 us step; the first build takes minutes)
-network  = "simscape";                % RMS tier only: "nodal" (fastest) or "simscape" (phasor)
+network  = "nodal";                % RMS tier only: "nodal" (fastest) or "simscape" (phasor)
 window   = [];                        % [] = run from t = 0; [pre post] = event window: start pre s
                                       % before the set's first event from a saved operating point,
                                       % stop post s after it (Inf = to the stop time), e.g. [1 Inf]
@@ -24,7 +24,7 @@ delays   = "fixed";                   % "fixed" (fastest), "variable" (delay swe
 signals  = ["P_poc", "Q_poc", "V_poc", "P_wpp", "P_spp", "P_bess", "SOC"];
 theme    = "auto";                    % "auto" (MATLAB theme), "light" or "dark"
 exportTo = "";                        % e.g. "figures/handpicked.png"; "" = no export
-% Plotting for setName = "all" (plotAllResults)
+                                      % Plotting for setName = "all" (plotAllResults)
 plotPurpose = "debug";                % "debug": every signal of every set (results/figures/debug);
                                       % "report": the figures of reportFigures.m (results/figures/report);
                                       % "both"; "none": no plots
