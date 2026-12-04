@@ -8,7 +8,7 @@ function in = setVariants(in, p, delayCode)
 %                    edit of an asset or controller model); warm runs start
 %                    ~3 s faster and simulate ~25 % faster (measured
 %                    2026-12-01, results/perf)
-%   Set on the SimulationInput only: HPP.slx is not changed.
+%   Set on the SimulationInput only: the top model (topModel) is not changed.
     for v = variantVars(p, delayCode)
         if v.where == "global"
             in = in.setVariable(v.name, v.value);
@@ -17,19 +17,21 @@ function in = setVariants(in, p, delayCode)
         end
     end
     if string(p.sim.refMode) == "accelerator"
-        for b = refModelBlocks()
+        for b = refModelBlocks(topModel(p))
             in = in.setBlockParameter(b, "SimulationMode", "Accelerator");
         end
     end
 end
 
-function B = refModelBlocks()
-    % the Model blocks of HPP (all variant choices), found once per session
+function B = refModelBlocks(m)
+    % the Model blocks of the top model m (all variant choices), found once
+    % per session and model
     persistent blocks
-    if isempty(blocks) || ~bdIsLoaded("HPP")
-        load_system("HPP");
-        blocks = string(find_system("HPP", "MatchFilter", @Simulink.match.allVariants, "LookUnderMasks", "all", ...
-            "FollowLinks", "on", "BlockType", "ModelReference"))';
+    if isempty(blocks), blocks = dictionary(string.empty, {}); end
+    if ~isKey(blocks, m) || ~bdIsLoaded(m)
+        load_system(m);
+        blocks(m) = {string(find_system(m, "MatchFilter", @Simulink.match.allVariants, "LookUnderMasks", "all", ...
+            "FollowLinks", "on", "BlockType", "ModelReference"))'};
     end
-    B = blocks;
+    B = blocks{m};
 end

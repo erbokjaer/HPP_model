@@ -3,7 +3,7 @@ function plan = buildfile
 %
 %   buildtool                 default task: rapid (check -> model -> rapid)
 %   buildtool check           check the hand-maintained controller / asset models
-%   buildtool model           regenerate models/HPP.slx and models/HPP_Network.slx
+%   buildtool model           regenerate models/HPP_RMS.slx, HPP_EMT.slx and their networks
 %                             where their sources changed (after check)
 %   buildtool rapid           compile the Rapid Accelerator program (after model)
 %   buildtool sweeps          run the case sets used by the report figures
@@ -20,7 +20,8 @@ function plan = buildfile
     plan("model").Dependencies = "check";
     plan("model").Inputs = ["params/*.m", "utilities/build/**/*.m", "scripts/*.m", "models/layout/**", ...
                             "models/ctrl/*.slx", "models/assets/*.slx"];
-    plan("model").Outputs = ["models/HPP.slx", "models/HPP_Network.slx"];
+    plan("model").Outputs = ["models/HPP_RMS.slx", "models/HPP_Network_RMS.slx", ...
+                             "models/HPP_EMT.slx", "models/HPP_Network_EMT.slx"];
 
     plan("rapid").Dependencies = "model";
 
@@ -40,12 +41,12 @@ function checkTask(~)
 end
 
 function modelTask(~)
-    % Regenerate models/HPP.slx from the parameters (controller and asset models are kept)
+    % Regenerate the top models HPP_RMS.slx and HPP_EMT.slx from the parameters (controller and asset models are kept)
     buildHPP();
 end
 
 function rapidTask(~)
-    % Compile the Rapid Accelerator program for the default parameters
+    % Compile the Rapid Accelerator program for the default parameters (RMS tier)
     st = rapidTarget(HPP_parameters());
     if ~st.ok
         error("buildfile:rapid", "Rapid Accelerator build not possible: %s", st.reason);

@@ -2,21 +2,22 @@ function [code, Tsolver] = simscapeMode(p)
 %SIMSCAPEMODE  Variant code and solver step of the Simscape network mode.
 %
 %   [code, Tsolver] = simscapeMode(p)
-%     code     1 = phasor (frequency-and-time mode), 2 = EMT (time mode);
-%              the variant control variable HPP_simscape in HPP.slx (the
-%              Solver Configuration and the phasor filter are variants)
+%     code     1 = phasor (frequency-and-time mode, RMS tier), 2 = EMT
+%              (time mode, EMT tier); the variable HPP_simscape in the top
+%              model's workspace (the network's solver and fault switching
+%              follow it)
 %     Tsolver  [s] step of the Simscape local solver and fundamental step
-%              of HPP.slx: p.net.emtTs in EMT mode, p.net.phasorTs in
-%              phasor mode, p.sim.Ts with the nodal network (the
-%              controllers keep their rates)
-%   p.net.simscapeMode ("phasor" | "emt", networkParameters) is fixed at
-%   compile time (compileSignature). With the nodal network the mode has no
-%   effect (code 1, step p.sim.Ts).
-    mode = string(p.net.simscapeMode);
-    if ~any(mode == ["phasor", "emt"])
-        error("simscapeMode:mode", "p.net.simscapeMode must be ""phasor"" or ""emt"", not ""%s"".", mode);
+%              of the top model: p.net.emtTs in the EMT tier,
+%              p.net.phasorTs with the Simscape network in the RMS tier,
+%              p.sim.Ts with the nodal network (the controllers keep their
+%              rates)
+%   The mode follows the tier, p.sim.tier ("rms" | "emt"), which is fixed
+%   at compile time (compileSignature; one top model per tier, topModel).
+    tier = string(p.sim.tier);
+    if ~any(tier == ["rms", "emt"])
+        error("simscapeMode:tier", "p.sim.tier must be ""rms"" or ""emt"", not ""%s"".", tier);
     end
-    emt = mode == "emt" && p.net.solverType == "simscape";
+    emt = tier == "emt";
     code = 1 + emt;
     if emt
         Tsolver = p.net.emtTs;

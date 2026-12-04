@@ -46,12 +46,12 @@ Values marked *typical* are starting points to be replaced by project data.
 
 | File | Contents | DLL |
 |---|---|---|
-| `models/HPP.slx` | Top model: HPPC, the three plants, network, grid, logging | – |
+| `models/HPP_RMS.slx`, `HPP_EMT.slx` | Top models of the two tiers (section 14.12; until 2026-12-03 one `HPP.slx`): HPPC, the three plants, network, grid, logging | – |
 | `models/ctrl/HPPC.slx` | HPP controller | yes |
 | `models/ctrl/WPPC.slx`, `SPPC.slx`, `BESSC.slx` | Plant controllers; vector ports of width N | yes |
 | `models/ctrl/WT_ctrl.slx`, `PV_ctrl.slx`, `BESS_ctrl.slx` | Asset controllers; one instance per asset | yes |
-| `models/assets/WT_asset.slx`, `PV_asset.slx`, `BESS_asset.slx` | Asset plant models: controller instance + generator/converter (+ mechanics / battery) | – |
-| `Network` block of `models/HPP.slx` | Phasor network: Variant Subsystem with the nodal and the Simscape model (section 5); a Subsystem Reference to `models/HPP_Network.slx` (`buildNetworkModel`, 2026-12-02), so it is rebuilt apart from `HPP.slx`; block paths inside `HPP` are unchanged (`HPP/Network/...`) | – |
+| `models/assets/<type>_asset_RMS.slx`, `<type>_asset_EMT.slx` (WT, PV, BESS) | Asset plant models per tier: controller instance + generator/converter (+ mechanics / battery); RMS: injection along V, EMT: converter control | – |
+| `Network` block of the top models | A Subsystem Reference to `models/HPP_Network_RMS.slx` (Variant Subsystem: nodal or Simscape phasor, section 5) or `HPP_Network_EMT.slx` (Simscape EMT), built by `buildNetworkModel` (since 2026-12-02 a file of its own, rebuilt apart from the top model) | – |
 | "link" blocks inside `models/HPP.slx` | Unit conversion, measurement memory and communication delay (discrete, whole steps) per signal path | – |
 
 **N assets (decided in stage 1).** Each asset type is one parameterised file, instantiated N times by the build script `utilities/build/buildHPP.m`, which generates `HPP.slx` with N Model blocks per type and wires them. Instance k gets the model argument `ap = p.<type>.ap(k)` (asset parameters including its controller's `par`). `HPP.slx` stores the N it was built for, and `runCase` / `runSweep` stop if the parameters differ. A For Each subsystem was not used: the build script is simpler to debug, and every instance stays a normal Model block, which code generation and PSCAD handle the same way.
@@ -464,6 +464,8 @@ Order of work: stage 6 (swing equation, Energinet profiles, frequency measuremen
 
 ### 14.9 Decided (2026-11-25): RMS plus Simscape phasor / EMT
 
+*Superseded in part by 14.12 (2026-12-03): the Simscape EMT mode is now a tier of its own (`HPP_EMT.slx`), not a mode of one network.*
+
 | Topic | Decision |
 |---|---|
 | Tiers | **RMS** (nodal network) is the main tool, as in industry grid studies with the same generic models (IEC 61400-27-1, WECC). **Simscape** for checks: one network, **phasor** (frequency-and-time) or **EMT** (time mode). The dq tier is set aside (14.5). |
@@ -511,6 +513,8 @@ Work packages (each on its own branch from main, regression against main before 
 
 ### 14.11 One measurement network → asset, converter control in the asset  (2026-11-30, branch emt-vsc-converter)
 
+*Superseded in part by 14.12 (2026-12-03): the converter control is in the EMT assets only; the RMS assets inject along the terminal voltage, without PLL.*
+
 The converter control (`utilities/build/converterControl.m`) is in every asset; the network only holds the converter model.
 - **Network → asset:** one measurement per asset, the filter voltage v [pu] and the converter current i [system pu, the plant converts to asset pu], space phasors in the network frame (Park Transform at θ = ω0 t), at the network step, unfiltered, one step old. Simscape: from the average-value VSC's LCL filter sensors (`convModelVariant`, phasor: input MagAngle, EMT: ModWave). Nodal: v = terminal voltage, i = injected current, one step old. Network bus elements: `v_re, v_im, P_plant, Q_plant, V_bus, f, V_bus_re, V_bus_im, i_re, i_im` (`netBusElements`).
 - **Asset → network:** the modulation m_abc (EMT), m_mag, m_ang (phasor) and, for the nodal network, ip, iq, th_pll.
@@ -520,3 +524,14 @@ The converter control (`utilities/build/converterControl.m`) is in every asset; 
 - **Results against the runs before** (Rapid Accelerator; emt_test): nodal 1: the frequency meters up to 0.0028 pu in the dip (no prefilter), Q up to 3.5 % of range, P < 0.8 %; phasor 2 and EMT 6: Q mostly in the start transient (BESS 0.7 Mvar at 1 s, end values within 0.15 Mvar), f 2e-4 pu, P < 0.2 %. EMT 6 (10 µs trapezoidal): 4 s simulated in 1:52–2:02.
 - **Lag on i\*, modulation with the PLL angle** (2026-12-03, against the runs before, Rapid Accelerator): nodal (handpicked 1) identical; EMT (emt_test 1, 3) the same waves, P and Q within 2e-5 W / var; phasor (grid_machine 1, 2) P up to 0.18 MW (0.16 % of range), Q up to 0.29 Mvar (0.3 %), f 8e-6 pu, end values within 2 kW / 0.2 kvar.
 - **Measurement filter** (emt_test 6–8, EMT 10 µs): no filter vs 1 ms: at most 8 kvar, 2 kW (the average-value converter has no switching harmonics, so there is little to alias); 10 ms (about the old one-cycle MAF delay): Q up to 0.44 Mvar (8 % of range), V_bus 4.5e-4 pu, through the slower plant loops. The 1 ms filter is kept for unbalance and harmonics later.
+
+### 14.12 RMS and EMT tiers  (2026-12-03, branch rms-emt-split)
+
+One model that could do it all needed stand-ins in both directions: a PLL and converter control in the RMS assets, which IEC 61400-27-1 and WECC REGC_A do not have; a lag on i* for the phasor current source; and many switches (`net.simscapeMode`, `HPP_simscape`, `conv.lcl`, `conv.aCur`) that made it easy to mix the two. The model is now split into two tiers, with separate top models, networks and asset models. They share all controllers. The details are in `docs/rms-emt-split.md`.
+
+- **Tier:** `p.sim.tier` = "rms" (default) or "emt". It is set by the case set (`cases.Properties.UserData.tier`) or by `Tier=` in `runCase` / `runSweep`. `topModel(p)` gives `HPP_RMS` / `HPP_EMT`. A run outside the set's own tier saves to `results/<set>_<tier>`.
+- **Shared:** the HPPC, the plant controllers, the asset controllers (`<type>_ctrl`), the generator system / REGC_A, the battery energy, the frequency meters, the links, the grid and the grid sources.
+- **RMS assets** (`<type>_asset_RMS`, at `p.sim.Ts`): I = (ip − j iq) V/|V|, P + j Q = V conj(I), as the standards define it. The network is nodal or Simscape phasor. In the phasor network each converter is a current source of the asset's I, with Cf and L2.
+- **EMT assets** (`<type>_asset_EMT`, at `p.net.emtTs`): the converter control (PLL_asset, PI current loop, modulation) drives the average-value VSC with LCL in the Simscape EMT network.
+- **Removed:** `net.simscapeMode`, `HPP_simscape`, `SimscapeMode=`, the converter and solver variants on the mode, `conv.aCur`, `conv.lcl`, the asset outputs ip, iq, th_pll, i_mag and i_ang, and `HPP.slx`, `HPP_Network.slx`, `<type>_asset.slx`.
+- **Results:** EMT runs are meant to stay as before. RMS runs change on purpose (no PLL, no measurement filter), and the differences are findings.

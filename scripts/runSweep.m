@@ -5,8 +5,9 @@ function out = runSweep(setName, opts)
 %   out = runSweep("grid_Pref_Pbess")             all cases of a set, serial
 %   out = runSweep("grid_Pref_Pbess", UseParallel=true)   parsim, local pool
 %   out = runSweep(..., Save=false)               don't write a results file
-%   out = runSweep(..., Network="nodal")          network model: "nodal" (fast)
-%                                                 or "simscape"; default
+%   out = runSweep(..., Network="nodal")          network model of the RMS tier:
+%                                                 "nodal" (fast) or "simscape"
+%                                                 (phasor); default
 %                                                 p.net.solverType
 %   out = runSweep(..., Mode="rapid")             Rapid Accelerator (fastest):
 %                                                 the model is compiled once
@@ -23,10 +24,14 @@ function out = runSweep(setName, opts)
 %                                                 see rapidTarget) when there is
 %                                                 no C compiler, on checkModels
 %                                                 findings or a failed build.
-%   out = runSweep(..., SimscapeMode="emt")       Simscape network mode: "phasor"
-%                                                 or "emt" (time domain, step
-%                                                 p.net.emtTs); default
-%                                                 p.net.simscapeMode
+%   out = runSweep(..., Tier="emt")               model tier: "rms" (HPP_RMS.slx)
+%                                                 or "emt" (HPP_EMT.slx, Simscape
+%                                                 EMT network, step
+%                                                 p.net.emtTs); default the
+%                                                 set's own tier (column
+%                                                 UserData.tier, else p.sim.tier).
+%                                                 Another tier than the set's
+%                                                 saves to results/<set>_<tier>.
 %   out = runSweep(..., FastRestart=true)         normal mode, compile once and
 %                                                 reuse for all cases (about
 %                                                 8-10 s per case). Every
@@ -82,7 +87,7 @@ function out = runSweep(setName, opts)
         opts.Mode (1,1) string {mustBeMember(opts.Mode, ["normal", "rapid"])} = "normal"
         opts.Delays (1,1) string {mustBeMember(opts.Delays, ["", "auto", "fixed", "variable"])} = ""
         opts.Window double {mustBeWindow} = []
-        opts.SimscapeMode (1,1) string {mustBeMember(opts.SimscapeMode, ["", "phasor", "emt"])} = ""
+        opts.Tier (1,1) string {mustBeMember(opts.Tier, ["", "rms", "emt"])} = ""
     end
     rapid = opts.Mode == "rapid";
     if rapid && opts.FastRestart
@@ -91,9 +96,11 @@ function out = runSweep(setName, opts)
 
     cases = defineCases(setName);
     pBase = HPP_parameters();
+    [tier, resName] = caseTier(cases, setName, opts.Tier, pBase);
+    pBase.sim.tier = tier;
     if opts.Network ~= "", pBase.net.solverType = opts.Network; end
-    if opts.SimscapeMode ~= "", pBase.net.simscapeMode = opts.SimscapeMode; end
     pBase = deriveParameters(pBase);
+    mdl = topModel(pBase);
     [pBase, delayCode] = delayMode(pBase, cases, opts.Delays);    % one mode for the whole set
     fixedDelays = pBase.comm.delays == "fixed";
     fprintf("[%s] %d case(s), %s delays\n", setName, height(cases), pBase.comm.delays);
@@ -116,14 +123,14 @@ function out = runSweep(setName, opts)
         fprintf("[%s] event window: operating point at %g s (event at %g s)\n", setName, win.tOp, win.tEvent);
     end
 
-    in(height(cases)) = Simulink.SimulationInput("HPP");      % normal mode
+    in(height(cases)) = Simulink.SimulationInput(mdl);        % normal mode
     inR = in;                                                  % Rapid Accelerator
     ps = cell(height(cases), 1);
     for k = 1:height(cases)
         p = applyCase(pBase, cases(k, :));
         p.comm.delays = pBase.comm.delays;                     % one delay mode for the set
         ps{k} = p;
-        in(k) = Simulink.SimulationInput("HPP");
+        in(k) = Simulink.SimulationInput(mdl);
         in(k) = in(k).setVariable("p", p);
         in(k) = in(k).setModelParameter("StopTime", num2str(p.sim.Tstop));
         % network model and other compile-time values are in the rapid target
@@ -171,7 +178,7 @@ function out = runSweep(setName, opts)
             in(rest) = withWindow(in(rest), ps(rest), win, "normal", fr);
             out(rest) = sim(in(rest), "ShowProgress", "on", "UseFastRestart", onOff(fr));
         end
-        saveSweep(opts.Save, out, cases, setName, win);
+        saveSweep(opts.Save, out, cases, resName, win);
         return
     end
 
@@ -188,7 +195,7 @@ function out = runSweep(setName, opts)
         out = sim(in, "ShowProgress", "on", "UseFastRestart", onOff(opts.FastRestart));   % serial
     end
 
-    saveSweep(opts.Save, out, cases, setName, win);
+    saveSweep(opts.Save, out, cases, resName, win);
 end
 
 function in = withWindow(in, ps, win, mode, fastRestart)
@@ -232,7 +239,7 @@ function checkTunable(cases, setName, fixedDelays)
     % buffers, delay mode, network model, PLL variant; with fixed delays
     % also the delays) would silently keep their first value. Refuse case
     % sets that change them.
-    exact  = ["net.solverType", "net.simscapeMode", "net.emtTs", "net.phasorTs", "net.emtSolver", "pll.type", "sim.Ts", ...
+    exact  = ["net.solverType", "net.emtTs", "net.phasorTs", "net.emtSolver", "pll.type", "sim.Ts", ...
               "comm.maxDelay", "comm.delays"];
     suffix = [".nFeeders", ".nPerFeeder", ".N"];
     cols = string(cases.Properties.VariableNames);

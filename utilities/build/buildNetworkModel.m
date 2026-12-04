@@ -1,21 +1,26 @@
-function buildNetworkModel(p, folder)
-%BUILDNETWORKMODEL  Build models/HPP_Network.slx, the Network of HPP.slx as a
-%   subsystem file (Subsystem Reference in HPP.slx, block "Network"): grid
-%   frequency (imposed or swing equation, grid source angle) and the network
-%   model (Variant Subsystem: nodal or Simscape, with the grid source and
-%   the grid machine).
+function buildNetworkModel(p, folder, tier)
+%BUILDNETWORKMODEL  Build models/HPP_Network_<TIER>.slx, the Network of
+%   HPP_<TIER>.slx as a subsystem file (Subsystem Reference, block
+%   "Network"): grid frequency (imposed or swing equation, grid source
+%   angle) and the network model with the grid source and grid machine.
+%     RMS: Variant Subsystem nodal / Simscape phasor (HPP_network); the
+%          Simscape converter is a current source of the asset's current
+%          (i_mag, i_ang) with Cf and L2
+%     EMT: Simscape EMT only; the converter is the average-value VSC with
+%          LCL filter driven by the asset's modulation m_abc
 %   In: 1-3 current injections per plant; out: 1 network bus, 2 POC bus,
 %   3 system frequency f [pu].
 %   A file of its own so it is rebuilt only when its own sources change
-%   (buildHPP, buildFingerprint), not with every HPP.slx build. It is
-%   compiled as part of HPP (not a referenced model): its blocks use HPP's
-%   model workspace (HPP_Tnet, HPP_f0, HPP_simscape, ...) and p, and the
-%   block paths inside HPP stay HPP/Network/... It cannot be simulated on
-%   its own.
-    m = "HPP_Network";
+%   (buildHPP, buildFingerprint), not with every top-model build. It is
+%   compiled as part of the top model (not a referenced model): its blocks
+%   use that model's workspace (HPP_Tnet, HPP_f0, HPP_network, ...) and p,
+%   and the block paths stay HPP_<TIER>/Network/... It cannot be simulated
+%   on its own.
+    tier = string(tier);
+    m = "HPP_Network_" + upper(tier);
     closeIfLoaded(m);
     new_system(m, "Subsystem");
-    buildNetworkBlock(m, p);
+    buildNetworkBlock(m, p, tier);
     % saved without the preview thumbnail (as HPP.slx, buildTop)
     thumb = get_param(0, "SaveSLXThumbnail");
     set_param(0, "SaveSLXThumbnail", "off");
@@ -172,9 +177,9 @@ function buildNetwork(sys)
 end
 
 function buildNetworkVariants(sys, p)
-    % Variant Subsystem "Network" with the two network models as choices:
+    % RMS tier: Variant Subsystem "Network" with the two network models as choices:
     %   Nodal    (HPP_network == 1): nodal solver Z = inv(Y), fast
-    %   Simscape (HPP_network == 2): Simscape Electrical, phasor or EMT mode (HPP_simscape)
+    %   Simscape (HPP_network == 2): Simscape Electrical, phasor mode
     % Both have the same ports. The variant control variable HPP_network is
     % set per run by runCase (networkCode(p.net.solverType)); the default for
     % runs from the editor is in the model workspace. Activation at update
@@ -186,7 +191,7 @@ function buildNetworkVariants(sys, p)
     L = find_system(sys, "SearchDepth", 1, "FindAll", "on", "Type", "line");
     if ~isempty(L), delete_line(L); end
     buildNetwork(sys + "/Nodal");
-    buildNetworkSimscape(sys + "/Simscape", p);
+    buildNetworkSimscape(sys + "/Simscape", p, "rms");
     set_param(sys + "/Nodal", "VariantControl", "HPP_network == 1", "Position", [200 50 400 250]);
     set_param(sys + "/Simscape", "VariantControl", "HPP_network == 2", "Position", [200 300 400 500]);
     tags = ["wpp", "spp", "bess"];
@@ -199,24 +204,29 @@ function buildNetworkVariants(sys, p)
     add_block("simulink/Sinks/Out1", sys + "/POC meas", "Port", "2", "Position", [520 120 550 134]);
     add_block("simulink/Sinks/Out1", sys + "/f sys", "Port", "3", "Position", [520 180 550 194]);
     set_param(sys, "VariantActivationTime", "update diagram", "Description", ...
-        "Network model, chosen per run: Nodal (HPP_network = 1, fast nodal solver) or Simscape " + ...
-        "(HPP_network = 2, Simscape Electrical, phasor or EMT mode by HPP_simscape). See runCase, option Network.");
+        "Network model (RMS tier), chosen per run: Nodal (HPP_network = 1, fast nodal solver) or Simscape " + ...
+        "(HPP_network = 2, Simscape Electrical, phasor mode). See runCase, option Network.");
 end
 
 % ---------------------------------------------------------------------
 
-function buildNetworkBlock(sys, p)
+function buildNetworkBlock(sys, p, tier)
     % Network: the grid frequency model (Grid frequency: imposed or swing
-    % equation, the grid source's angle) and the network model (Variant
-    % Subsystem: nodal or Simscape). The grid machine sits behind the grid
-    % impedance, so it belongs to the network.
+    % equation, the grid source's angle) and the network model (RMS:
+    % Variant Subsystem nodal / Simscape phasor; EMT: Simscape EMT). The
+    % grid machine sits behind the grid impedance, so it belongs to the
+    % network.
     % In: 1-3 current injections per plant.
     % Out: 1 network bus (f = system frequency, for the plant meters),
     % 2 POC bus, 3 system frequency f [pu] (from the network model: the
     % grid machine's speed with the synchronous-machine grid source).
-    % sys: the root of the subsystem file HPP_Network (buildNetworkModel)
+    % sys: the root of the subsystem file HPP_Network_<TIER> (buildNetworkModel)
     tags = ["wpp", "spp", "bess"];
-    buildNetworkVariants(sys + "/Network model", p);
+    if tier == "emt"
+        buildNetworkSimscape(sys + "/Network model", p, "emt");
+    else
+        buildNetworkVariants(sys + "/Network model", p);
+    end
     buildGridFrequency(sys + "/Grid frequency");
     % layout: network model in the middle; inports level with its inputs
     % 1-3; Grid frequency to the left below, its outputs f and theta level
@@ -256,8 +266,9 @@ function buildNetworkBlock(sys, p)
     yo3 = yo(3);
     set_param(sys + "/f sys", "Position", [760, yo3 - 7, 790, yo3 + 7]);
     ln(sys, "Network model/3", "f sys/1", "f");
-    set_param(sys, "Description", "Grid and network: Grid frequency (imposed or swing equation, angle of " + ...
-        "the grid source) and Network model (nodal or Simscape, chosen per run by HPP_network).");
+    if tier == "emt", nm = "Simscape EMT"; else, nm = "nodal or Simscape phasor, chosen per run by HPP_network"; end
+    set_param(sys, "Description", upper(tier) + " tier. Grid and network: Grid frequency (imposed or swing " + ...
+        "equation, angle of the grid source) and Network model (" + nm + ").");
 end
 
 % ---------------------------------------------------------------------
@@ -480,8 +491,13 @@ function gfAngle(s)
     ln(s, "mod 2 pi 2/1", "- pi 2/1");  ln(s, "- pi 2/1", "theta/1");
 end
 
-function buildNetworkSimscape(sys, p)
+function buildNetworkSimscape(sys, p, tier)
+    % tier "rms": phasor mode, converters as current sources (i_mag, i_ang);
+    % "emt": time mode, average-value VSCs (m_abc)
     newSubsystem(sys);
+    isEMT = tier == "emt";
+    if isEMT, cin = "m_abc"; else, cin = ["i_mag", "i_ang"]; end   % converter inputs
+    ctag = replace(cin, "_", "");                                  % mabc, imag, iang
     load_system("ee_lib");
     lib = eeLibrary();
     types = ["wt", "pv", "bess"];  tags = ["wpp", "spp", "bess"];
@@ -491,27 +507,39 @@ function buildNetworkSimscape(sys, p)
     H = @(b) get_param(sys + "/" + b, "PortHandles");
     PL = @(a, b) add_line(sys, a, b);                     % physical line, straight when aligned
     f0 = "p.grid.f0";
-    cm.ref  = ["t", "E_mag", "E_ph", "mabc_" + tags, "imag_" + tags, "iang_" + tags];
+    cm.ref  = ["t", "E_mag", "E_ph", reshape(ctag' + "_" + tags, 1, []), "Ire_" + tags, "Iim_" + tags];
     cm.meas = ["P_" + tags, "Q_" + tags, ...
                "vre_" + (1:nA), "vim_" + (1:nA), "ire_" + (1:nA), "iim_" + (1:nA), "v_re", "v_im", "i_re", "i_im", ...
                "P_plant", "Q_plant", "V_bus", "P_poc", "Q_poc", "V_poc", ...
                "V_bus_re", "V_bus_im", "V_poc_re", "V_poc_im", "f_net", "f_grid_in"];
     hMid = [];
 
-    % ================= inputs: the converters' modulation =================
-    % (the plants' injection buses also carry the current phasors I_re,
-    % I_im for the nodal network)
+    % ================= inputs: the converters' commands =================
+    % EMT: the modulation m_abc. RMS: the current I_re, I_im [system pu] of
+    % every asset (as for the nodal network), as magnitude and angle
+    % (network frame) for the current sources
+    rows = {};
     for t = 1:3
         add_block("simulink/Sources/In1", sys + "/I " + tags(t), "Port", num2str(t), "Position", [0 0 30 14]);
-        add_block("simulink/Signal Routing/Bus Selector", sys + "/I sel " + tags(t), "OutputSignals", ...
-            "m_abc,i_mag,i_ang", "ShowName", "off", "Position", [0 0 6 90]);
+        if isEMT
+            add_block("simulink/Signal Routing/Bus Selector", sys + "/I sel " + tags(t), "OutputSignals", ...
+                "m_abc", "ShowName", "off", "Position", [0 0 6 30]);
+            rows{end+1, 1} = [stg("I " + tags(t), 0), stg("I sel " + tags(t)), stg(">mabc_" + tags(t))]; %#ok<AGROW>
+        else
+            add_block("simulink/Signal Routing/Bus Selector", sys + "/I sel " + tags(t), "OutputSignals", ...
+                "I_re,I_im", "ShowName", "off", "Position", [0 0 6 60]);
+            addMatlabFunction(sys + "/polar " + tags(t), "polar", ["I_re", "I_im"], ["i_mag", "i_ang"], ...
+                ["i_mag = hypot(I_re, I_im);"; "i_ang = atan2(I_im, I_re);"], "", [0 0 90 70]);
+            set_param(sys + "/polar " + tags(t), "Description", "The current of the assets as magnitude " + ...
+                "[system pu] and angle [rad, network frame] for the converters' current sources.");
+            rows{end+1, 1} = [stg("I " + tags(t), 0), stg("I sel " + tags(t), 1, {}, {2, "Iim_" + tags(t)}), ...
+                stg(">Ire_" + tags(t))]; %#ok<AGROW>
+            rows{end+1, 1} = [stg("@Ire_" + tags(t), 0), stg("polar " + tags(t), 1, {2, "@Iim_" + tags(t)}, ...
+                {2, "iang_" + tags(t)}), stg(">imag_" + tags(t))]; %#ok<AGROW>
+        end
     end
-    rows = cell(1, 3);
-    for t = 1:3
-        rows{t} = [stg("I " + tags(t), 0), stg("I sel " + tags(t), 1, {}, {2, "imag_" + tags(t); 3, "iang_" + tags(t)}), ...
-                   stg(">mabc_" + tags(t))];
-    end
-    [~, hIn, rIn] = ctrlSection(sys, "Converter commands (modulation, current)", rows, 40, 20, cm, areaColor("interface"));
+    if isEMT, ttl = "Converter commands (modulation)"; else, ttl = "Converter commands (current)"; end
+    [~, hIn, rIn] = ctrlSection(sys, ttl, rows, 40, 20, cm, areaColor("interface"));
 
     % ================= plants: one row per converter =================
     xC = rIn + 120;  y = 20;  k = 0;  rMax = 0;
@@ -525,21 +553,24 @@ function buildNetworkSimscape(sys, p)
         for f = 1:q.nFeeders
             for i = 1:q.nPerFeeder
                 k = k + 1;  s = sprintf("%d", k);
-                convBlock(sys, "converter " + s, Ib, pn + ".Vcol", "p." + tt + ".nAgg*p." + tt + ".Pn", [0 0 140 120], lib);
-                % its modulation: this asset's part of the plant's vectors
+                convBlock(sys, "converter " + s, Ib, pn + ".Vcol", "p." + tt + ".nAgg*p." + tt + ".Pn", [0 0 140 120], lib, tier);
+                % its commands: this asset's part of the plant's vectors
                 li = k - sum(N(1:t-1));  n = N(t);
-                msel = ["m_abc " + s, "i_mag " + s, "i_ang " + s];
-                mfrom = ["mabc_", "imag_", "iang_"] + tags(t);
-                idx = [string(mat2str(3*(li-1) + (1:3))), string(li), string(li)];
-                wid = [3*n, n, n];
-                for j = 1:3
+                msel = cin + " " + s;
+                mfrom = ctag + "_" + tags(t);
+                if isEMT
+                    idx = string(mat2str(3*(li-1) + (1:3)));  wid = 3*n;
+                else
+                    idx = [string(li), string(li)];  wid = [n, n];
+                end
+                for j = 1:numel(cin)
                     add_block("simulink/Signal Routing/Selector", sys + "/" + msel(j), "IndexOptions", "Index vector (dialog)", ...
                         "Indices", idx(j), "InputPortWidth", num2str(wid(j)), "Position", [0 0 40 30]);
                 end
                 [b, ~, bl] = rowChain(sys, xC, y, [stg("@" + mfrom(1), 0), stg(msel(1)), stg("converter " + s, 1, {}, ...
                     {2, "vim_" + s; 3, "ire_" + s; 4, "iim_" + s}), stg(">vre_" + s)], cm);
                 blks = [blks, bl]; %#ok<AGROW>
-                for j = 2:3
+                for j = 2:numel(cin)
                     rowInto(sys, "converter " + s + "/" + j, [addFrom(sys, mfrom(j), tagColor(cm, mfrom(j))), msel(j)], "", 30);
                     blks = [blks, msel(j)]; %#ok<AGROW>
                 end
@@ -639,7 +670,7 @@ function buildNetworkSimscape(sys, p)
     PL(H("HPP transformer").RConn(1), H("POC meter").LConn(1));
     % the grid: E behind Zg, or a synchronous machine with exciter and
     % governor behind a line (gridSourceVariant, HPP_gridSource)
-    gridSourceVariant(sys + "/grid", lib);
+    gridSourceVariant(sys + "/grid", lib, tier);
     mp = get_param(H("POC meter").RConn(1), "Position");
     alignPhys(sys + "/grid", mp(1) + 260, mp(2));
     PL(H("POC meter").RConn(1), H("grid").LConn(1));
@@ -693,7 +724,7 @@ function buildNetworkSimscape(sys, p)
             blks = [blks, gr]; %#ok<AGROW>
         end
     end
-    solverVariant(sys + "/solver", [xH + 160, yV + 170, xH + 220, yV + 200]);
+    solverVariant(sys + "/solver", [xH + 160, yV + 170, xH + 220, yV + 200], tier);
     blks = [blks, "solver", nodeLabel(sys, "HPP_bus", H("solver").RConn(1), "right")];
     hV = areaAround(sys, "Bus and POC voltages, solver configuration", blks, areaColor("interface"));
 
@@ -728,13 +759,14 @@ function buildNetworkSimscape(sys, p)
     nameInputs(sys + "/network bus", netBusElements());
     nameInputs(sys + "/POC bus", ["P_poc", "Q_poc", "V_poc", "V_poc_re", "V_poc_im"]);
     alignColumns(hIn, {hMid, [hDip, hGrid, hV]}, hOut);
-    set_param(sys, "Description", "Network as a Simscape Electrical model in phasor (frequency-and-time) or EMT mode " + ...
-        "(buildNetworkSimscape). Same ports as the nodal network. Electrical nodes are joined by " + ...
+    if isEMT, md = "EMT (time) mode, average-value VSCs"; else, md = "phasor (frequency-and-time) mode, converters as current sources"; end
+    set_param(sys, "Description", "Network as a Simscape Electrical model in " + md + ...
+        " (buildNetworkSimscape). Same ports as the nodal network. Electrical nodes are joined by " + ...
         "Connection Labels (collector, tap, HPP bus, POC); signals by local Goto/From.");
     hideStructuralNames(sys);
 end
 
-function gridSourceVariant(vs, lib)
+function gridSourceVariant(vs, lib, tier)
     % The grid behind the POC meter, a Variant Subsystem chosen per run by
     % HPP_gridSource (gridSourceCode, p.grid.source):
     %   Ideal   (1): E behind Zg; E [V line rms] and its angle from the
@@ -780,7 +812,7 @@ function gridSourceVariant(vs, lib)
     c = vs + "/Machine";
     add_block("built-in/Subsystem", c, "Position", [200 200 320 300]);
     gridPorts(c);
-    gridMachineChoice(c, lib);
+    gridMachineChoice(c, lib, tier);
     set_param(c, "VariantControl", "HPP_gridSource == 2");
     set_param(vs, "VariantActivationTime", "update diagram", "Description", ...
         "Grid source, chosen per run by HPP_gridSource (p.grid.source): Ideal (E behind Zg) or Machine " + ...
@@ -796,7 +828,7 @@ function gridPorts(c)
     add_block("nesl_utility/Connection Port", c + "/~", "Side", "Left", "Position", [20 240 50 260]);
 end
 
-function gridMachineChoice(c, lib)
+function gridMachineChoice(c, lib, tier)
     % The grid as an aggregated synchronous machine (p.grid.sm, p.grid.sys;
     % gridParameters, deriveParameters/gridMachine). Physical part on this
     % level, the controls in three sub-blocks:
@@ -873,7 +905,7 @@ function gridMachineChoice(c, lib)
         "ee.enum.rlc.structure.SeriesRL", "R_conf", "runtime", "L_conf", "runtime", "R", sm + ".Rfault", ...
         "L", sm + ".Lfault", "Orientation", "down", "Position", [1470 470 1520 520]);
     add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/fault gn", "Position", [1480 560 1510 575]);
-    faultControl(c + "/fault control", [1160 540 1260 640]);
+    faultControl(c + "/fault control", [1160 540 1260 640], tier);
     add_block(lib("Sensors & Transducers/Phase Voltage Sensor (Three-Phase)"), c + "/v sensor", ...
         "Orientation", "down", "Position", [870 300 920 340]);
     add_block(lib("Connectors & References/Grounded Neutral (Three-Phase)"), c + "/v gn", "Position", [880 400 910 415]);
@@ -1102,10 +1134,10 @@ function gridMachineChoice(c, lib)
     gridMachineLayouts(c);
 end
 
-function faultControl(b, pos)
+function faultControl(b, pos, tier)
     % Trigger of the three single-phase faults of the grid machine (1 =
     % faulted), at the network step: on from dip.t0 to dip.t0 + dip.dur
-    % (p.grid.sm.faultOn: a dip at all); in EMT (HPP_simscape == 2) each
+    % (p.grid.sm.faultOn: a dip at all); in the EMT tier each
     % phase then stays on until its current changes sign (current zero, as
     % an arc or a breaker): f = window | (emt & after & f[k-1] & ~zc),
     % zc = sign(i[k-1]) ~= sign(i[k-2]) (the fault currents one and two
@@ -1128,7 +1160,7 @@ function faultControl(b, pos)
     add_block("simulink/Logic and Bit Operations/Compare To Constant", b + "/after", "relop", ">", ...
         "const", "0.5", "Position", [220 100 270 130]);
     add_line(b, "off/1", "after/1", "autorouting", "smart");
-    add_block("simulink/Sources/Constant", b + "/EMT", "Value", "HPP_simscape == 2", "OutDataTypeStr", "boolean", ...
+    add_block("simulink/Sources/Constant", b + "/EMT", "Value", string(double(tier == "emt")), "OutDataTypeStr", "boolean", ...
         "SampleTime", T, "Position", [220 150 270 170]);
     % current zero: sign change between the last two steps
     add_block("simulink/Discrete/Unit Delay", b + "/i[k-1]", "SampleTime", T, "InitialCondition", "[0 0 0]", ...
@@ -1226,15 +1258,22 @@ function newSub(b, pos, ins, outs)
     end
 end
 
-function solverVariant(vs, pos)
-    % Solver Configuration of the Simscape network as a Variant Subsystem,
-    % chosen per run by HPP_simscape (simscapeMode, p.net.simscapeMode):
-    %   Phasor (1): frequency-and-time mode, local solver step p.sim.Ts
-    %   EMT    (2): time mode, local solver step p.net.emtTs (the model's
-    %               fixed step netSolverStep(p) follows), local backward
-    %               Euler (HPP_emtSolver 1) or trapezoidal rule (2,
-    %               p.net.emtSolver, emtSolverCode)
-    % All: fixed-step local solver, fixed cost; phasor mode backward Euler.
+function solverVariant(vs, pos, tier)
+    % Solver Configuration of the Simscape network, by tier:
+    %   RMS: frequency-and-time (phasor) mode, local backward Euler, step
+    %        HPP_Tnet = p.sim.Ts (or p.net.phasorTs)
+    %   EMT: a Variant Subsystem, time mode, local solver step p.net.emtTs
+    %        (the model's fixed step netSolverStep(p) follows), backward
+    %        Euler (HPP_emtSolver 1) or trapezoidal rule (2, p.net.emtSolver,
+    %        emtSolverCode)
+    % All: fixed-step local solver, fixed cost.
+    if tier ~= "emt"
+        add_block("built-in/Subsystem", vs, "Position", pos);
+        solverChoice(vs, "NE_FREQUENCY_TIME_EF", "NE_BACKWARD_EULER_ADVANCER");
+        set_param(vs, "Description", "Simscape solver (RMS tier): frequency-and-time (phasor) mode, " + ...
+            "backward Euler, step HPP_Tnet.");
+        return
+    end
     add_block("simulink/Ports & Subsystems/Variant Subsystem", vs, "Position", pos);
     for b = string(find_system(vs, "SearchDepth", 1, "MatchFilter", @Simulink.match.allVariants, "Type", "Block"))'
         if b ~= vs, delete_block(b); end
@@ -1242,25 +1281,28 @@ function solverVariant(vs, pos)
     L = find_system(vs, "SearchDepth", 1, "FindAll", "on", "Type", "line");
     if ~isempty(L), delete_line(L); end
     add_block("nesl_utility/Connection Port", vs + "/~", "Side", "Right", "Position", [300 60 330 80]);
-    names = ["Phasor", "EMT", "EMT trapezoidal"];   % step HPP_Tnet = netSolverStep(p)
-    ef = ["NE_FREQUENCY_TIME_EF", "NE_TIME_EF", "NE_TIME_EF"];
-    adv = ["NE_BACKWARD_EULER_ADVANCER", "NE_BACKWARD_EULER_ADVANCER", "NE_TRAPEZOIDAL_ADVANCER"];
-    cond = ["HPP_simscape == 1", "HPP_simscape == 2 && HPP_emtSolver == 1", "HPP_simscape == 2 && HPP_emtSolver == 2"];
-    for j = 1:3
+    names = ["EMT", "EMT trapezoidal"];   % step HPP_Tnet = netSolverStep(p)
+    adv = ["NE_BACKWARD_EULER_ADVANCER", "NE_TRAPEZOIDAL_ADVANCER"];
+    for j = 1:2
         c = vs + "/" + names(j);
         add_block("built-in/Subsystem", c, "Position", [100, 30 + 80*(j-1), 200, 80 + 80*(j-1)]);
-        add_block("nesl_utility/Solver Configuration", c + "/solver", "EquationFormulation", ef(j), ...
-            "UseLocalSolver", "on", "LocalSolverChoice", adv(j), "LocalSolverSampleTime", "HPP_Tnet", ...
-            "DoFixedCost", "on", "MaxNonlinIter", "1", "Position", [60 50 120 80]);
-        add_block("nesl_utility/Connection Port", c + "/~", "Side", "Right", "Position", [220 55 250 75]);
-        h = @(x) get_param(c + "/" + x, "PortHandles");
-        add_line(c, h("solver").RConn(1), h("~").RConn(1));
-        set_param(c, "VariantControl", cond(j));
+        solverChoice(c, "NE_TIME_EF", adv(j));
+        set_param(c, "VariantControl", "HPP_emtSolver == " + j);
     end
     set_param(vs, "VariantActivationTime", "update diagram", "Description", ...
-        "Simscape solver, chosen per run by HPP_simscape (p.net.simscapeMode) and HPP_emtSolver " + ...
-        "(p.net.emtSolver): Phasor (frequency-and-time mode, step p.sim.Ts, backward Euler), EMT (time mode, " + ...
-        "step p.net.emtTs, backward Euler) or EMT trapezoidal (trapezoidal rule). See simscapeMode, emtSolverCode.");
+        "Simscape solver (EMT tier), chosen per run by HPP_emtSolver (p.net.emtSolver): time mode, step " + ...
+        "p.net.emtTs, backward Euler (1) or trapezoidal rule (2). See emtSolverCode.");
+end
+
+function solverChoice(c, ef, adv)
+    % a Solver Configuration (fixed-step local solver, fixed cost) and its
+    % connection port ~ in the subsystem c
+    add_block("nesl_utility/Solver Configuration", c + "/solver", "EquationFormulation", ef, ...
+        "UseLocalSolver", "on", "LocalSolverChoice", adv, "LocalSolverSampleTime", "HPP_Tnet", ...
+        "DoFixedCost", "on", "MaxNonlinIter", "1", "Position", [60 50 120 80]);
+    add_block("nesl_utility/Connection Port", c + "/~", "Side", "Right", "Position", [220 55 250 75]);
+    h = @(x) get_param(c + "/" + x, "PortHandles");
+    add_line(c, h("solver").RConn(1), h("~").RConn(1));
 end
 
 function alignPhys(blk, x, yPort)
@@ -1423,68 +1465,49 @@ function vMeterBlock(sys, name, Vn, pos, lib)
     set_param(b, "BackgroundColor", "[0.95 0.95 0.95]");
 end
 
-function convBlock(sys, name, Ib, Vn, Sa, pos, lib)
-    % converter of one asset in the network: the converter model, a variant
-    % on the Simscape mode (convModelVariant). In: 1 m_abc (modulation
-    % waves, EMT), 2 i_mag, 3 i_ang (current reference magnitude [asset pu]
-    % and angle, phasor mode); out: the measurement for the asset's converter control, network
-    % frame, one network step old: 1 v_re, 2 v_im [pu] filter voltage,
-    % 3 i_re, 4 i_im [system pu] converter current; physical port ~
-    % (right). Ib: system base current [A]; Vn: terminal line voltage [V];
-    % Sa: rating of the asset [VA] (expressions).
-    convModelVariant(sys + "/" + name, Ib, Vn, Sa, pos, lib);
-    set_param(sys + "/" + name, "BackgroundColor", areaColor("asset"));
-end
-
-function convModelVariant(vs, Ib, Vn, Sa, pos, lib)
-    % converter model of one asset, chosen per build by HPP_simscape:
-    % in 1 m_abc, 2 i_mag, 3 i_ang (from the asset's converter control);
-    % out 1 v_re, 2 v_im (filter voltage, pu), 3 i_re, 4 i_im (converter
-    % current, system pu), network frame, one network step old; physical
-    % port ~ (right)
-    %   Phasor (1): a current source injecting the current reference
-    %     i_mag e^(j i_ang) (the current reference through the converter
-    %     control's first-order lag, which stands for the closed current
-    %     loop: in frequency-and-time mode the filter currents follow the
-    %     voltages algebraically), with
-    %     Cf and L2 of the LCL filter;
-    %   EMT (2): the average-value VSC driven by the modulation waves m_abc,
-    %     with the LCL filter (the asset's PI current loop).
-    add_block("simulink/Ports & Subsystems/Variant Subsystem", vs, "Position", pos);
-    for b = string(find_system(vs, "SearchDepth", 1, "MatchFilter", @Simulink.match.allVariants, "Type", "Block"))'
-        if b ~= vs, delete_block(b); end
-    end
-    L = find_system(vs, "SearchDepth", 1, "FindAll", "on", "Type", "line");
-    if ~isempty(L), delete_line(L); end
+function convBlock(sys, name, Ib, Vn, Sa, pos, lib, tier)
+    % converter of one asset in the Simscape network, by tier:
+    %   RMS (phasor mode): a current source injecting the asset's current
+    %     i_mag e^(j i_ang) [asset pu], with Cf and L2 of the LCL filter;
+    %     in 1 i_mag, 2 i_ang
+    %   EMT: the average-value VSC driven by the modulation waves m_abc (the
+    %     asset's PI current loop), with the LCL filter; in 1 m_abc
+    % Out: the measurement for the asset, network frame, one network step
+    % old: 1 v_re, 2 v_im [pu] filter voltage, 3 i_re, 4 i_im [system pu]
+    % converter current; physical port ~ (right). Ib: system base current
+    % [A]; Vn: terminal line voltage [V]; Sa: rating of the asset [VA]
+    % (expressions).
+    c = sys + "/" + name;
+    add_block("built-in/Subsystem", c, "Position", pos);
     ins = ["m_abc", "i_mag", "i_ang"];
     outs = ["v_re", "v_im", "i_re", "i_im"];
     for k = 1:3
-        add_block("simulink/Sources/In1", vs + "/" + ins(k), "Port", num2str(k), "Position", [20 40*k 50 40*k + 14]);
+        add_block("simulink/Sources/In1", c + "/" + ins(k), "Port", num2str(k), "Position", [380 18+25*k 410 32+25*k]);
     end
     for k = 1:4
-        add_block("simulink/Sinks/Out1", vs + "/" + outs(k), "Port", num2str(k), "Position", [400 40*k 430 40*k + 14]);
+        add_block("simulink/Sinks/Out1", c + "/" + outs(k), "Port", num2str(k), "Position", [1100 -30+40*k 1130 -16+40*k]);
     end
-    add_block("nesl_utility/Connection Port", vs + "/~", "Side", "Right", "Position", [300 260 330 280]);
-    names = ["Phasor", "EMT"];
-    for j = 1:2
-        c = vs + "/" + names(j);
-        add_block("built-in/Subsystem", c, "Position", [100, 30 + 120*(j-1), 220, 130 + 120*(j-1)]);
-        for k = 1:3
-            add_block("simulink/Sources/In1", c + "/" + ins(k), "Port", num2str(k), "Position", [380 18+25*k 410 32+25*k]);
-        end
-        for k = 1:4
-            add_block("simulink/Sinks/Out1", c + "/" + outs(k), "Port", num2str(k), "Position", [1100 -30+40*k 1130 -16+40*k]);
-        end
-        add_block("nesl_utility/Connection Port", c + "/~", "Side", "Right", "Position", [900 60 930 80]);
-        inputs = ["Current", "ModWave"];
-        vscChoice(c, Ib, Vn, Sa, lib, inputs(j));
-        set_param(c, "VariantControl", "HPP_simscape == " + j);
+    add_block("nesl_utility/Connection Port", c + "/~", "Side", "Right", "Position", [900 60 930 80]);
+    if tier == "emt"
+        vscChoice(c, Ib, Vn, Sa, lib, "ModWave");
+        unused = ["i_mag", "i_ang"];
+        txt = "Converter (EMT): the average-value voltage source converter with LCL filter " + ...
+            "(params/converterParameters.m), driven by the asset's modulation waves.";
+    else
+        vscChoice(c, Ib, Vn, Sa, lib, "Current");
+        unused = "m_abc";
+        txt = "Converter (RMS, phasor mode): a current source injecting the asset's current, with Cf and L2.";
     end
-    set_param(vs, "VariantActivationTime", "update diagram", "Description", ...
-        "Converter model, chosen per run by HPP_simscape: phasor mode (1): a current source injecting the asset's " + ...
-        "current reference, with Cf and L2; EMT (2): the average-value voltage source converter with LCL filter " + ...
-        "(params/converterParameters.m), driven by the asset's modulation waves. Out: filter voltage and converter " + ...
-        "current for the asset's converter control.");
+    % the inputs this tier does not use: gone (the hand layout had them
+    % ending in terminators)
+    for x = unused
+        lh = get_param(c + "/" + x, "LineHandles");
+        if lh.Outport ~= -1, delete_line(lh.Outport); end
+        delete_block(c + "/" + x + " unused");
+        delete_block(c + "/" + x);
+    end
+    set_param(c, "BackgroundColor", areaColor("asset"), "Description", txt + ...
+        " Out: filter voltage and converter current, one network step old.");
 end
 
 function vscChoice(c, Ib, Vn, Sa, lib, input)
@@ -1493,13 +1516,11 @@ function vscChoice(c, Ib, Vn, Sa, lib, input)
     % modulation waves m_abc (the asset's PI current loop), a stiff DC link
     % p.conv.VdcNet (split, midpoint grounded) and the LCL filter (L1, R1;
     % Cf with damping Rd in series, wye-grounded; L2, R2; per unit on the
-    % asset rating Sa and the terminal voltage Vn); input "Current" (phasor
-    % mode): a current source injecting the converter current i_mag
-    % e^(j i_ang) [asset pu -> A rms, angle with a sine reference as the
-    % network frame, frequency f0], then Cf and L2 (the lagged current
-    % reference stands for the current loop in the frequency-and-time mode, where a PI loop on the algebraic
-    % filter current is unstable and a voltage computed from the one step
-    % old filter voltage gives a current error of dv / L1 after a jump). Measurements back to the asset: the filter
+    % asset rating Sa and the terminal voltage Vn); input "Current" (RMS
+    % tier, phasor mode): a current source injecting the asset's current
+    % i_mag e^(j i_ang) [system pu -> A rms, angle with a sine reference as
+    % the network frame, frequency f0], then Cf and L2 (the current dynamics
+    % are the asset's own: generator system / REGC_A). Measurements back to the asset: the filter
     % voltage v [pu] and the converter current i [system pu] as space phasors
     % in the network frame (Park Transform at theta = w0 t), one network
     % step old (the converter's computation delay; it also breaks the loop
@@ -1520,7 +1541,7 @@ function vscChoice(c, Ib, Vn, Sa, lib, input)
     else
         add_block(sprintf("ee_lib/Sources/Controlled Current\nSource\n(Three-Phase)"), c + "/I source", ...
             "input_option", "ee.enum.inputType.singleFreqAC", "FRated", "HPP_f0");
-        add_block("simulink/Math Operations/Gain", c + "/to A", "Gain", "(" + Sa + ")/(sqrt(3)*" + Vn + ")");   % asset pu -> A rms
+        add_block("simulink/Math Operations/Gain", c + "/to A", "Gain", "(" + Ib + ")");   % system pu -> A rms
         add_block("nesl_utility/Simulink-PS Converter", c + "/mag in", "Unit", "A");
         add_block("nesl_utility/Simulink-PS Converter", c + "/ang in", "Unit", "rad");
         add_block("fl_lib/Electrical/Electrical Elements/Electrical Reference", c + "/n");

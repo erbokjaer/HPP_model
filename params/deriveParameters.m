@@ -13,6 +13,13 @@ function p = deriveParameters(p)
 %                          window lengths in steps
 %     p.conv               converter current-loop gains, LCL damping (converterGains)
 
+    % the EMT tier has the Simscape network only (time mode)
+    tier = string(p.sim.tier);
+    if ~any(tier == ["rms", "emt"])
+        error("deriveParameters:tier", "p.sim.tier must be ""rms"" or ""emt"", not ""%s"".", tier);
+    end
+    if tier == "emt", p.net.solverType = "simscape"; end
+
     for t = ["wt", "pv", "bess"]
         p.(t).N      = p.(t).nFeeders * p.(t).nPerFeeder;
         p.(t).Prated = p.(t).N * p.(t).nAgg * p.(t).Pn;
@@ -54,7 +61,7 @@ function p = deriveParameters(p)
     end
 
     % the asset PLL belongs to the asset's converter control (ap.pll,
-    % PLL_asset), at the converter-control rate
+    % PLL_asset; EMT tier only), at the converter-control rate
     Tconv = netSolverStep(p);
     pllA = struct();
     for t = ["wt", "pv", "bess"]
@@ -62,21 +69,14 @@ function p = deriveParameters(p)
         pllA.(t).Ts = Tconv;
     end
 
-    % grid-side converter (converterParameters): current-loop gains and the
-    % damping resistor of the LCL filter, for the network's converter
+    % grid-side converter (converterParameters, EMT tier): current-loop
+    % gains and the damping resistor of the LCL filter
     p.conv = converterGains(p.conv);
-    isSimscape = string(p.net.solverType) == "simscape";
     % the converter control's measurement filter (converterParameters):
     % y = y[k-1] + aMeas (u - y[k-1]) at the converter-control rate; none
     % (aMeas = 1) when that rate is the asset controller's
     p.conv.aMeas = 1;
     if Tconv < p.sim.Ts, p.conv.aMeas = Tconv / (Tconv + p.conv.Tmeas); end
-    % the closed current loop of the phasor network (a current source): a
-    % first-order lag aC / (s + aC) on i*, exact pole at the
-    % converter-control rate: y = y[k-1] + aCur (u - y[k-1])
-    p.conv.aCur = 1 - exp(-2 * pi * p.conv.fBW * Tconv);
-    % the LCL filter (Simscape network): the grid current is i - j Cf v
-    p.conv.lcl = double(isSimscape);
 
     % the asset controllers run at the simulation step: set here, after a
     % case may have changed sim.Ts (controllerParameters uses the default);

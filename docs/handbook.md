@@ -11,6 +11,8 @@ Status: 19 Nov 2026, commit `6c925ce` plus the uncommitted changes of that day (
 
 Partial update, 3 Dec 2026 (branch `cleanup`, after `b194e4d`): the statements on the asset rates (`HPP_Ts`), Rapid Accelerator with the Simscape network, Simscape logging, the incremental build (`buildFingerprint`, `HPP_Network.slx`), the `checkModels` cache, `runBatch`, the `RefMode` option and the removed `experiments/` folder were brought in line with the code. These changes are listed in "Changes since the first version" at the end of Appendix X. Other parts still describe the state of 19 Nov 2026 (for example the line numbers in `buildHPP.m`, whose builders are now separate files in `utilities/build/`).
 
+**RMS/EMT split, 3 Dec 2026 (branch `rms-emt-split`).** The single model `HPP.slx` has become two tiers: `HPP_RMS.slx` and `HPP_EMT.slx`, each with its own network (`HPP_Network_RMS.slx`, `HPP_Network_EMT.slx`) and its own asset models (`<type>_asset_RMS.slx`, `<type>_asset_EMT.slx`). The tier is `p.sim.tier` (option `Tier`), and it replaces `net.simscapeMode` / `SimscapeMode`. Where this handbook names `HPP.slx`, `HPP_Network.slx` or `WT_asset`, read the file of the tier in question. The RMS assets have no PLL and no converter control. See `docs/rms-emt-split.md` and design.md 14.12.
+
 `README.md` is the short user guide and `docs/design.md` the decision log; this handbook explains both in depth.
 
 ## Contents

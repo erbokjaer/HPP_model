@@ -1,5 +1,7 @@
 function st = rapidTarget(p, opts)
-%RAPIDTARGET  Make sure the Rapid Accelerator target of HPP.slx is up to date.
+%RAPIDTARGET  Make sure the Rapid Accelerator target of the run's top model is up to date.
+%   The top model is that of the tier, topModel(p): HPP_RMS or HPP_EMT; each
+%   has its own target (slprj/raccel/<model>).
 %
 %   st = rapidTarget(p)              build it if needed, for the compile-time
 %                                    values in p
@@ -15,7 +17,7 @@ function st = rapidTarget(p, opts)
 %   It does not error: when Rapid Accelerator is not possible it warns with
 %   the reason, and runCase / runSweep run the case in normal mode instead.
 %
-%   The Rapid Accelerator target is HPP.slx with its referenced controller
+%   The Rapid Accelerator target is the top model with its referenced controller
 %   and asset models compiled into one program (MinGW). It is built once and
 %   then reused: every run passes its own p, and all parameter values are
 %   tunable (controllers, grid and network data, events, stop time). It is
@@ -55,20 +57,24 @@ function st = rapidTarget(p, opts)
         opts.Strict (1,1) logical = false
         opts.Verbose (1,1) logical = false
     end
-    persistent lastKey lastStatus
+    persistent lastKey lastStatus lastModel
+    m = topModel(p);
+    if isempty(lastModel) || lastModel ~= m
+        lastKey = [];  lastStatus = [];  lastModel = m;   % the other tier's target: its own fingerprint
+    end
     if p.comm.delays == "auto"
         p = delayMode(p, table());                        % single run: "auto" means fixed
     end
 
     % Rapid Accelerator cannot run while the model is in Fast Restart (e.g.
     % after a normal-mode run with FastRestart=true): switch it off first
-    fastRestartOff();
+    fastRestartOff(m);
     [~, dc] = delayMode(p, table());
     syncModelVars(p, dc);                                % Simulink shows the target's values
 
     key = struct("sig", compileSignature(p), "models", modelStamp(), "ptype", typeSignature(p), ...
         "noCompilerHook", getenv("HPP_TEST_NO_COMPILER"));
-    folder = fullfile(Simulink.fileGenControl("get", "CacheFolder"), "slprj", "raccel", "HPP");
+    folder = fullfile(Simulink.fileGenControl("get", "CacheFolder"), "slprj", "raccel", m);
     keyFile = fullfile(folder, "hpp_rapid_fingerprint.mat");
     if isempty(lastKey) && isfile(keyFile)
         % new MATLAB session: the fingerprint of the last successful build is
@@ -122,7 +128,7 @@ function st = rapidTarget(p, opts)
                 S = load(typeFile, "ptype");  refsStale = ~isequal(S.ptype, key.ptype);
             end
             try
-                buildTarget(p, opts.Verbose, refsStale);
+                buildTarget(m, p, opts.Verbose, refsStale);
                 st.ok = true;  st.built = true;
                 save(keyFile, "key");                     % fingerprint for later sessions
                 ptype = key.ptype;  save(typeFile, "ptype");
@@ -145,11 +151,11 @@ function st = rapidTarget(p, opts)
     lastKey = key;  lastStatus = st;
 end
 
-function buildTarget(p, verbose, refsStale)
-    load_system("HPP");
-    fastRestartOff();                                    % Fast Restart and Rapid Accelerator exclude each other
+function buildTarget(m, p, verbose, refsStale)
+    load_system(m);
+    fastRestartOff(m);                                   % Fast Restart and Rapid Accelerator exclude each other
     if refsStale
-        removeRefTargets();                              % rebuilt in this build
+        removeRefTargets(m);                             % rebuilt in this build
     end
     % the build reads p from the base workspace and the variant choices
     % (variantVars) from the model workspace or as globals; put them there
@@ -178,14 +184,14 @@ function buildTarget(p, verbose, refsStale)
     % run with the new p then fails ("The tuned value of the variable 'p'
     % ... has a different type than the variable's default value"), forced
     % rebuild or not
-    removeOldTarget();
+    removeOldTarget(m);
 
     % one step: Simulink reports no progress while it compiles; the estimate
     % is last build's duration. Verbose: Simulink's own build log as well
-    set_param("HPP", "AccelVerboseBuild", onOff(verbose));
-    pr = Progress("Rapid Accelerator build of HPP", 0);
+    set_param(m, "AccelVerboseBuild", onOff(verbose));
+    pr = Progress("Rapid Accelerator build of " + m, 0);
     pr.step("code generation and C compilation (once per layout / model change)");
-    Simulink.BlockDiagram.buildRapidAcceleratorTarget("HPP");
+    Simulink.BlockDiagram.buildRapidAcceleratorTarget(m);
     pr.done();
 end
 
@@ -201,11 +207,12 @@ function restoreBaseVar(name, had, old)
     end
 end
 
-function removeOldTarget()
-    % the Rapid Accelerator target of HPP (slprj/raccel/HPP, with the
-    % fingerprint) and HPP's Simulink cache file, which can hold a copy of it
+function removeOldTarget(m)
+    % the Rapid Accelerator target of the top model m (slprj/raccel/<m>,
+    % with the fingerprint) and m's Simulink cache file, which can hold a
+    % copy of it
     cache = Simulink.fileGenControl("get", "CacheFolder");
-    folder = fullfile(cache, "slprj", "raccel", "HPP");
+    folder = fullfile(cache, "slprj", "raccel", m);
     trash = fullfile(cache, "hpp_trash");
     emptyTrash(trash);
     if isfolder(folder)
@@ -226,7 +233,7 @@ function removeOldTarget()
             rmdir(folder, "s");
         end
     end
-    slxc = fullfile(cache, "HPP.slxc");
+    slxc = fullfile(cache, m + ".slxc");
     if isfile(slxc), delete(slxc); end
 end
 
@@ -275,7 +282,7 @@ function ok = restoreTarget(key, folder)
     try
         S = load(f, "key");
         if ~isequal(S.key, key), return, end              % hash collision: build instead
-        removeOldTarget();
+        [~, m] = fileparts(folder);  removeOldTarget(m);
         copyfile(d, folder);
         if ~targetIs(fullfile(folder, "hpp_rapid_fingerprint.mat"), key)
             error("rapidTarget:restore", "the copied target does not carry the expected fingerprint");
@@ -323,13 +330,13 @@ function pruneStore(root, models)
     end
 end
 
-function removeRefTargets()
-    % the simulation targets of all models HPP references (slprj/sim/<model>)
+function removeRefTargets(m)
+    % the simulation targets of all models the top model m references (slprj/sim/<model>)
     % and their Simulink cache files, so the build rebuilds them (Simulink's
     % recommended way; UpdateModelReferenceTargets = "Force" is deprecated).
     % The <model>_msf.mexw64 files stay: the build overwrites them.
     cache = Simulink.fileGenControl("get", "CacheFolder");
-    refs = string(find_mdlrefs("HPP", "MatchFilter", @Simulink.match.allVariants, "ReturnTopModelAsLastElement", false));
+    refs = string(find_mdlrefs(m, "MatchFilter", @Simulink.match.allVariants, "ReturnTopModelAsLastElement", false));
     for r = refs(:)'
         d = fullfile(cache, "slprj", "sim", r);
         if isfolder(d), rmdir(d, "s"); end

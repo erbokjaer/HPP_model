@@ -6,9 +6,8 @@ function cases = emt_test()
 %   each with the network's default local solver (backward Euler) and with
 %   the trapezoidal rule (net.emtSolver = 2), which had fewer Q oscillations
 %   in the tests of 2026-11-27.
-%   Use with network = "simscape", simscapeMode = "emt" (main.m): the
-%   converters are then the average-value voltage source converter with
-%   its LCL filter and current loop. The step-size, solver and measurement
+%   EMT tier (HPP_EMT.slx): the converters are the average-value voltage
+%   source converter with its LCL filter and current loop. The step-size, solver and measurement
 %   filter comparisons of 2026-11-27 to 12-01 are in docs/design.md (14.11).
 
     T = {"sim.Tstop", 4};
@@ -21,4 +20,5 @@ function cases = emt_test()
         "+0.5 Hz LFSM-O",          [T, fstep]
         "+0.5 Hz LFSM-O, trap",    [T, fstep, trap]
     });
+    cases.Properties.UserData.tier = "emt";          % the set's tier (caseTier)
 end

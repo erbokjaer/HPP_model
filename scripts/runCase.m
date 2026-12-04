@@ -22,15 +22,22 @@ function out = runCase(setName, caseId, opts)
 %                                             checkModels finds block parameters
 %                                             compiled code cannot use, or when
 %                                             the build fails (see rapidTarget).
-%   runCase(..., Network="nodal")             network model for this run:
+%   runCase(..., Network="nodal")             network model of the RMS tier:
 %                                             "nodal" (fast nodal solver) or
-%                                             "simscape" (Simscape Electrical);
-%                                             default p.net.solverType
-%   runCase(..., SimscapeMode="emt")          Simscape network mode: "phasor"
-%                                             or "emt" (time domain, step
-%                                             p.net.emtTs); default
-%                                             p.net.simscapeMode. No effect
-%                                             with the nodal network.
+%                                             "simscape" (Simscape Electrical,
+%                                             phasor mode); default
+%                                             p.net.solverType. The EMT tier
+%                                             always uses Simscape (EMT).
+%   runCase(..., Tier="emt")                  model tier: "rms" (HPP_RMS.slx:
+%                                             standard RMS assets, nodal or
+%                                             Simscape phasor network) or
+%                                             "emt" (HPP_EMT.slx: converter
+%                                             control, Simscape EMT network,
+%                                             step p.net.emtTs); default the
+%                                             set's own tier (UserData.tier,
+%                                             else p.sim.tier = "rms"). Results
+%                                             of another tier than the set's
+%                                             go to results/<set>_<tier>.
 %   runCase(..., Delays="variable")           how the communication delays
 %                                             are compiled: "fixed" (fastest),
 %                                             "variable" (tunable, for delay
@@ -103,7 +110,7 @@ function out = runCase(setName, caseId, opts)
         opts.FastRestart (1,1) logical = false
         opts.Delays (1,1) string {mustBeMember(opts.Delays, ["", "auto", "fixed", "variable"])} = ""
         opts.Window double {mustBeWindow} = []
-        opts.SimscapeMode (1,1) string {mustBeMember(opts.SimscapeMode, ["", "phasor", "emt"])} = ""
+        opts.Tier (1,1) string {mustBeMember(opts.Tier, ["", "rms", "emt"])} = ""
         opts.LogFast (1,1) logical = false
         opts.RefMode (1,1) string {mustBeMember(opts.RefMode, ["", "normal", "accelerator"])} = ""
     end
@@ -117,10 +124,12 @@ function out = runCase(setName, caseId, opts)
     % runSweep), e.g. a case with net.emtTs runs that step whatever the
     % options say
     p = HPP_parameters();
+    [tier, resName] = caseTier(cases, setName, opts.Tier, p);
     if opts.Network ~= "", p.net.solverType = opts.Network; end
-    if opts.SimscapeMode ~= "", p.net.simscapeMode = opts.SimscapeMode; end
     if opts.RefMode ~= "", p.sim.refMode = opts.RefMode; end
-    p = deriveParameters(applyCase(p, cases(k, :)));
+    p = applyCase(p, cases(k, :));
+    p.sim.tier = tier;                                   % the option over the set's own tier
+    p = deriveParameters(p);
     [p, delayCode] = delayMode(p, cases, opts.Delays);
     checkModelBuild(p);
     syncModelVars(p, delayCode);                         % Simulink shows this run's values
@@ -147,7 +156,8 @@ function out = runCase(setName, caseId, opts)
         end
     end
 
-    in = Simulink.SimulationInput("HPP");
+    mdl = topModel(p);
+    in = Simulink.SimulationInput(mdl);
     in = in.setVariable("p", p);
     in = in.setModelParameter("SimulationMode", modeName(mode), ...
                               "StopTime", num2str(p.sim.Tstop));
@@ -160,12 +170,12 @@ function out = runCase(setName, caseId, opts)
     end
 
     if useFR && mode == "normal"
-        load_system("HPP");
+        load_system(mdl);
         sig = compileSignature(p);
         if ~isequal(sig, lastSignature)
-            fastRestartOff();                            % compile-time values changed: recompile
+            fastRestartOff(mdl);                         % compile-time values changed: recompile
         end
-        set_param("HPP", "FastRestart", "on");
+        set_param(mdl, "FastRestart", "on");
         lastSignature = sig;
         restore = quietFastRestart(); %#ok<NASGU>
     elseif mode ~= "rapid" && fastRestartOff()
@@ -201,7 +211,7 @@ function out = runCase(setName, caseId, opts)
     end
 
     if opts.Save
-        folder = resultsFolder(setName, true);
+        folder = resultsFolder(resName, true);
         caseInfo = struct("set", setName, "index", k, "name", caseName, ...
                           "row", cases(k, :), "mode", mode, "window", win);
         f = fullfile(folder, sprintf("case_%03d.mat", k));
@@ -216,7 +226,7 @@ function [in, names] = logConverters(in, p)
     % network step). The logging specification replaces the model's own
     % signal logging; HPP logs no signals that way (results: yout), so
     % nothing else is lost. names: block path + port -> c<k>_<signal>
-    net = "HPP/Network/Network model/Simscape";
+    net = topModel(p) + "/Network/Network model/Simscape";
     nA = p.wt.N + p.pv.N + p.bess.N;
     sig = ["v_re", "v_im", "i_re", "i_im"];
     ls = Simulink.Simulation.LoggingSpecification;
@@ -245,11 +255,16 @@ function L = nameConverterLogs(L, names)
 end
 
 function s = networkLabel(p)
-    % "nodal network", "simscape phasor network" or "simscape emt network",
-    % plus the converter model when it is not the current source
-    s = string(p.net.solverType);
-    if s == "simscape", s = s + " " + p.net.simscapeMode; end
-    s = s + " network";
+    % "RMS tier, nodal network", "RMS tier, simscape phasor network" or
+    % "EMT tier, simscape EMT network"
+    s = upper(string(p.sim.tier)) + " tier, ";
+    if p.sim.tier == "emt"
+        s = s + "simscape EMT network";
+    else
+        s = s + string(p.net.solverType);
+        if p.net.solverType == "simscape", s = s + " phasor"; end
+        s = s + " network";
+    end
 end
 
 function s = nameSuffix(caseName)

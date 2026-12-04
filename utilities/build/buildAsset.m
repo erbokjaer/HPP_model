@@ -1,20 +1,39 @@
-function buildAsset(type, folder)
-    mdl = string(type + "_asset");
+function buildAsset(type, folder, tier)
+    % One asset model per type and tier (<type>_asset_RMS / _EMT). Shared by
+    % both tiers (the same code here): the asset controller <type>_ctrl, the
+    % generator system / converter (WT: IEC 61400-27-1 Type 4; PV, BESS:
+    % WECC REGC_A) and the battery energy. Per tier:
+    %   RMS: the current along the terminal voltage, I = (ip - j iq) V/|V|,
+    %        P + j Q = V conj(I), as the standards define it (no PLL, no
+    %        converter control); at p.sim.Ts (HPP_Ts)
+    %   EMT: the converter control (converterControl: PLL, PI current loop,
+    %        modulation) for the average-value VSC of the Simscape EMT
+    %        network; at the network step (HPP_Tconv)
+    mdl = string(type + "_asset_" + upper(tier));
     ctrl = type + "_ctrl";
     t = lower(type);
+    isEMT = tier == "emt";
     closeIfLoaded(mdl);
     new_system(mdl);
-    set_param(mdl, "SolverType", "Fixed-step", "Solver", "ode4", "FixedStep", "HPP_Tconv", "StopTime", "inf", ...
-        "Description", type + " asset: " + ctrl + " (asset controller) + generator / converter model " + ...
-                       "(WT: IEC 61400-27-1 Type 4 generator system; PV, BESS: WECC REGC_A) + converter control " + ...
-                       "(PLL, current loop, modulation). In: set-points and the network's measurement v, i; out: " + ...
-                       "the modulation for the network's converter model, the current ip, iq and PLL angle th_pll " + ...
-                       "(nodal network: I = (ip - j iq) e^(j th_pll)). Per unit on the asset rating " + ...
-                       "(voltage on the nominal voltage). Argument ap = p." + t + ".ap(k).");
+    if type == "WT", genText = "IEC 61400-27-1 Type 4 generator system"; else, genText = "WECC REGC_A"; end
+    if isEMT
+        step = "HPP_Tconv";
+        txt = type + " asset, EMT tier: " + ctrl + " (asset controller) + " + genText + " + converter control " + ...
+            "(PLL, current loop, modulation). In: set-points and the network's measurement v, i (filter voltage, " + ...
+            "converter current); out: P, Q, P_avail and the modulation m_abc for the average-value VSC.";
+    else
+        step = "HPP_Ts";
+        txt = type + " asset, RMS tier: " + ctrl + " (asset controller) + " + genText + "; the current along " + ...
+            "the terminal voltage, I = (ip - j iq) V/|V| (no PLL). In: set-points and the terminal voltage V " + ...
+            "(one network step old); out: P, Q, P_avail and the current I.";
+    end
+    set_param(mdl, "SolverType", "Fixed-step", "Solver", "ode4", "FixedStep", step, "StopTime", "inf", ...
+        "Description", txt + " Per unit on the asset rating (voltage on the nominal voltage). Argument ap = p." + ...
+                       t + ".ap(k).");
     ws = get_param(mdl, "ModelWorkspace");
     ws.DataSource = "MATLAB Code";
     ws.MATLABCode = char(strjoin([
-        "% Defaults for standalone use. In HPP.slx each instance k gets p." + t + ".ap(k)."
+        "% Defaults for standalone use. In HPP_" + upper(tier) + ".slx each instance k gets p." + t + ".ap(k)."
         "pDefault = HPP_parameters();"
         "ap   = pDefault." + t + ".ap(1);   % asset arguments (incl. controller par)"
         "clear pDefault"], newline));
@@ -27,20 +46,30 @@ function buildAsset(type, folder)
         otherwise, src = "";
     end
     cm.ref  = ["P_set", "Q_set", "ip_cmd", "iq_cmd", "ip", "iq"];
-    cm.meas = ["v_re", "v_im", "i_re", "i_im", "V_term", "P_meas", "Q_meas", "P", "Q", "SOC", "P_avail", ...
-               "P_wind_avail", "P_pv_avail", "th_pll", "f_pll"];
-    % set-points, the network's measurement for the converter control (filter
-    % voltage v, converter current i, network frame, at HPP_Tconv), source
-    ins = ["P_set", "Q_set", "v_re", "v_im"];
-    if src ~= "", ins(end+1) = src; end
-    ins = [ins, "i_re", "i_im"];
+    cm.meas = ["v_re", "v_im", "i_re", "i_im", "V_re", "V_im", "V_term", "P_meas", "Q_meas", "P", "Q", "SOC", ...
+               "P_avail", "P_wind_avail", "P_pv_avail", "th_pll", "f_pll", "I_re", "I_im"];
+    % set-points, the network's measurement (EMT: filter voltage v and
+    % converter current i for the converter control, network frame, at
+    % HPP_Tconv; RMS: the terminal voltage V), source
+    if isEMT
+        ins = ["P_set", "Q_set", "v_re", "v_im"];
+        if src ~= "", ins(end+1) = src; end
+        ins = [ins, "i_re", "i_im"];
+    else
+        ins = ["P_set", "Q_set", "V_re", "V_im"];
+        if src ~= "", ins(end+1) = src; end
+    end
     [hIn, x] = ctrlInputs(mdl, ins, repmat("1", 1, numel(ins)), cm, "-1");
 
-    % P and Q (converter control) one step old for the controller
+    % P and Q one step old for the controller (RMS: also V_term = |V|)
     nb(mdl, "mem", "P meas");  nb(mdl, "mem", "Q meas");
     rowsM = {
         [stg("@P", 0), stg("P meas"), stg(">P_meas")]
         [stg("@Q", 0), stg("Q meas"), stg(">Q_meas")]};
+    if ~isEMT
+        add_block("simulink/Math Operations/Math Function", mdl + "/|V|", "Operator", "hypot", "Position", [0 0 40 40]);
+        rowsM(end+1) = {[stg("@V_re", 0), stg("|V|", 1, {2, "@V_im"}), stg(">V_term")]};
+    end
     [y, h1, r1] = ctrlSection(mdl, "Terminal measurements", rowsM, x, 20, cm, areaColor("interface"));
 
     % asset controller (future DLL), ports in 1 P_set 2 Q_set 3 V_term 4 P_meas
@@ -54,23 +83,40 @@ function buildAsset(type, folder)
     rowsC = {[stg("@P_set", 0), stg("ctrl", 1, {2, "@Q_set"; 3, "@V_term"; 4, "@P_meas"; 5, "@Q_meas"; 6, s6}, ...
               {2, "iq_cmd"; 3, "P_avail"}), stg(">ip_cmd")]};
     [y, h2, r2] = ctrlSection(mdl, "Asset controller (" + ctrl + ")", rowsC, x, y, cm, areaColor("controller"));
-    % converter control (converterControl): the asset PLL (PLL_asset,
-    % argument ap.pll) giving th_pll, the angle the converter injects along
-    % (rad), and f_pll; the current loop at HPP_Tconv and the modulation for
-    % the network's converter model (m_abc; phasor network: i_mag, i_ang); the filtered
-    % measurement for the controller: V_term, P, Q
-    cc = mdl + "/Converter control";
-    add_block("built-in/Subsystem", cc, "Position", [0 0 140 260]);
-    converterControl(cc);
-    rowsP = {[stg("@ip", 0), stg("Converter control", 1, {2, "@iq"; 3, "@v_re"; 4, "@v_im"; 5, "@i_re"; 6, "@i_im"}, ...
-              {2, "f_pll"; 3, "V_term"; 4, "P"; 5, "Q"; 6, "m_abc"; 7, "i_mag"; 8, "i_ang"}), stg(">th_pll")]};
-    [y, h2b, r2b] = ctrlSection(mdl, "Converter control (PLL, current loop, modulation)", rowsP, x, y, cm, areaColor("asset"));
+    % EMT: the converter control (converterControl): the asset PLL
+    % (PLL_asset, argument ap.pll) giving th_pll and f_pll; the current loop
+    % at HPP_Tconv and the modulation m_abc for the network's VSC; the
+    % filtered measurement for the controller: V_term, P, Q.
+    % RMS: the current injection along V; P, Q from V and I
+    if isEMT
+        cc = mdl + "/Converter control";
+        add_block("built-in/Subsystem", cc, "Position", [0 0 140 220]);
+        converterControl(cc);
+        rowsP = {[stg("@ip", 0), stg("Converter control", 1, {2, "@iq"; 3, "@v_re"; 4, "@v_im"; 5, "@i_re"; 6, "@i_im"}, ...
+                  {2, "f_pll"; 3, "V_term"; 4, "P"; 5, "Q"; 6, "m_abc"}), stg(">th_pll")]};
+        [y, h2b, r2b] = ctrlSection(mdl, "Converter control (PLL, current loop, modulation)", rowsP, x, y, cm, areaColor("asset"));
+    else
+        % the current along the terminal voltage (IEC 61400-27-1 generator
+        % system, WECC REGC_A): I = (ip - j iq) V/|V|, P + j Q = V conj(I)
+        body = [
+            "Vm = max(hypot(V_re, V_im), 1e-6);"
+            "c = V_re / Vm;  s = V_im / Vm;"
+            "I_re = ip * c + iq * s;"
+            "I_im = ip * s - iq * c;"
+            "P = Vm * ip;"
+            "Q = Vm * iq;"];
+        addMatlabFunction(mdl + "/Current injection", "inject", ["ip", "iq", "V_re", "V_im"], ["I_re", "I_im", "P", "Q"], ...
+            body, "", [0 0 140 160]);
+        rowsP = {[stg("@ip", 0), stg("Current injection", 1, {2, "@iq"; 3, "@V_re"; 4, "@V_im"}, ...
+                  {2, "I_im"; 3, "P"; 4, "Q"}), stg(">I_re")]};
+        [y, h2b, r2b] = ctrlSection(mdl, "Current injection along the terminal voltage", rowsP, x, y, cm, areaColor("asset"));
+    end
     h2 = [h2 h2b];  r2 = max(r2, r2b);
 
     % generator system (WT, IEC 61400-27-1) / converter (PV, BESS, WECC
     % REGC_A), a virtual subsystem: the current dynamics, ip_cmd, iq_cmd ->
-    % ip, iq: the reference of the converter control (and, in the nodal
-    % network, the injection I = (ip - j iq) e^(j th_pll))
+    % ip, iq: the reference of the converter control (EMT) or the injected
+    % current I = (ip - j iq) V/|V| (RMS)
     if type == "WT", gName = "Generator system"; else, gName = "Converter"; end
     gs = mdl + "/" + gName;
     add_block("built-in/Subsystem", gs, "Position", [0 0 120 90]);
@@ -153,15 +199,21 @@ function buildAsset(type, folder)
         hMid(end+1) = h4;  rMax = max(rMax, r4);
     end
 
-    outs = ["P", "Q", "P_avail", "ip", "iq", "th_pll"];
-    if isB, outs(end+1) = "SOC"; end
-    outs = [outs, "m_abc", "i_mag", "i_ang"];            % to the network's converter
+    if isEMT
+        outs = ["P", "Q", "P_avail"];
+        if isB, outs(end+1) = "SOC"; end
+        outs(end+1) = "m_abc";                           % to the network's converter (VSC)
+    else
+        outs = ["P", "Q", "P_avail", "I_re", "I_im"];     % the current to the network
+        if isB, outs(end+1) = "SOC"; end
+    end
     hOut = ctrlOutputs(mdl, outs, "@" + outs, rMax + 110, cm);
     alignColumns(hIn, hMid, hOut);
     % layout: the template models/layout/asset.json (the WT_asset hand
-    % layout); PV and BESS by role; the converter's V_term as a label
+    % layout, EMT structure); PV and BESS by role; the converter's V_term as
+    % a label. The RMS asset keeps the coded layout until it has its own
     f = fullfile(currentProject().RootFolder, "models", "layout", "asset.json");
-    if isfile(f)
+    if isfile(f) && isEMT
         if type == "WT"
             r = applyLayout(mdl, f);
         else

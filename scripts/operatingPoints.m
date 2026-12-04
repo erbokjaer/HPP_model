@@ -122,7 +122,7 @@ function b = buildKey(p, mode)
     if mode == "rapid"
         % the Rapid Accelerator target that saves and restores the state
         % (rapidTarget saves this file after every successful build)
-        f = fullfile(Simulink.fileGenControl("get", "CacheFolder"), "slprj", "raccel", "HPP", ...
+        f = fullfile(Simulink.fileGenControl("get", "CacheFolder"), "slprj", "raccel", topModel(p), ...
             "hpp_rapid_fingerprint.mat");
         d = dir(f);
         if isempty(d)

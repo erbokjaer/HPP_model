@@ -4,7 +4,7 @@ function R = runBatch(runs, opts)
 %   R = runBatch(runs) with runs a list of runs, each a cell array of
 %   runCase arguments {setName, caseId, Name, Value, ...}, e.g.
 %       R = runBatch({{"grid_machine", 1, "Network", "nodal"}
-%                     {"grid_machine", 1, "Network", "simscape", "SimscapeMode", "phasor"}});
+%                     {"grid_machine", 1, "Network", "simscape", "Tier", "rms"}});
 %   (a 2-D cell array, one row per run padded with [], works too)
 %   Every run goes through runCase (Save as runCase, default true). One
 %   session pays the start-up cost once: the first run after loading takes
@@ -61,12 +61,14 @@ end
 function resetModel()
     % after a failed run: stop a simulation left running and leave Fast
     % Restart, so the next run starts clean
-    if ~bdIsLoaded("HPP"), return, end
-    try
-        if get_param("HPP", "SimulationStatus") ~= "stopped", set_param("HPP", "SimulationCommand", "stop"); end
-    catch
+    for m = ["HPP_RMS", "HPP_EMT"]
+        if ~bdIsLoaded(m), continue, end
+        try
+            if get_param(m, "SimulationStatus") ~= "stopped", set_param(m, "SimulationCommand", "stop"); end
+        catch
+        end
+        try, set_param(m, "FastRestart", "off"); catch, end
     end
-    try, set_param("HPP", "FastRestart", "off"); catch, end
 end
 
 function v = ifelse(c, a, b)
