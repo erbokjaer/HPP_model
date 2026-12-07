@@ -1339,8 +1339,8 @@ function solverVariant(vs, pos, tier)
     %        HPP_Tnet = p.sim.Ts (or p.net.phasorTs)
     %   EMT: a Variant Subsystem, time mode, local solver step p.net.emtTs
     %        (the model's fixed step netSolverStep(p) follows), backward
-    %        Euler (HPP_emtSolver 1) or trapezoidal rule (2, p.net.emtSolver,
-    %        emtSolverCode)
+    %        Euler (HPP_emtSolver 1), trapezoidal rule (2) or partitioning
+    %        solver (3) (p.net.emtSolver, emtSolverCode)
     % All: fixed-step local solver, fixed cost.
     if tier ~= "emt"
         add_block("built-in/Subsystem", vs, "Position", pos);
@@ -1356,9 +1356,9 @@ function solverVariant(vs, pos, tier)
     L = find_system(vs, "SearchDepth", 1, "FindAll", "on", "Type", "line");
     if ~isempty(L), delete_line(L); end
     add_block("nesl_utility/Connection Port", vs + "/~", "Side", "Right", "Position", [300 60 330 80]);
-    names = ["EMT", "EMT trapezoidal"];   % step HPP_Tnet = netSolverStep(p)
-    adv = ["NE_BACKWARD_EULER_ADVANCER", "NE_TRAPEZOIDAL_ADVANCER"];
-    for j = 1:2
+    names = ["EMT", "EMT trapezoidal", "EMT partitioning"];   % step HPP_Tnet = netSolverStep(p)
+    adv = ["NE_BACKWARD_EULER_ADVANCER", "NE_TRAPEZOIDAL_ADVANCER", "NE_PARTITIONING_ADVANCER"];
+    for j = 1:numel(names)
         c = vs + "/" + names(j);
         add_block("built-in/Subsystem", c, "Position", [100, 30 + 80*(j-1), 200, 80 + 80*(j-1)]);
         solverChoice(c, "NE_TIME_EF", adv(j));
@@ -1366,7 +1366,7 @@ function solverVariant(vs, pos, tier)
     end
     set_param(vs, "VariantActivationTime", "update diagram", "Description", ...
         "Simscape solver (EMT tier), chosen per run by HPP_emtSolver (p.net.emtSolver): time mode, step " + ...
-        "p.net.emtTs, backward Euler (1) or trapezoidal rule (2). See emtSolverCode.");
+        "p.net.emtTs, backward Euler (1), trapezoidal rule (2) or partitioning solver (3). See emtSolverCode.");
 end
 
 function solverChoice(c, ef, adv)
