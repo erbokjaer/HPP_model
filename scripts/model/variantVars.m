@@ -5,7 +5,7 @@ function v = variantVars(p, delayCode)
 %     HPP_network  network model (networkCode)      top model workspace
 %                                                   (topModel(p))
 %     HPP_emtSolver local solver in EMT mode        top model workspace
-%                  (emtSolverCode: 1 backward Euler, 2 trapezoidal)
+%                  (emtSolverCode: 1 backward Euler, 2 trapezoidal, 3 partitioning)
 %     HPP_delays   delay variant (delayMode)        top model workspace
 %     HPP_pll      PLL variant (p.pll.type)         global (every PLL
 %                                                   variant subsystem reads it)

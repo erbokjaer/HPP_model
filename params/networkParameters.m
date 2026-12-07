@@ -46,6 +46,9 @@ function net = networkParameters()
     %     50 us noticeably above a few hundred Hz)
     %   2 trapezoidal rule: second order, no numerical damping (as PSCAD /
     %     EMTP), may ring after abrupt changes
+    %   3 partitioning solver: splits the network equations into smaller
+    %     sets; same results as 1 (backward Euler integration) and about 3x
+    %     faster (emt_test case 1, 2026-12-07, docs/design.md 14.13)
     net.emtSolver = 1;
 
     % ---- wind: see windLayout ----
