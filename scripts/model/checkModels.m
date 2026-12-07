@@ -8,8 +8,8 @@ function T = checkModels(opts)
 %                                        <Root>/assets instead of models/
 %   T = checkModels(Quiet=true)          no printed report
 %
-%   The models in models/ctrl and models/assets are the source (buildHPP
-%   does not overwrite them). This finds the hand edits that would break the
+%   The models in models/ctrl and models/assets are generated (buildHPP
+%   keeps hand edits, with a warning). This finds the hand edits that would break the
 %   build or the simulation, without opening any window:
 %   - expression: a block dialog parameter that uses the model argument
 %     (par / ap) with anything other than + - * /, parentheses, numbers and

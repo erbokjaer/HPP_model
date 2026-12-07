@@ -9,6 +9,11 @@ function varargout = buildFingerprint(action, name)
 %       now; why says what differs (for the message)
 %   buildFingerprint("record", name)
 %       after a build: find the model's sources and store their fingerprint
+%   [edited, copy] = buildFingerprint("edited", name)
+%       controller / asset models: true when the model file differs from
+%       the one the builder saved (edited, re-saved, or generated before
+%       model hashes were recorded); copy: the file as generated, kept in
+%       models/.generated (git-ignored), or "" if there is none
 %   tf = buildFingerprint("codeChanged", "HPP_RMS")
 %       true when the build code or layout files of HPP_RMS.slx changed since
 %       it was built (parameters not compared: runs set their own)
@@ -46,12 +51,25 @@ function varargout = buildFingerprint(action, name)
             if ~isfield(S, name), varargout = {true}; return, end
             e = S.(name);
             varargout = {sources(root, name, string(e.files)) ~= e.code};
+        case "edited"
+            S = readStore(store);
+            mf = modelFiles(root, name);
+            copy = fullfile(root, "models", ".generated", name + ".slx");
+            if ~isfile(copy), copy = ""; end
+            edited = ~isfield(S, name) || ~isfield(S.(name), "model") || modelHash(mf) ~= S.(name).model;
+            varargout = {edited, string(copy)};
         case "record"
             files = dependencies(root, name);
             [code, pars] = sources(root, name, files);
+            mf = modelFiles(root, name);
             S = readStore(store);
-            S.(name) = struct("code", code, "params", pars, "built", string(datetime("now", "Format", "yyyy-MM-dd HH:mm")), ...
-                "files", {cellstr(files)});
+            S.(name) = struct("code", code, "params", pars, "model", modelHash(mf), ...
+                "built", string(datetime("now", "Format", "yyyy-MM-dd HH:mm")), "files", {cellstr(files)});
+            if ~isempty(mf)   % the model as generated, to show hand edits later (modelDiff)
+                g = fullfile(root, "models", ".generated");
+                if ~isfolder(g), mkdir(g); end
+                copyfile(mf(1), fullfile(g, name + ".slx"), "f");
+            end
             S = orderfields(S);
             fid = fopen(store, "w");  fprintf(fid, "%s\n", jsonencode(S, "PrettyPrint", true));  fclose(fid);
         otherwise
@@ -64,6 +82,27 @@ function S = readStore(f)
     if isfile(f)
         S = jsondecode(fileread(f));
     end
+end
+
+function f = modelFiles(root, name)
+    % the files a controller / asset builder writes (none for the top models)
+    if startsWith(name, "HPP_"), f = strings(0); return, end
+    if contains(name, "_asset_"), d = "assets"; else, d = "ctrl"; end
+    f = string(fullfile(root, "models", d, name + ".slx"));
+    if name == "PLL", f(2) = fullfile(root, "models", "ctrl", "PLL_asset.slx"); end
+end
+
+function h = modelHash(files)
+    % hash of the saved model file(s); "" for none, "missing" if one is missing
+    h = "";
+    if isempty(files), return, end
+    parts = strings(0);
+    for f = files(:)'
+        if ~isfile(f), h = "missing"; return, end
+        fid = fopen(f, "r");  b = fread(fid, Inf, "*uint8");  fclose(fid);
+        parts(end+1) = sha(b); %#ok<AGROW>
+    end
+    h = sha(unicode2native(char(strjoin(parts, " ")), "UTF-8"));
 end
 
 function b = builderOf(name)
