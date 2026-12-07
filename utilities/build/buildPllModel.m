@@ -10,7 +10,7 @@ function buildPllModel(folder)
     % blocks on the outputs, the global variable HPP_pll = p.pll.type,
     % activation at update diagram), kept for later PLL types; one choice:
     %   SRF-PLL (HPP_pll == 1): the minimal synchronous-reference-frame PLL
-    % Created by buildHPP(All=true) if missing.
+    % Built by buildHPP (if missing or this builder changed).
     for mdl = ["PLL", "PLL_asset"]
         pllModelHeader(mdl, "pll", "pll.asset", "PLL, chosen per run (HPP_pll): SRF-PLL (1). " + ...
             "Argument pll: see params/pllParameters.m.");
