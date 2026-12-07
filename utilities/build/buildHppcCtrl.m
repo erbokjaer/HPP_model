@@ -79,7 +79,12 @@ function buildHppcCtrl(folder)
     body = [
         "% Base P order: the TSO set-point, limited to what the plant can deliver"
         "% while keeping the FSM reserve, with the ramp rate constraint (rampUp,"
-        "% rampDn in pu of Pn per minute). Starts at the set-point."
+        "% rampDn in pu of Pn per minute). Starts at the set-point. The base is"
+        "% never above what the plant can deliver: a drop in availability cannot"
+        "% be ramped (only set-point changes and availability increases are), and"
+        "% the frequency response is added to it, so LFSM-O reduces from the"
+        "% actual output (otherwise it is lost while the ramp state is above it,"
+        "% e.g. ~110 s after the start, when it starts at P_ref)."
         "persistent y"
         "if isempty(y), y = P_ref; end"
         "u = min(P_ref, max(P_hi - reserve, 0));"
@@ -88,7 +93,7 @@ function buildHppcCtrl(folder)
         "else"
         "    y = u;"
         "end"
-        "P_base = y;"];
+        "P_base = min(y, max(P_hi - reserve, 0));"];
     addMatlabFunction(mdl + "/ramp limiter", "ramp_limiter", ["P_ref", "P_hi", "reserve", "Ts"], "P_base", body, ...
         "par", [0 0 130 120]);
     kc(mdl, "FSM reserve", "par.Frqflag * par.FSMflag * par.fsmRange");
