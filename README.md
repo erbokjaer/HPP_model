@@ -4,6 +4,8 @@ Simulink RMS model of a hybrid power plant (wind, PV and battery behind one poin
 
 MATLAB R2026a with Simulink. Parallel Computing Toolbox is optional.
 
+> **AI disclaimer.** Much of the code, the model builders and the documentation in this repository was written with the help of an AI coding assistant (Claude Code, by Anthropic), working under the author's direction. The author decides the design and checks the results, but not every generated line has been reviewed in detail. The models, parameter values and results may contain errors; they are research material, not validated against measurements or certified against the grid codes and standards they follow. Check anything you reuse before relying on it.
+
 ## Quick start
 
 ```matlab
