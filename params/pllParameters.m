@@ -33,12 +33,14 @@ function pll = pllParameters()
     pll.asset.zeta = 0.707;  % [-]  damping
     pll.asset.Tavg = 0;      % [s]  not used by the asset PLL; same fields as the meters, since
     pll.asset.Trocof = 0;    % [s]  the PLL subsystem takes either as its parameters (struct fields must match)
+    pll.asset.tMeasHold = 0.005; % [s]  start-up: held on the measured angle (f = 1) until tMeasHold (the voltage reads 0 at t = 0)
 
     meter.on     = 1;        % 1: measured (PLL), 0: system frequency
     meter.fBW    = 5;        % [Hz]
     meter.zeta   = 0.707;    % [-]
     meter.Tavg   = 0.02;     % [s]  averaging of the PLL frequency for control (max 0.05)
     meter.Trocof = 0.5;      % [s]  RoCoF window (max 1)
+    meter.tMeasHold  = 0.005;    % [s]  start-up: held on the measured angle (f = 1) until tMeasHold
     pll.hppc  = meter;       % HPPC, POC voltage
     pll.wppc  = meter;       % wind plant controller, busbar voltage
     pll.sppc  = meter;       % PV plant controller, busbar voltage

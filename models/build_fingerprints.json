@@ -200,10 +200,10 @@
     ]
   },
   "HPPC": {
-    "code": "05306f8f9ed5034dbe51a702ddbf9f28699b5706e03b832e389955f1380bc0a3",
+    "code": "c6e7fe414075696269321051707cf3c8e62eb41d1ee912971411cde10fd0ed75",
     "params": "",
-    "model": "769cfc4dbe8f4443f2400cd8b01b583fda11a086811bbd93c9c80214a164e9e1",
-    "built": "2026-12-07 12:02",
+    "model": "2ed112c50f1612be06180a8cb9d42727709d5c7cf53002c2a9966094a9246133",
+    "built": "2026-12-09 14:14",
     "files": [
       "utilities/build/applyLayout.m",
       "utilities/build/buildHppcCtrl.m",
@@ -225,6 +225,7 @@
       "utilities/build/private/ctrlStep.m",
       "utilities/build/private/kc.m",
       "utilities/build/private/lagBlk.m",
+      "utilities/build/private/markStartup.m",
       "utilities/build/private/nb.m",
       "utilities/build/private/palette.m",
       "utilities/build/private/piBlk.m",
@@ -233,6 +234,7 @@
       "utilities/build/private/putAt.m",
       "utilities/build/private/registerInProject.m",
       "utilities/build/private/rowChain.m",
+      "utilities/build/private/startupNote.m",
       "utilities/build/private/stg.m",
       "utilities/build/private/tagColor.m",
       "utilities/build/signalEdges.m"
@@ -240,9 +242,9 @@
   },
   "HPP_EMT": {
     "code": "0a696a175276d058647b8fef21ab403fa6dd349e61b9d0ad01dc785f6892c96f",
-    "params": "6f8c3b294c231d5d60a3cc7e84760859a49f29929042fe3935d165aeb7731be8",
+    "params": "b50e52cf116cdc7f2ebc8de7bbebd85c5f081765a60780901aa1a636103d3fa3",
     "model": "",
-    "built": "2026-12-07 17:50",
+    "built": "2026-12-09 14:15",
     "files": [
       "scripts/model/delayMode.m",
       "scripts/model/emtSolverCode.m",
@@ -273,10 +275,10 @@
     ]
   },
   "HPP_Network_EMT": {
-    "code": "3f4272ad968e3945fed8f4535c4c05d6fea04c3846de1f8ae3f8fd400bb08d11",
-    "params": "6f8c3b294c231d5d60a3cc7e84760859a49f29929042fe3935d165aeb7731be8",
+    "code": "8b17d15c5946472458225f60c12af9065d4173edace59fb1d5ddeceb152c29cd",
+    "params": "b50e52cf116cdc7f2ebc8de7bbebd85c5f081765a60780901aa1a636103d3fa3",
     "model": "",
-    "built": "2026-12-07 17:50",
+    "built": "2026-12-09 14:15",
     "files": [
       "params/plantLayout.m",
       "utilities/build/applyLayout.m",
@@ -294,6 +296,7 @@
       "utilities/build/private/hideStructuralNames.m",
       "utilities/build/private/kc.m",
       "utilities/build/private/ln.m",
+      "utilities/build/private/markStartup.m",
       "utilities/build/private/nameInputs.m",
       "utilities/build/private/nb.m",
       "utilities/build/private/netBusElements.m",
@@ -308,6 +311,7 @@
       "utilities/build/private/rowChain.m",
       "utilities/build/private/rowInto.m",
       "utilities/build/private/setPos.m",
+      "utilities/build/private/startupNote.m",
       "utilities/build/private/stg.m",
       "utilities/build/private/tagColor.m",
       "utilities/build/signalEdges.m",
@@ -327,10 +331,10 @@
     ]
   },
   "HPP_Network_RMS": {
-    "code": "3f4272ad968e3945fed8f4535c4c05d6fea04c3846de1f8ae3f8fd400bb08d11",
-    "params": "6f8c3b294c231d5d60a3cc7e84760859a49f29929042fe3935d165aeb7731be8",
+    "code": "8b17d15c5946472458225f60c12af9065d4173edace59fb1d5ddeceb152c29cd",
+    "params": "b50e52cf116cdc7f2ebc8de7bbebd85c5f081765a60780901aa1a636103d3fa3",
     "model": "",
-    "built": "2026-12-07 20:33",
+    "built": "2026-12-09 14:14",
     "files": [
       "params/plantLayout.m",
       "utilities/build/applyLayout.m",
@@ -348,6 +352,7 @@
       "utilities/build/private/hideStructuralNames.m",
       "utilities/build/private/kc.m",
       "utilities/build/private/ln.m",
+      "utilities/build/private/markStartup.m",
       "utilities/build/private/nameInputs.m",
       "utilities/build/private/nb.m",
       "utilities/build/private/netBusElements.m",
@@ -362,6 +367,7 @@
       "utilities/build/private/rowChain.m",
       "utilities/build/private/rowInto.m",
       "utilities/build/private/setPos.m",
+      "utilities/build/private/startupNote.m",
       "utilities/build/private/stg.m",
       "utilities/build/private/tagColor.m",
       "utilities/build/signalEdges.m",
@@ -382,9 +388,9 @@
   },
   "HPP_RMS": {
     "code": "0a696a175276d058647b8fef21ab403fa6dd349e61b9d0ad01dc785f6892c96f",
-    "params": "6f8c3b294c231d5d60a3cc7e84760859a49f29929042fe3935d165aeb7731be8",
+    "params": "b50e52cf116cdc7f2ebc8de7bbebd85c5f081765a60780901aa1a636103d3fa3",
     "model": "",
-    "built": "2026-12-07 20:34",
+    "built": "2026-12-09 14:14",
     "files": [
       "scripts/model/delayMode.m",
       "scripts/model/emtSolverCode.m",
@@ -415,10 +421,10 @@
     ]
   },
   "PLL": {
-    "code": "2dc1bc224086c63de97dfc8413122b7f0efbb449a5958c6f00a6df773d7904b0",
+    "code": "2c1b085fd333d1a22c19cb1dfd0ebbcbce72b70724ccf8460cc68d693f478c86",
     "params": "",
-    "model": "830ea718c8ed274d05648ff37cb3275e44ca7a0bb5175740ca0eaafa2221231b",
-    "built": "2026-12-07 12:02",
+    "model": "6ea6821eaf42c28320f358f446b7223beb03946eb6a119c72945205682cabd77",
+    "built": "2026-12-09 11:40",
     "files": [
       "utilities/build/buildPllModel.m",
       "utilities/build/private/box.m",
@@ -426,13 +432,15 @@
       "utilities/build/private/flip.m",
       "utilities/build/private/kc.m",
       "utilities/build/private/ln.m",
+      "utilities/build/private/markStartup.m",
       "utilities/build/private/nb.m",
       "utilities/build/private/newSubsystem.m",
       "utilities/build/private/pb.m",
       "utilities/build/private/pk.m",
       "utilities/build/private/pllModelHeader.m",
       "utilities/build/private/portAt.m",
-      "utilities/build/private/registerInProject.m"
+      "utilities/build/private/registerInProject.m",
+      "utilities/build/private/startupNote.m"
     ]
   },
   "PV_asset_EMT": {

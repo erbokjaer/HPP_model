@@ -203,6 +203,7 @@ function out = runSweep(setName, opts)
             out(rest) = sim(in(rest), "ShowProgress", "on", "UseFastRestart", onOff(fr));
             clear live
         end
+        checkStartups(out, ps, cases, setName);
         saveSweep(opts.Save, out, cases, resName, win, allCases);
         return
     end
@@ -222,7 +223,20 @@ function out = runSweep(setName, opts)
         clear live
     end
 
+    checkStartups(out, ps, cases, setName);
     saveSweep(opts.Save, out, cases, resName, win, allCases);
+end
+
+function checkStartups(out, ps, cases, setName)
+    % start-up ended too early? one warning line per case (startupCheck)
+    lab = caseLabels(cases);
+    for k = 1:numel(out)
+        try
+            startupCheck(out(k), ps{k}, setName + " " + lab(k));
+        catch e
+            fprintf("[%s] start-up check of case %d skipped: %s\n", setName, k, strtok(e.message, newline));
+        end
+    end
 end
 
 function in = withWindow(in, ps, win, mode, fastRestart)

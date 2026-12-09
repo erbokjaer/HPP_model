@@ -26,6 +26,10 @@ function ctrl = controllerParameters(p)
     Prated = [p.wt.Prated; p.pv.Prated; p.bess.Prated];
     ctrl.hppc.par.qshare = Prated / sum(Prated);                  % [-] Q_ref split wind/PV/BESS
     ctrl.hppc.par = copyFields(ctrl.hppc.par, p.hppc);            % P loop, frequency response (hppcParameters)
+    % start-up (orange blocks in the HPPC): ramp limit off until the end of
+    % the start-up (grid.sys.tStartupEnd, the same for grid and plant)
+    ctrl.hppc.par.Ts = ctrl.hppc.Ts;                               % [s] for the start-up step counter
+    ctrl.hppc.par.tStartupEnd = p.grid.sys.tStartupEnd;           % [s]
     scr = p.hppc.SCRset;
     if isnan(scr), scr = p.grid.SCR; end                           % commissioned for the actual grid
     ctrl.hppc.par.dVdQ = 1 / scr;                                  % voltage-control loop gain of the grid

@@ -58,6 +58,16 @@ function buildHppcCtrl(folder)
         "end"
         "frz = double(V_poc < par.Vfrz || n > 0);"];
     addMatlabFunction(mdl + "/dip freeze", "dip_freeze", ["V_poc", "Ts"], "frz", body, "par", [0 0 120 70]);
+    body = [
+        "% Start-up: the measured POC voltage reads 0 at the first sample (t = 0),"
+        "% which froze the P loop for Thld; the first sample is taken as 1 pu."
+        "persistent first"
+        "if isempty(first), first = true; end"
+        "V = V_poc;"
+        "if first, V = 1; first = false; end"];
+    addMatlabFunction(mdl + "/start-up V_poc", "startup_v_poc", "V_poc", "V", body, "", [0 0 90 40]);
+    markStartup(mdl + "/start-up V_poc", "the first sample of V_poc (0 at t = 0) is taken as 1 pu, so the dip " + ...
+        "freeze does not act at the start.");
     kc(mdl, "Ts", "Ts");
     lagBlk(mdl, "Q filt", "par.Tq", "0");
     lagBlk(mdl, "V filt", "par.Tq", "1");
@@ -65,7 +75,7 @@ function buildHppcCtrl(folder)
         [stg("@P_poc", 0), stg("P filt"), stg(">P_filt")]
         [stg("@Q_poc", 0), stg("Q filt"), stg(">Q_filt")]
         [stg("@V_poc", 0), stg("V filt"), stg(">V_filt")]
-        [stg("@V_poc", 0), stg("dip freeze", 1, {2, "Ts"}), stg(">frz")]
+        [stg("@V_poc", 0), stg("start-up V_poc"), stg("dip freeze", 1, {2, "Ts"}), stg(">frz")]
         [stg("@P_dis_max_bess", 0), stg("SOC limits", 1, {2, "@P_chg_max_bess"; 3, "@SOC_bess"}, {2, "BESS_chg"}), ...
          stg(">BESS_dis")]
         [stg("@P_avail_wpp", 0), stg("available", 1, {2, "@P_avail_spp"; 3, "@BESS_dis"}), stg(">P_hi")]
@@ -85,17 +95,31 @@ function buildHppcCtrl(folder)
         "% the frequency response is added to it, so LFSM-O reduces from the"
         "% actual output (otherwise it is lost while the ramp state is above it,"
         "% e.g. ~110 s after the start, when it starts at P_ref)."
+        "% Start-up (startup = 1, until par.tStartupEnd): no ramp limit, the"
+        "% state follows the order, so the plant starts at it and availability"
+        "% changes during the start-up are not ramped; the ramp limit acts from"
+        "% the end of the start-up on."
         "persistent y"
-        "if isempty(y), y = P_ref; end"
+        "if isempty(y), y = 0; end"
         "u = min(P_ref, max(P_hi - reserve, 0));"
-        "if par.rampFlag"
+        "if par.rampFlag && startup < 0.5"
         "    y = y + min(max(u - y, -par.rampDn / 60 * Ts), par.rampUp / 60 * Ts);"
         "else"
         "    y = u;"
         "end"
         "P_base = min(y, max(P_hi - reserve, 0));"];
-    addMatlabFunction(mdl + "/ramp limiter", "ramp_limiter", ["P_ref", "P_hi", "reserve", "Ts"], "P_base", body, ...
-        "par", [0 0 130 120]);
+    addMatlabFunction(mdl + "/ramp limiter", "ramp_limiter", ["P_ref", "P_hi", "reserve", "Ts", "startup"], "P_base", body, ...
+        "par", [0 0 130 140]);
+    body = [
+        "% Start-up flag: 1 until par.tStartupEnd (steps of par.Ts), then 0."
+        "persistent n"
+        "if isempty(n), n = 0; end"
+        "startup = double(n * par.Ts < par.tStartupEnd);"
+        "n = n + 1;"];
+    addMatlabFunction(mdl + "/start-up: no ramp limit", "startup_flag", string.empty, "startup", body, "par", [0 0 110 40]);
+    markStartup(mdl + "/start-up: no ramp limit", "1 until p.grid.sys.tStartupEnd: the ramp limiter follows the " + ...
+        "order without its ramp limit (the plant starts at its order; availability changes during the start-up " + ...
+        "are not ramped).");
     kc(mdl, "FSM reserve", "par.Frqflag * par.FSMflag * par.fsmRange");
     kc(mdl, "Ts 2", "Ts");
     body = [
@@ -116,7 +140,8 @@ function buildHppcCtrl(folder)
     kc(mdl, "Ppoc_max", "par.Ppoc_max");
     nb(mdl, "minmax", "export limit", "Function", "min", "Inputs", "2");
     rowsF = {
-        [stg("@P_ref", 0), stg("ramp limiter", 1, {2, "@P_hi"; 3, "FSM reserve"; 4, "Ts 2"}), stg(">P_base")]
+        [stg("@P_ref", 0), stg("ramp limiter", 1, {2, "@P_hi"; 3, "FSM reserve"; 4, "Ts 2"; 5, "start-up: no ramp limit"}), ...
+         stg(">P_base")]
         [stg("@f_meas", 0), stg("frequency response"), stg(">dP_f")]
         [stg("@P_base", 0), stg("base + freq", 1, {2, "@dP_f"}), stg("export limit", 1, {2, "Ppoc_max"}), ...
          stg(">P_target")]};
@@ -258,6 +283,7 @@ function buildHppcCtrl(folder)
     hOut = ctrlOutputs(mdl, outs, "@" + outs, max([r1 r2 r3 r4 r5 r6]) + 110, cm);
     alignColumns(hIn, {[h1 h2 h3], [h6 h4 h5]}, hOut);
     layoutHppc(mdl, outs, unused);
+    startupNote(mdl, [560 -60], "Ramp limit off until p.grid.sys.tStartupEnd; first V_poc sample taken as 1 pu.");
     ctrlSave(mdl, folder);
 end
 
@@ -274,6 +300,7 @@ function layoutHppc(mdl, outs, unused)
     % ramp limit, frequency response, export limit
     putAt(mdl, "ramp limiter", 560, "in", 1, 70);
     placeLeft(mdl, "FSM reserve", b("ramp limiter"), 3, 20);  placeLeft(mdl, "Ts 2", b("ramp limiter"), 4, 20);
+    placeLeft(mdl, "start-up: no ramp limit", b("ramp limiter"), 5, 20);
     yb = portY(b("ramp limiter"), "out", 1);
     putAt(mdl, "base + freq", 760, "in", 1, yb);
     putAt(mdl, "frequency response", 560, "in", 1, yb + 110);
@@ -325,6 +352,7 @@ function layoutHppc(mdl, outs, unused)
     putAt(mdl, "P filt", 340, "in", 1, ym);  putAt(mdl, "Q filt", 340, "in", 1, ym + 50);
     putAt(mdl, "V filt", 340, "in", 1, ym + 100);
     putAt(mdl, "dip freeze", 620, "in", 1, ym + 40);   % beside Q filt, out of the P limit lines
+    putAt(mdl, "start-up V_poc", 480, "out", 1, portY(b("dip freeze"), "in", 1));
     placeLeft(mdl, "Ts", b("dip freeze"), 2, 20);
     putAt(mdl, "SOC limits", 340, "in", 1, ym + 230);
     set_param(b("available"), "Position", [0 0 30 120]);
@@ -357,14 +385,14 @@ function layoutHppc(mdl, outs, unused)
     grp = {
         "Inputs", [string(get_param(find_system(mdl, "SearchDepth", 1, "BlockType", "Inport"), "Name"))', unused + " unused"], "interface"
         "Ramp limit, frequency response (LFSM-O, LFSM-U, FSM), export limit", ["ramp limiter", "FSM reserve", ...
-            "Ts 2", "base + freq", "frequency response", "export limit", "Ppoc_max"], "controller"
+            "Ts 2", "start-up: no ramp limit", "base + freq", "frequency response", "export limit", "Ppoc_max"], "controller"
         "P control at the POC (Pflag)", ["Tref", "P error", "P loop on?", "Pflag", "no P loop", "freeze in dip", ...
             "frozen", "femax femin", "Kpg Kig", "Pmax - target", "Pmin - target", "target + PI", "Pmax Pmin"], "controller"
         "Q, V or PF control at the POC (Qflag, RefFlag 0 1 2)", ["Kc", "V + Kc Q", "V error", "Vref", "POC Q limit", ...
             "V control?", "RefFlag", "TrefQ", "Q error", "Q loop on?", "Qflag", "no Q loop", "freeze Q in dip", ...
             "Q frozen", "eqmax eqmin", "plant anti-windup", "Q PI", "Qmax - ff", "Qmax", "Qmin - ff", "Qmin", ...
             "ff + Q PI", "Qmax Qmin", "tan phi", "PF control?", "PF mode", "Q feed-forward", "no Q ff", "RefFlag ff"], "controller"
-        "Measurements, SOC-aware BESS limits, P limits", ["P filt", "Q filt", "V filt", "dip freeze", "Ts", ...
+        "Measurements, SOC-aware BESS limits, P limits", ["P filt", "Q filt", "V filt", "start-up V_poc", "dip freeze", "Ts", ...
             "SOC limits", "available", "charge limit"], "interface"
         "Dispatch to the plants", "dispatch", "asset"
         "Outputs", outs, "interface"};

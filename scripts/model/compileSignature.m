@@ -46,6 +46,6 @@ function m = machineData(p)
     if p.net.solverType ~= "simscape" || gridSourceCode(p) ~= 2, return, end
     sm = p.grid.sm;
     f = ["S", "Ra", "Xl", "Xd", "Xq", "Xdd", "Xqd", "Xddd", "Xqdd", "Td0d", "Tq0d", "Td0dd", "Tq0dd", ...
-         "V0", "P0", "Q0", "Pload"];
+         "V0", "P0", "Q0", "Pload", "loadVmin"];
     m = [arrayfun(@(k) sm.(k), f), p.grid.sys.H, p.grid.sys.D, p.grid.Vpoc];
 end

@@ -214,6 +214,7 @@ function out = runCase(setName, caseId, opts)
     if logFast
         out.logsout = nameConverterLogs(out.logsout, fastNames);
     end
+    startupCheck(out, p, setName + " case " + k + nameSuffix(caseName));   % start-up ended too early?
 
     if opts.Save
         folder = resultsFolder(resName, true);
