@@ -128,7 +128,8 @@ A case set is a function in `scripts/cases/+caseSets/` that returns a table. Eac
 | `sys_freq` | swing-equation grid (`p.grid.sys.swing = 1`, 10 GW system): `swing, no event`, loss of 3.5 % with the HPP response off / LFSM / FSM / FSM at H 2 s, `load drop 3.5 %, LFSM` (event at 40 s, 90 s runs) | `caseList` |
 | `comm_delay` | +30 Mvar Q_ref step at 40 s with HPPC–plant delays 0 / 50 / 100 / 200 ms, all delays ×2, no delays (variable delays) | `caseList` |
 | `pll_scr` | PLL bandwidth (2, 5, 10, 20 Hz) × SCR (10, 3, 1.5), 20° phase jump of the grid source at 40 s (`p.grid.pjump`), 60 s runs (SRF-PLL without prefilter) | `caseGrid` |
-| `grid_machine` | Simscape network: synchronous-machine grid source against the ideal source, 0.5 dip (4 s) and loss of 3.5 % of the system (70 s), at 10 and 40 GVA | `caseList` |
+| `grid_machine` | Simscape network: synchronous-machine grid source against the ideal source, 0.5 dip (4.3 s), at 10 and 40 GVA | `caseList` |
+| `grid_machine_freq` | Simscape network: machine against the ideal source with the swing equation, loss of 3.5 % of the system and load step (70 s), at 10 and 40 GVA | `caseList` |
 | `emt_test` | Simscape EMT check, 4 s: 0.5 dip and +0.5 Hz step at 1 s, backward Euler and trapezoidal | `caseList` |
 | `cmp_nodal_phasor` | RMS nodal against RMS Simscape phasor, 10 s: dip 0.5, +0.5 Hz, 20° phase jump, +30 Mvar Q step at 5 s; `runCompare` then `plotCompare` | `caseList` |
 | `cmp_phasor_emt` | RMS phasor against EMT, the same events in 7 s runs; `runCompare` then `plotCompare` | `caseList` |

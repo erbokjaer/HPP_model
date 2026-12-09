@@ -49,6 +49,10 @@ function pllSimple(s, P)
     % xi (no limits), th = th[k-1] + Ts dw (not wrapped; start: the angle
     % of V), f = 1 + dw / w0; no prefilter, no dip hold. th_inj: the PLL
     % angle (on = 0: along V). In V_re, V_im; out th, f.
+    % Start-up logic (orange, markStartup; 2026-12-09): until pll.tMeasHold
+    % the PLL is held on the measured angle (th = angle(V), e = 0, so f =
+    % 1): the measured voltage is 0 at the first sample, and a PLL started
+    % at angle 0 swung by up to 0.26 Hz while it locked on.
     add_block("simulink/Sources/In1", s + "/V_re", "Port", "1");  portAt(s, "V_re", [20 45]);
     add_block("simulink/Sources/In1", s + "/V_im", "Port", "2");  portAt(s, "V_im", [20 75]);
     add_block("simulink/Sinks/Out1", s + "/th", "Port", "1");
@@ -60,8 +64,14 @@ function pllSimple(s, P)
     pllDq(box(s, "dq transform", ["V", "th_prev"], "e", [160 40 280 100], ...
         "vdq = V e^(-j th[k-1]); e = vq / max(|vdq|, 1e-3): the PI drives vq to zero"));
     pllPiPlain(box(s, "PI", "e", "dw", [340 55 440 85], "dw = kp e + xi, xi = xi[k-1] + ki Ts e (no limits)"), P);
-    pllIntegrator(box(s, "integrator", ["dw", "th0"], ["th", "th_prev"], [500 40 620 100], ...
-        "th = th[k-1] + Ts dw (not wrapped); th[k-1] starts at the angle of V"), P);
+    pllIntegrator(box(s, "integrator", ["dw", "th0", "run"], ["th", "th_prev"], [500 40 620 100], ...
+        "th = th[k-1] + Ts dw (not wrapped); th[k-1] starts at the angle of V; th = angle(V) until run"), P);
+    pllStartup(box(s, "start-up flag", string.empty, "run", [180 220 280 250], ""), P);
+    markStartup(s + "/start-up flag", "run = 0 until pll.tMeasHold (counted in steps of pll.Ts), then 1.");
+    pk(s, "0", "0", [250 130]);
+    pb(s, "switch", "start-up: e = 0", [300 70], "Criteria", "u2 > Threshold", "Threshold", "0.5");
+    markStartup(s + "/start-up: e = 0", "the PI gets e = 0 until pll.tMeasHold (no frequency while the PLL is held on angle(V)).");
+    startupNote(s, [160 280], "Until pll.tMeasHold the PLL is held on the measured angle (f = 1).");
     pllInjection(box(s, "PLL on or ideal", ["th", "V"], "th_inj", [700 40 800 100], ...
         "the angle the converter injects along: the PLL angle; on = 0 (ideal): the angle of V"), P);
     portAt(s, "th", [860 55]);
@@ -71,7 +81,9 @@ function pllSimple(s, P)
     pb(s, "bias", "1 +", [640 -30], "Bias", "1");
     portAt(s, "f", [860 -30]);
     ln(s, "V_re/1", "V/1");  ln(s, "V_im/1", "V/2");
-    ln(s, "V/1", "dq transform/1", "V");  ln(s, "dq transform/1", "PI/1", "e");
+    ln(s, "V/1", "dq transform/1", "V");  ln(s, "dq transform/1", "start-up: e = 0/1", "e");
+    ln(s, "start-up flag/1", "start-up: e = 0/2");  ln(s, "0/1", "start-up: e = 0/3");
+    ln(s, "start-up: e = 0/1", "PI/1");  ln(s, "start-up flag/1", "integrator/3", "run");
     ln(s, "PI/1", "integrator/1", "dw");  ln(s, "integrator/1", "PLL on or ideal/1", "th");
     ln(s, "V/1", "PLL on or ideal/2");  ln(s, "PLL on or ideal/1", "th/1", "th");
     ln(s, "integrator/2", "dq transform/2", "th[k-1]");          % the feedback
@@ -114,15 +126,36 @@ end
 
 function pllIntegrator(s, P)
     % th = th[k-1] + Ts dw; th[k-1] = z^-1 th, start th0 (not wrapped:
-    % cos / sin do not need it)
-    portAt(s, "dw", [20 60]);  portAt(s, "th0", [20 180]);
-    portAt(s, "th", [400 70]);  portAt(s, "th_prev", [400 160]);
+    % cos / sin do not need it); start-up: th = th0 (the angle of V) while
+    % run = 0
+    portAt(s, "dw", [20 60]);  portAt(s, "th0", [20 180]);  portAt(s, "run", [20 240]);
+    portAt(s, "th", [480 70]);  portAt(s, "th_prev", [480 160]);
     pb(s, "gain", "Ts", [90 60], "Gain", P + ".Ts");
     pb(s, "sum", "th[k-1] + Ts dw", [200 70], "Inputs", "++");
+    pb(s, "switch", "start-up: th = angle(V)", [330 70], "Criteria", "u2 > Threshold", "Threshold", "0.5");
+    markStartup(s + "/start-up: th = angle(V)", "th = th0 (the angle of V) until pll.tMeasHold, then the integrator.");
     pb(s, "delay", "z^-1", [260 160], "DelayLength", "1", "InitialConditionSource", "Input port");  flip(s, "z^-1");
     ln(s, "dw/1", "Ts/1");  ln(s, "Ts/1", "th[k-1] + Ts dw/2");
-    ln(s, "th[k-1] + Ts dw/1", "th/1");  ln(s, "th[k-1] + Ts dw/1", "z^-1/1");  ln(s, "th0/1", "z^-1/2");
+    ln(s, "th[k-1] + Ts dw/1", "start-up: th = angle(V)/1");  ln(s, "run/1", "start-up: th = angle(V)/2");
+    ln(s, "th0/1", "start-up: th = angle(V)/3");
+    ln(s, "start-up: th = angle(V)/1", "th/1");  ln(s, "start-up: th = angle(V)/1", "z^-1/1");  ln(s, "th0/1", "z^-1/2");
     ln(s, "z^-1/1", "th[k-1] + Ts dw/1", "th[k-1]");  ln(s, "z^-1/1", "th_prev/1");
+end
+
+function pllStartup(s, P)
+    % run = (n[k-1] Ts >= tMeasHold): n counts the steps (inherited sample
+    % time, so the same block works at HPP_Ts and HPP_Tconv)
+    portAt(s, "run", [420 60]);
+    pk(s, "1", "1", [20 60]);
+    pb(s, "sum", "n", [100 60], "Inputs", "++");
+    pb(s, "udelay", "n[k-1]", [100 140], "InitialCondition", "0");  flip(s, "n[k-1]");
+    pb(s, "gain", "Ts", [190 60], "Gain", P + ".Ts");
+    pk(s, "tMeasHold", P + ".tMeasHold", [190 120]);
+    pb(s, "rel", "t >= tMeasHold", [280 60], "Operator", ">=");
+    pb(s, "dtc", "double", [350 60], "OutDataTypeStr", "double");
+    ln(s, "1/1", "n/1");  ln(s, "n/1", "n[k-1]/1");  ln(s, "n[k-1]/1", "n/2");  ln(s, "n[k-1]/1", "Ts/1");
+    ln(s, "Ts/1", "t >= tMeasHold/1", "t");  ln(s, "tMeasHold/1", "t >= tMeasHold/2");  ln(s, "t >= tMeasHold/1", "double/1");
+    ln(s, "double/1", "run/1");
 end
 
 function pllInjection(s, P)

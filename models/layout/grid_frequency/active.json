@@ -76,7 +76,7 @@
       "tag": ""
     },
     {
-      "name": "t >= tOn",
+      "name": "t >= tStartupEnd",
       "type": "RelationalOperator",
       "pos": [
         140,
@@ -91,7 +91,7 @@
       "tag": ""
     },
     {
-      "name": "tOn",
+      "name": "tStartupEnd",
       "type": "Constant",
       "pos": [
         30,
@@ -174,7 +174,7 @@
       }
     },
     {
-      "src": "t >= tOn",
+      "src": "t >= tStartupEnd",
       "sp": 1,
       "segs": {
         "id": 1,
@@ -237,7 +237,7 @@
       }
     },
     {
-      "src": "tOn",
+      "src": "tStartupEnd",
       "sp": 1,
       "segs": {
         "id": 1,
@@ -252,7 +252,7 @@
             70
           ]
         ],
-        "dst": "t >= tOn",
+        "dst": "t >= tStartupEnd",
         "dt": "inport",
         "dp": 2
       }
@@ -273,7 +273,7 @@
             50
           ]
         ],
-        "dst": "t >= tOn",
+        "dst": "t >= tStartupEnd",
         "dt": "inport",
         "dp": 1
       }

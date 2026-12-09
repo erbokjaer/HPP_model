@@ -51,7 +51,7 @@ function grid = gridParameters()
     % swing equation, in pu on Ssys:
     %   2H dw/dt = Pm + dP_hpp - dP_dist - D w
     %   governor + turbine: xg' = (-w/R - xg)/Tg,  Pm' = (xg - Pm)/Tt
-    % dP_hpp: change of P_poc since tOn (the system is balanced at tOn).
+    % dP_hpp: change of P_poc since tStartupEnd (the system is balanced at tStartupEnd).
     % The grid angle theta = integral of 2 pi f0 w rotates the source in
     % both modes. Nordic-like per-unit values on a 10 GW system: the HPP
     % (180 MW) is a small participant (~2 %), so its own (not yet
@@ -66,7 +66,13 @@ function grid = gridParameters()
     grid.sys.R     = 0.2;    % [pu f / pu P] governor droop (FCR)
     grid.sys.Tg    = 0.5;    % [s]  governor time constant
     grid.sys.Tt    = 5;      % [s]  turbine / FCR activation time constant
-    grid.sys.tOn   = 39;     % [s]  swing equation starts; the HPP ramps up until ~38 s
+    % End of start-up: until here the grid frequency is held at 50 Hz while
+    % the HPP ramps up; here the balance is frozen and the frequency
+    % dynamics start (swing equation, or the grid machine's governor). Too
+    % early (HPP not settled): slow frequency drift afterwards. Events must
+    % come after it (one before it is partly cancelled). runCase warns
+    % (runCase:startupEndEarly) when either happens.
+    grid.sys.tStartupEnd = 39;   % [s]  the HPP ramps up until ~38 s
     grid.sys.dist.t0 = 40;   % [s]  disturbance (loss of generation)
     grid.sys.dist.dP = 0;    % [pu of Ssys] + = loss of generation / load increase
 
@@ -74,23 +80,44 @@ function grid = gridParameters()
     %   1 (ideal)   E behind Zg; frequency and angle from the Grid frequency
     %             block (imposed or swing equation, above); dips reduce E
     %   2 (machine) an aggregated synchronous machine (round rotor, Ssys, H)
-    %             with an ST1C exciter, a droop governor (sys.R, sys.Tg) and
-    %             a turbine lag (sys.Tt), a load at its terminal and a line
-    %             to the POC; the grid frequency is its speed. The dip is a
-    %             three-phase fault (Fault blocks, dip.t0, dip.dur, cleared
-    %             at current zero in EMT) at the POC side of the line
-    %             through Zf = Zsc (1 - depth) / depth: the POC voltage
-    %             drops to about 1 - depth without a phase jump;
-    %             sys.dist.dP steps its mechanical power reference at
-    %             dist.t0; until sys.tOn its mechanical power follows its
-    %             electrical power (balanced while the HPP ramps up, as the
-    %             swing equation), then the governor takes over from that
-    %             point (primary control only). fev, fprof and pjump do not
-    %             apply.
+    %             from Simscape library blocks: ST1C exciter, IEEE G1
+    %             governor and turbine (K = 1/sys.R, servo sys.Tg, turbine
+    %             sys.Tt), Machine Mechanical Power (H, load damping sys.D);
+    %             a Dynamic Load at its bus and a pi line to the POC; the
+    %             grid frequency is its speed. The dip is a three-phase
+    %             fault (Fault blocks, dip.t0, dip.dur, cleared at current
+    %             zero in EMT) at the POC through Zf = Zsc (1 - depth) /
+    %             depth: the POC voltage drops to about 1 - depth without a
+    %             phase jump; sys.dist.dP steps its mechanical power down at
+    %             dist.t0. Start-up logic (orange "start-up" blocks): until
+    %             sys.tStartupEnd the shaft power follows the machine's electrical
+    %             torque, so the HPP's ramp-up does not move the frequency;
+    %             at tStartupEnd the difference is frozen and added to the
+    %             governor's output (G1 is linear: the same as a turbine
+    %             started at the balanced power), so the governor takes over
+    %             from a balanced system at 50 Hz with any tStartupEnd after the HPP
+    %             has settled, as with the ideal source. Exciter and governor measurements
+    %             are held at V0, Efd0, P0 until sm.tMeasHold. Events must come
+    %             after tStartupEnd. fev, fprof and pjump do not apply.
     % The nodal network always uses the ideal source.
     grid.source = 1;         % 1 ideal, 2 synchronous machine (a number, so case sets can set it)
-    grid.sm.Pload = 0.5;     % [pu of Ssys] load at the machine terminal (the machine's initial output)
+    grid.sm.Pload = 0.5;     % [pu of Ssys] system load at the machine bus (the machine's initial output)
+    grid.sm.Qload = 0;       % [pu of Ssys] its reactive power
+    % The system load is a Dynamic Load (Three-Phase): constant P, Q down to
+    % loadVmin, constant impedance below (a lower limit turns it into a near
+    % short in a fault: Vmin^2 / P). load step: P, Q change by dP, dQ at t0
+    % (tunable).
+    grid.sm.loadVmin = 0.8;  % [pu] constant-impedance limit (compile-time)
+    grid.sm.step.t0 = 40;    % [s]  load step
+    grid.sm.step.dP = 0;     % [pu of Ssys] + = more load
+    grid.sm.step.dQ = 0;     % [pu of Ssys]
+    % The line from the machine bus to the POC is a pi section (series R-L
+    % = Zsc - jXs, so the SCR at the POC is kept; C/2 to ground at each
+    % end). Its length follows from its reactance per km.
+    grid.sm.xkm = 0.4;       % [ohm/km] overhead line reactance
+    grid.sm.ckm = 9e-9;      % [F/km]   overhead line capacitance to ground
     grid.sm.V0    = 1.0;     % [pu] terminal voltage, initial and exciter reference
+    grid.sm.tMeasHold = 0.005;   % [s] start-up hold of the measured V_T, Ifd, Te (they read 0 at t = 0)
     % machine data (standard parameters, pu on Ssys; block defaults, Kundur)
     grid.sm.Ra    = 0.003;   grid.sm.Xl    = 0.15;
     grid.sm.Xd    = 1.81;    grid.sm.Xq    = 1.76;

@@ -133,7 +133,10 @@ function sm = gridMachine(g)
     Zl = Zsc - 1i * Xs;                                  % line: SCR at the POC unchanged
     assert(real(Zl) > 0 && imag(Zl) > 0, "gridMachine: Xddd too large for the SCR");
     sm.Rl = real(Zl);  sm.Ll = imag(Zl) / (2*pi*g.f0);   % [ohm], [H]
-    sm.P0 = sm.Pload;  sm.Q0 = 0;  sm.Vref = sm.V0;
+    % the line as one pi section (piBlock: per km values, len km, nPar 1)
+    len = imag(Zl) / sm.xkm;                             % [km]
+    sm.line = struct("R", real(Zl) / len, "X", sm.xkm, "C", sm.ckm, "nPar", 1, "len", len);
+    sm.P0 = sm.Pload;  sm.Q0 = sm.Qload;  sm.Vref = sm.V0;
     sm.Efd0 = abs(sm.V0 + 1i * sm.Xd * sm.P0 / sm.V0);  % field voltage [pu], steady state (approx.)
     % three-phase fault at the POC side of the line through Zf = Zsc (1 - d)
     % / d (R-L, the grid's angle): Zf / (Zf + Zsc) = 1 - d, real, so the POC
